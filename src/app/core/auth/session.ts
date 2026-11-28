@@ -35,6 +35,15 @@ export class Session {
     return account;
   }
 
+  /** El backend actualiza la sesión al momento: ya no hace falta volver a ingresar. */
+  async changePassword(currentPassword: string, newPassword: string): Promise<Account> {
+    const account = await firstValueFrom(
+      this.http.post<Account>('/api/auth/password', { currentPassword, newPassword }),
+    );
+    this.restoring = Promise.resolve(this.set(account));
+    return account;
+  }
+
   async logout() {
     try {
       await firstValueFrom(this.http.post('/api/auth/logout', null));
