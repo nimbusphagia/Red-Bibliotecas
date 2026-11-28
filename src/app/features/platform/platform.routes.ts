@@ -10,6 +10,15 @@ export const platformRoutes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'inicio' },
       { path: 'inicio', loadComponent: home },
+      {
+        path: 'catalogo',
+        loadComponent: () => import('./catalog/catalog-page').then((m) => m.CatalogPage),
+      },
+      {
+        path: 'clasificacion',
+        loadComponent: () =>
+          import('./classification/classification-page').then((m) => m.ClassificationPage),
+      },
       // Temporal: las secciones que todavía no existen muestran el inicio.
       { path: '**', loadComponent: home },
     ],
