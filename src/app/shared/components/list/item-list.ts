@@ -16,7 +16,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { LucideLoaderCircle } from '@lucide/angular';
-import { cn, type Tone } from '../../theme';
+import { cn } from '../../theme';
 import { injectLayoutMode } from '../base/content-area';
 import { Icon } from '../base/icon';
 import { IN_SECTION, Surface } from '../base/surface';
@@ -57,11 +57,7 @@ const gridCols: Record<number, string> = {
   template: `
     <ng-template #toolbar><ng-content select="[toolbar]" /></ng-template>
     @if (toolbarSurface()) {
-      <div
-        appSurface
-        [tone]="tone() ?? 'dark'"
-        class="flex items-center justify-between gap-3 rounded-lg p-3 empty:hidden"
-      >
+      <div appSurface class="flex items-center justify-between gap-3 rounded-lg p-3 empty:hidden">
         <ng-container *ngTemplateOutlet="toolbar" />
       </div>
     } @else {
@@ -70,7 +66,7 @@ const gridCols: Record<number, string> = {
       </div>
     }
 
-    <div #scroller appSurface [tone]="tone()" [class]="bodyClasses()">
+    <div #scroller appSurface [class]="bodyClasses()">
       <div [class]="contentClasses()">
         @if (items().length) {
           <ul [class]="listClasses()" [attr.aria-busy]="loading() || null">
@@ -103,18 +99,8 @@ export class ItemList<T extends { id: string | number }> {
   /** Fallo al cargar: se muestra en lugar de "Sin resultados" o al final. */
   readonly error = input<unknown>();
   protected readonly failed = computed(() => this.error() != null);
-  /**
-   * Dibujar el toolbar sobre su propia superficie (por defecto sí).
-   * Con `false` queda sin fondo, sobre lo que haya detrás, y sus botones
-   * toman el tono de ese fondo, no el de `tone`.
-   */
+  /** Dibujar el toolbar sobre su propia superficie (por defecto sí). */
   readonly toolbarSurface = input(true, { transform: booleanAttribute });
-  /**
-   * Tono de la lista y de su toolbar (cuando tiene superficie).
-   * Sin `tone`: la lista hereda el del padre (sobre canvas pasa a light) y
-   * el toolbar es dark.
-   */
-  readonly tone = input<Tone>();
   readonly columns = input(1);
   readonly compactColumns = input(1);
   /** Separación entre filas. */

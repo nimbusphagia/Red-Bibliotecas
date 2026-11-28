@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { LIBRARY_NAV } from './navigation';
 
 const home = () => import('./library-home').then((m) => m.LibraryHome);
 
@@ -6,7 +7,8 @@ const home = () => import('./library-home').then((m) => m.LibraryHome);
 export const libraryRoutes: Routes = [
   {
     path: '',
-    loadComponent: () => import('./library-shell').then((m) => m.LibraryShell),
+    loadComponent: () => import('../../layout/app-layout').then((m) => m.AppLayout),
+    data: { nav: LIBRARY_NAV },
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'inicio' },
       { path: 'inicio', loadComponent: home },

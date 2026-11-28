@@ -10,7 +10,7 @@ export {
 } from './base/dialog';
 export { Icon, type IconSize, type IconStroke, type IconTone } from './base/icon';
 export { PageHeader } from './base/page-header';
-export { IN_SECTION, Panel, Surface, ToneScope } from './base/surface';
+export { IN_SECTION, Panel, Surface } from './base/surface';
 export { Text, type TextVariant } from './base/text';
 export { FieldError } from './form/field-error';
 export { FieldRow } from './form/field-row';
@@ -23,7 +23,6 @@ export { MultiSearchSelect } from './form/select/multi-search-select';
 export type { Option } from './form/select/option';
 export { SearchSelect } from './form/select/search-select';
 export { SimpleSelect, type SimpleOption } from './form/select/simple-select';
-export { Sidebar, SidebarAction, SidebarItem, type NavItem, type Navbar } from './layout/sidebar';
 export { ContentArea, ContentWidth, injectLayoutMode, type LayoutMode } from './base/content-area';
 export { Accordion, type GroupId } from './list/accordion';
 export { CollapsibleList } from './list/collapsible-list';

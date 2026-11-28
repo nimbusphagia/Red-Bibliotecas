@@ -1,22 +1,23 @@
 import {
-  LucideClipboardClock,
-  LucideHouse,
-  LucideLibraryBig,
-  LucideNotebookPen,
-  LucideShelvingUnit,
-  LucideUserRound,
-  LucideUsers,
-} from '@lucide/angular';
-import type { Navbar } from '../../shared/components';
+  lucideClipboardClock,
+  lucideHouse,
+  lucideLayoutGrid,
+  lucideLibraryBig,
+  lucideNotebookPen,
+  lucideUsers,
+} from '@ng-icons/lucide';
+import type { AreaNav } from '../../layout/nav';
 
-export const LIBRARY_NAV: Navbar = {
-  main: [
-    { key: 'home', label: 'Inicio', href: '/inicio', icon: LucideHouse },
-    { key: 'books', label: 'Libros', href: '/libros', icon: LucideLibraryBig },
-    { key: 'loans', label: 'Préstamos', href: '/prestamos', icon: LucideNotebookPen },
-    { key: 'visitors', label: 'Visitantes', href: '/visitantes', icon: LucideUsers },
-    { key: 'shelves', label: 'Organización', href: '/organizacion', icon: LucideShelvingUnit },
-    { key: 'stock', label: 'Inventario', href: '/inventario', icon: LucideClipboardClock },
+export const LIBRARY_NAV: AreaNav = {
+  name: 'Biblioteca',
+  home: '/inicio',
+  items: [
+    { label: 'Inicio', href: '/inicio', icon: lucideHouse },
+    { label: 'Libros', href: '/libros', icon: lucideLibraryBig },
+    { label: 'Préstamos', href: '/prestamos', icon: lucideNotebookPen },
+    { label: 'Visitantes', href: '/visitantes', icon: lucideUsers },
+    { label: 'Organización', href: '/organizacion', icon: lucideLayoutGrid },
+    { label: 'Inventario', href: '/inventario', icon: lucideClipboardClock },
   ],
-  footer: [{ key: 'account', label: 'Usuario', href: '/cuenta', icon: LucideUserRound }],
+  account: '/cuenta',
 };

@@ -1,30 +1,21 @@
 import {
-  LucideBuilding2,
-  LucideHouse,
-  LucideLibraryBig,
-  LucideListTree,
-  LucideUserRound,
-  LucideUsers,
-} from '@lucide/angular';
-import type { Navbar } from '../../shared/components';
+  lucideBuilding2,
+  lucideHouse,
+  lucideLibraryBig,
+  lucideListTree,
+  lucideUsers,
+} from '@ng-icons/lucide';
+import type { AreaNav } from '../../layout/nav';
 
-export const PLATFORM_NAV: Navbar = {
-  main: [
-    { key: 'home', label: 'Inicio', href: '/plataforma/inicio', icon: LucideHouse },
-    {
-      key: 'institutions',
-      label: 'Instituciones',
-      href: '/plataforma/instituciones',
-      icon: LucideBuilding2,
-    },
-    { key: 'accounts', label: 'Cuentas', href: '/plataforma/cuentas', icon: LucideUsers },
-    { key: 'catalog', label: 'Catálogo', href: '/plataforma/catalogo', icon: LucideLibraryBig },
-    {
-      key: 'classification',
-      label: 'Clasificación',
-      href: '/plataforma/clasificacion',
-      icon: LucideListTree,
-    },
+export const PLATFORM_NAV: AreaNav = {
+  name: 'Plataforma',
+  home: '/plataforma/inicio',
+  items: [
+    { label: 'Inicio', href: '/plataforma/inicio', icon: lucideHouse },
+    { label: 'Instituciones', href: '/plataforma/instituciones', icon: lucideBuilding2 },
+    { label: 'Cuentas', href: '/plataforma/cuentas', icon: lucideUsers },
+    { label: 'Catálogo', href: '/plataforma/catalogo', icon: lucideLibraryBig },
+    { label: 'Clasificación', href: '/plataforma/clasificacion', icon: lucideListTree },
   ],
-  footer: [{ key: 'account', label: 'Usuario', href: '/plataforma/cuenta', icon: LucideUserRound }],
+  account: '/plataforma/cuenta',
 };

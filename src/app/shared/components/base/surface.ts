@@ -3,55 +3,26 @@ import {
   Component,
   computed,
   Directive,
-  forwardRef,
-  inject,
   InjectionToken,
   input,
-  type Signal,
 } from '@angular/core';
 import type { LucideIconInput } from '@lucide/angular';
-import type { Tone } from '../../theme';
 import { Icon } from './icon';
 import { Text } from './text';
 
-/** El tono de la Surface más cercana. Sin ninguna arriba, es el lienzo (canvas). */
-export abstract class ToneScope {
-  abstract readonly resolvedTone: Signal<Tone>;
-}
-
 /**
- * Fondo + tono. Todo lo que se dibuje dentro toma sus colores de aquí
- * (por CSS: las variables del tono se heredan).
- * Sin `tone` hereda el del padre (útil con `inset`), salvo un contenedor
- * directo sobre el lienzo canvas, que pasa a light.
- * Contenedores: rounded-2xl. Con `inset` o `row`: rounded-lg (es una fila/control).
+ * Fondo de un contenedor (rounded-2xl). Con `inset` o `row` es el fondo de
+ * una fila o control dentro de él (rounded-lg).
  */
 @Directive({
   selector: '[appSurface]',
-  providers: [{ provide: ToneScope, useExisting: forwardRef(() => Surface) }],
-  host: {
-    '[attr.data-tone]': 'resolvedTone()',
-    '[class]': 'classes()',
-  },
+  host: { '[class]': 'classes()' },
 })
-export class Surface implements ToneScope {
-  readonly tone = input<Tone>();
-  /**
-   * Nivel 2 dentro de la superficie actual (dark-solid en dark-1, bg en light-1).
-   * No cambia el tono: el texto y los íconos siguen igual.
-   */
+export class Surface {
+  /** Nivel 2 dentro de un contenedor: campos, celdas. */
   readonly inset = input(false, { transform: booleanAttribute });
-  /** Fila de ItemList con gap: fondo opcional `bg-row`. Tampoco cambia el tono. */
+  /** Fila de ItemList con gap: fondo opcional `bg-row`. */
   readonly row = input(false, { transform: booleanAttribute });
-
-  private readonly parent = inject(ToneScope, { skipSelf: true, optional: true });
-
-  readonly resolvedTone = computed<Tone>(() => {
-    const current = this.parent?.resolvedTone() ?? 'canvas';
-    const own = this.tone();
-    if (own) return own;
-    return current === 'canvas' && !this.inset() && !this.row() ? 'light' : current;
-  });
 
   protected readonly classes = computed(() =>
     this.inset()
@@ -69,7 +40,7 @@ export const IN_SECTION = new InjectionToken<boolean>('IN_SECTION', { factory: (
 @Component({
   selector: 'app-panel',
   imports: [Icon, Text],
-  hostDirectives: [{ directive: Surface, inputs: ['tone'] }],
+  hostDirectives: [Surface],
   providers: [{ provide: IN_SECTION, useValue: true }],
   host: { class: 'flex flex-col gap-2 p-5' },
   template: `

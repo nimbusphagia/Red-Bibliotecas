@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { PLATFORM_NAV } from './navigation';
 
 const home = () => import('./platform-home').then((m) => m.PlatformHome);
 
@@ -6,7 +7,8 @@ const home = () => import('./platform-home').then((m) => m.PlatformHome);
 export const platformRoutes: Routes = [
   {
     path: '',
-    loadComponent: () => import('./platform-shell').then((m) => m.PlatformShell),
+    loadComponent: () => import('../../layout/app-layout').then((m) => m.AppLayout),
+    data: { nav: PLATFORM_NAV },
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'inicio' },
       { path: 'inicio', loadComponent: home },

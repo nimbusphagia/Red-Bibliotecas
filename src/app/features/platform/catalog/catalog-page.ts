@@ -5,7 +5,7 @@ import { PageHeader, Panel, Text } from '../../../shared/components';
 @Component({
   selector: 'app-catalog-page',
   imports: [PageHeader, Panel, Text],
-  host: { class: 'flex flex-col gap-6 p-8' },
+  host: { class: 'flex flex-col gap-6' },
   template: `
     <app-page-header title="Catálogo" />
     <app-panel title="Próximamente">

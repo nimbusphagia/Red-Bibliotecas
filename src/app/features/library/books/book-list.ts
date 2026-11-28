@@ -47,7 +47,7 @@ const SORTS: SortOption<BookSort>[] = [
     RouterLink,
     Searchbar,
   ],
-  host: { class: 'flex min-h-0 flex-1 flex-col gap-6 p-8' },
+  host: { class: 'flex min-h-0 flex-1 flex-col gap-6' },
   template: `
     <app-page-header title="Libros" subtitle="Cataloga y explora tu biblioteca">
       <app-searchbar
