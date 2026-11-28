@@ -1,0 +1,60 @@
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import type { Account } from './account';
+
+/**
+ * Sesión con SpringLMS: cookie de sesión + token CSRF en la cookie
+ * `XSRF-TOKEN`, que HttpClient devuelve solo en `X-XSRF-TOKEN`.
+ * El backend entrega ese token en cualquier respuesta, incluso un 401, así
+ * que `restore()` (que corre antes de mostrar el login) ya deja todo listo
+ * para el POST de login.
+ */
+@Injectable({ providedIn: 'root' })
+export class Session {
+  private readonly http = inject(HttpClient);
+  private readonly current = signal<Account | null>(null);
+  private restoring: Promise<Account | null> | null = null;
+
+  readonly account = this.current.asReadonly();
+
+  /** Pregunta al backend quién es el usuario. Una vez: los guards esperan a esto. */
+  restore(): Promise<Account | null> {
+    this.restoring ??= firstValueFrom(this.http.get<Account>('/api/auth/me')).then(
+      (account) => this.set(account),
+      () => this.set(null),
+    );
+    return this.restoring;
+  }
+
+  async login(username: string, password: string): Promise<Account> {
+    const account = await firstValueFrom(
+      this.http.post<Account>('/api/auth/login', { username, password }),
+    );
+    this.restoring = Promise.resolve(this.set(account));
+    return account;
+  }
+
+  async logout() {
+    try {
+      await firstValueFrom(this.http.post('/api/auth/logout', null));
+    } finally {
+      this.clear();
+    }
+  }
+
+  /**
+   * Olvida la cuenta sin llamar al backend (p. ej. la sesión venció). El
+   * próximo `restore()` vuelve a preguntar, y así trae un token CSRF nuevo:
+   * el logout borra el anterior.
+   */
+  clear() {
+    this.current.set(null);
+    this.restoring = null;
+  }
+
+  private set(account: Account | null) {
+    this.current.set(account);
+    return account;
+  }
+}

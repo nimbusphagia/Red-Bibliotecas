@@ -1,0 +1,30 @@
+/** Roles de SpringLMS, de mayor a menor: OWNER > ADMIN > LIBRARIAN > STAFF. */
+export type Role = 'OWNER' | 'ADMIN' | 'LIBRARIAN' | 'STAFF';
+
+/** La cuenta con sesión abierta (`GET /api/auth/me`). */
+export interface Account {
+  id: number;
+  username: string;
+  fullName: string;
+  role: Role;
+  organizationId: number;
+  /** Solo LIBRARIAN y STAFF: la biblioteca donde trabajan. */
+  institutionId: number | null;
+  mustChangePassword: boolean;
+}
+
+/** Cada área tiene su propio menú y sus rutas. */
+export type Area = 'platform' | 'library';
+
+/** OWNER y ADMIN ven toda la organización; el resto, su biblioteca. */
+export const areaOf = (role: Role): Area =>
+  role === 'OWNER' || role === 'ADMIN' ? 'platform' : 'library';
+
+const AREA_HOME: Record<Area, string> = {
+  platform: '/plataforma/inicio',
+  library: '/inicio',
+};
+
+export const homeOf = (account: Account) => AREA_HOME[areaOf(account.role)];
+
+export const LOGIN_PATH = '/ingresar';
