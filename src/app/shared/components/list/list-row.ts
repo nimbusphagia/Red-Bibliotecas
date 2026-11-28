@@ -7,7 +7,7 @@ import { Text } from '../base/text';
 
 /**
  * Fila de ItemList sobre cualquier elemento: `<li appListRow>`, `<a appListRow>`.
- * Con `inset` (por defecto) lleva el fondo `bg-row`; no cambia el tono.
+ * Con `inset` (por defecto) lleva el fondo `bg-row`.
  */
 @Directive({
   selector: '[appListRow]',

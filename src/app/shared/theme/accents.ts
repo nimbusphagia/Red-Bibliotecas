@@ -1,17 +1,9 @@
-/**
- * Tono de la superficie donde se está dibujando. Los colores de cada rol
- * (bg-surface, bg-inset, text-fg, text-muted...) están en styles.css y se
- * heredan por CSS: los componentes usan esos roles y no eligen colores propios.
- * Si un componente necesita un color nuevo, se agrega como rol allá.
- */
-export type Tone = 'canvas' | 'light' | 'dark';
-
 interface Box {
   box: string;
   label: string;
 }
 
-/** Color de error (bordes y mensajes de campos). No depende del tono. */
+/** Color de error (bordes y mensajes de campos). */
 export const status = {
   error: { text: 'text-accent-neg', bg: 'bg-accent-neg', border: 'border-accent-neg' },
 } as const;
@@ -21,7 +13,7 @@ export type AccentLevel = 'sm' | 'md' | 'lg' | 'neg' | 'dark';
 /**
  * Acentos para chips de valor (serie, reputación...), de menor a mayor
  * intensidad; `neg` es el resaltado negativo urgente y `dark` el chip oscuro
- * neutro. No dependen del tono. Los íconos usan currentColor (= label).
+ * neutro. Los íconos usan currentColor (= label).
  */
 export const accents: Record<AccentLevel, Box> = {
   sm: { box: 'bg-accent-sm', label: 'text-dark-1' },

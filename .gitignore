@@ -44,3 +44,6 @@ __screenshots__/
 Thumbs.db
 .direnv
 
+
+# Nx (lo usa el CLI de spartan)
+/.nx

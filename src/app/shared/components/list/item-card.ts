@@ -18,7 +18,7 @@ import { ChipRow, type ChipItem } from '../form/select/chip-row';
   hostDirectives: [{ directive: RouterLink, inputs: ['routerLink: link'] }],
   host: {
     class:
-      'flex grow flex-col justify-between gap-4 rounded-2xl bg-card p-4 transition hover:brightness-97 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-lg',
+      'flex grow flex-col justify-between gap-4 rounded-2xl bg-tile p-4 transition hover:brightness-97 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-lg',
   },
   template: `
     <span class="flex items-start gap-2">

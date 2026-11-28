@@ -44,7 +44,7 @@ const errorMessage = (error: unknown) =>
 @Component({
   selector: 'app-institution-setup',
   imports: [Button, FieldError, FormField, PageHeader, Panel, Text, TextField],
-  host: { class: 'flex flex-col gap-6 overflow-y-auto p-8' },
+  host: { class: 'flex flex-col gap-6' },
   template: `
     <app-page-header title="Instituciones" subtitle="Alta rápida" />
 

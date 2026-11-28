@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, input, type TemplateRef } from '@angular/core';
-import { cn, type Tone } from '../../theme';
+import { cn } from '../../theme';
 import { injectLayoutMode } from '../base/content-area';
 import { Panel } from '../base/surface';
 import { DetailRows, type DetailRow } from './detail-rows';
@@ -11,7 +11,6 @@ export interface DetailColumn {
   rows: readonly DetailRow[];
   /** Acción del encabezado (p. ej. un botón Editar). */
   lead?: TemplateRef<unknown>;
-  tone?: Tone;
   variant?: LabeledItemVariant;
   columns?: 1 | 2;
   /** Ancho fijo (w-60) en expandido, en lugar de repartir el espacio. */
@@ -26,7 +25,7 @@ export interface DetailColumn {
   host: { '[class]': 'hostClasses()' },
   template: `
     @for (c of columns(); track c.title) {
-      <app-panel [title]="c.title" [tone]="c.tone" [class]="panelClasses(c)">
+      <app-panel [title]="c.title" [class]="panelClasses(c)">
         @if (c.lead; as lead) {
           <ng-container ngProjectAs="[lead]">
             <ng-container *ngTemplateOutlet="lead" />

@@ -3,7 +3,7 @@ import { LucideLoaderCircle, type LucideIconInput } from '@lucide/angular';
 import { accents, cn, type AccentLevel } from '../../theme';
 import { Icon, type IconSize, type IconTone } from './icon';
 
-/** `ghost`: sin fondo, solo el texto del tono actual. */
+/** `ghost`: sin fondo, solo el texto. */
 type Variant = 'accent' | 'active' | 'solid' | 'soft' | 'selector' | 'ghost';
 type Size = 'sm' | 'md' | 'lg';
 

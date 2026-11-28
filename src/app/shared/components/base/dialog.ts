@@ -1,7 +1,7 @@
 import { DEFAULT_DIALOG_CONFIG, DialogRef, type DialogConfig } from '@angular/cdk/dialog';
 import { booleanAttribute, Component, computed, inject, input, output } from '@angular/core';
 import type { Provider } from '@angular/core';
-import { cn, type Tone } from '../../theme';
+import { cn } from '../../theme';
 import { Button } from './button';
 import { Surface } from './surface';
 import { Text } from './text';
@@ -48,15 +48,13 @@ const sizeStyles: Record<DialogSize, string> = {
   selector: 'app-dialog',
   imports: [Surface],
   template: `
-    <section appSurface [tone]="tone()" [class]="classes()" role="dialog" aria-modal="true">
+    <section appSurface [class]="classes()" role="dialog" aria-modal="true">
       <ng-content />
     </section>
   `,
 })
 export class DialogShell {
   readonly size = input<DialogSize>('md');
-  /** Tono de la superficie del diálogo. Todo lo de adentro lo hereda. */
-  readonly tone = input<Tone>('light');
   readonly class = input<string>();
 
   protected readonly classes = computed(() =>

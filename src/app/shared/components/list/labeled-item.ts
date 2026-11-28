@@ -69,7 +69,7 @@ export class LabeledItem {
       cell,
       'min-h-9 flex-1 truncate text-left',
       input && 'px-4',
-      // `bg-value` es claro en los tres tonos, por eso el texto va fijo en dark-1.
+      // `bg-value` es claro, por eso el texto va fijo en dark-1.
       input && !empty ? 'bg-value text-dark-1' : 'bg-inset',
       empty && !input && 'text-faint',
     );

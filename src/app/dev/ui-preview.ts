@@ -206,16 +206,15 @@ class PreviewDialog {
         <p appText="caption">Caption</p>
       </app-panel>
 
-      <app-panel title="Botones" subtitle="Sobre light">
+      <app-panel title="Botones">
         <button lead app-button size="sm" variant="selector" [icon]="icons.filter">Acción</button>
         <ng-container *ngTemplateOutlet="buttons" />
       </app-panel>
 
-      <section appSurface tone="dark" class="flex flex-col gap-4 p-5">
-        <h2 appText="section">Sobre dark</h2>
-        <ng-container *ngTemplateOutlet="buttons" />
+      <section appSurface class="flex flex-col gap-4 p-5">
+        <h2 appText="section">Inset</h2>
         <div appSurface inset class="p-3">
-          <p appText="caption">Inset dentro de dark</p>
+          <p appText="caption">Inset dentro de una superficie</p>
         </div>
       </section>
 
@@ -236,13 +235,9 @@ class PreviewDialog {
     </div>
 
     <div class="grid gap-6 lg:grid-cols-2">
-      <app-panel title="Campos" subtitle="Sobre light">
+      <app-panel title="Campos">
         <ng-container *ngTemplateOutlet="fields" />
       </app-panel>
-      <section appSurface tone="dark" class="flex flex-col gap-4 p-5">
-        <h2 appText="section">Campos sobre dark</h2>
-        <ng-container *ngTemplateOutlet="fields" />
-      </section>
       <app-panel title="LabeledItem">
         <app-labeled-item label="Autor" content="Borges" labelWidth="form" />
         <app-labeled-item label="Editorial" labelWidth="form" />
@@ -251,13 +246,9 @@ class PreviewDialog {
     </div>
 
     <div class="grid gap-6 lg:grid-cols-2">
-      <app-panel title="Selects" subtitle="Sobre light">
+      <app-panel title="Selects">
         <ng-container *ngTemplateOutlet="selects" />
       </app-panel>
-      <section appSurface tone="dark" class="flex flex-col gap-4 p-5">
-        <h2 appText="section">Selects sobre dark</h2>
-        <ng-container *ngTemplateOutlet="selects" />
-      </section>
       <app-panel title="Chips">
         <app-chip-group>
           <span app-chip>Idle</span>
@@ -325,7 +316,6 @@ class PreviewDialog {
       [items]="books.slice(0, 6)"
       [columns]="3"
       [compactColumns]="1"
-      tone="canvas"
       [toolbarSurface]="false"
     >
       <ng-template appItem [appItemOf]="books" let-book>
@@ -500,7 +490,6 @@ export class UiPreview {
     {
       title: 'Ubicación',
       fit: true,
-      tone: 'dark',
       rows: [
         { label: 'Estante', content: 'A-12' },
         { label: 'Sección', content: 'Narrativa' },

@@ -25,7 +25,6 @@ import { ItemTemplate } from './item-template';
 @Component({
   selector: 'app-collapsible-list',
   imports: [Icon, NgTemplateOutlet],
-  // Fondo inset: no cambia el tono, así que basta la clase (no hace falta Surface).
   host: { class: 'flex flex-col gap-3 overflow-hidden rounded-2xl bg-inset p-3' },
   template: `
     <button
@@ -51,7 +50,7 @@ import { ItemTemplate } from './item-template';
             </div>
           }
         } @else if (rows.error()) {
-          <p class="pt-1 text-center text-[13px] font-light text-muted">No se pudo cargar</p>
+          <p class="pt-1 text-center text-[13px] font-light text-subtle">No se pudo cargar</p>
         } @else {
           <div class="flex justify-center" role="status" aria-label="Cargando">
             <app-icon [icon]="loader" size="xl" class="animate-spin" />
