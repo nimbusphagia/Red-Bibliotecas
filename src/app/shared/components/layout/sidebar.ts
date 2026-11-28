@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, HostAttributeToken, inject, input } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import type { LucideIconInput } from '@lucide/angular';
 import { cn, navActive } from '../../theme';
@@ -18,6 +18,13 @@ export interface Navbar {
   main: readonly NavItem[];
   footer: readonly NavItem[];
 }
+
+const itemClasses = (active: boolean) =>
+  cn(
+    'flex cursor-pointer items-center justify-center rounded-xl p-2.5 transition hover:brightness-95',
+    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-lg',
+    active ? cn(navActive.box, navActive.label) : 'bg-inset',
+  );
 
 /** Se dibuja sobre una Surface dark: inactivo = su inset. El activo va en claro. */
 @Component({
@@ -40,16 +47,35 @@ export interface Navbar {
 export class SidebarItem {
   readonly item = input.required<NavItem>();
 
-  protected classes(active: boolean) {
-    return cn(
-      'flex items-center justify-center rounded-xl p-2.5 transition hover:brightness-95',
-      'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-lg',
-      active ? cn(navActive.box, navActive.label) : 'bg-inset',
-    );
-  }
+  protected readonly classes = itemClasses;
 }
 
-/** Menú lateral de un área. Su ancho es fijo: 96px (`w-24`). */
+/**
+ * Acción (no ruta) con el aspecto de un ítem, p. ej. cerrar sesión:
+ * `<button app-sidebar-action footer [icon]="LucideLogOut" aria-label="Salir">`.
+ */
+@Component({
+  selector: 'button[app-sidebar-action]',
+  imports: [Icon],
+  host: {
+    type: 'button',
+    '[class]': 'classes',
+    '[attr.title]': 'label',
+  },
+  template: `<app-icon [icon]="icon()" size="xl" stroke="sm" />`,
+})
+export class SidebarAction {
+  readonly icon = input.required<LucideIconInput>();
+  // El aria-label (fijo, en el template de quien lo usa) también es el tooltip.
+  protected readonly label = inject(new HostAttributeToken('aria-label'));
+
+  protected readonly classes = itemClasses(false);
+}
+
+/**
+ * Menú lateral de un área. Su ancho es fijo: 96px (`w-24`). Las acciones con
+ * el atributo `footer` van al final del grupo de abajo.
+ */
 @Component({
   selector: 'app-sidebar',
   imports: [SidebarItem, Surface],
@@ -67,6 +93,7 @@ export class SidebarItem {
       @for (item of nav().footer; track item.key) {
         <app-sidebar-item [item]="item" />
       }
+      <ng-content select="[footer]" />
     </div>
   `,
 })
