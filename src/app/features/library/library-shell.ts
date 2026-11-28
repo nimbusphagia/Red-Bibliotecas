@@ -18,7 +18,10 @@ import { LIBRARY_NAV } from './navigation';
     <app-sidebar [nav]="nav">
       <app-logout-action footer />
     </app-sidebar>
-    <main appContentArea class="flex min-h-0 min-w-0 flex-1 flex-col">
+    <main
+      appContentArea
+      class="m-4 flex min-h-0 min-w-0 flex-1 flex-col rounded-2xl bg-light-1 shadow-sm"
+    >
       <router-outlet />
     </main>
   `,

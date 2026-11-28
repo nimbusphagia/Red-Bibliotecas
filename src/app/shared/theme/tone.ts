@@ -16,9 +16,6 @@ export const status = {
   error: { text: 'text-accent-neg', bg: 'bg-accent-neg', border: 'border-accent-neg' },
 } as const;
 
-/** Ítem activo del sidebar. */
-export const navActive: Box = { box: 'bg-light-1', label: 'text-dark-1' };
-
 export type AccentLevel = 'sm' | 'md' | 'lg' | 'neg' | 'dark';
 
 /**

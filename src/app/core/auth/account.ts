@@ -25,6 +25,9 @@ const AREA_HOME: Record<Area, string> = {
   library: '/inicio',
 };
 
-export const homeOf = (account: Account) => AREA_HOME[areaOf(account.role)];
-
 export const LOGIN_PATH = '/ingresar';
+export const CHANGE_PASSWORD_PATH = '/cambiar-clave';
+
+/** Donde aterriza la cuenta. Con clave temporal, primero tiene que cambiarla. */
+export const homeOf = (account: Account) =>
+  account.mustChangePassword ? CHANGE_PASSWORD_PATH : AREA_HOME[areaOf(account.role)];

@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { areaGuard, guestGuard } from './core/auth/guards';
+import { accountGuard, areaGuard, guestGuard } from './core/auth/guards';
 
 // Cada área se carga aparte: el código de una no se descarga desde la otra.
 // `canMatch` decide por rol: quien no pertenece al área va al inicio de la suya.
@@ -8,6 +8,11 @@ export const routes: Routes = [
     path: 'ingresar',
     canMatch: [guestGuard],
     loadComponent: () => import('./features/auth/login').then((m) => m.Login),
+  },
+  {
+    path: 'cambiar-clave',
+    canMatch: [accountGuard],
+    loadComponent: () => import('./features/auth/change-password').then((m) => m.ChangePassword),
   },
   {
     path: 'plataforma',

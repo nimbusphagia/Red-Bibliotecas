@@ -11,6 +11,11 @@ export const platformRoutes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'inicio' },
       { path: 'inicio', loadComponent: home },
       {
+        path: 'instituciones',
+        loadComponent: () =>
+          import('./institutions/institution-setup').then((m) => m.InstitutionSetup),
+      },
+      {
         path: 'catalogo',
         loadComponent: () => import('./catalog/catalog-page').then((m) => m.CatalogPage),
       },
