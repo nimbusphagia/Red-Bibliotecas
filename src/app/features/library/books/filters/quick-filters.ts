@@ -1,4 +1,7 @@
 import { Component, computed, inject, input, output, resource } from '@angular/core';
+import { NgIcon } from '@ng-icons/core';
+import { lucideSlidersHorizontal } from '@ng-icons/lucide';
+import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import type { Option } from '../../../../shared/models';
 import { BookService } from '../book.service';
@@ -13,19 +16,21 @@ const labelOf = (options: readonly Option[], id?: number) =>
  */
 @Component({
   selector: 'app-quick-filters',
-  imports: [HlmButtonImports],
-  host: { role: 'group', 'aria-label': 'Filtros' },
+  imports: [HlmBadgeImports, HlmButtonImports, NgIcon],
+  host: { role: 'group', 'aria-label': 'Filtros', class: 'flex flex-wrap items-center gap-2' },
   template: `
-    <button hlmBtn type="button" variant="outline" (click)="opened.emit('all')">
+    <button hlmBtn type="button" size="sm" variant="outline" (click)="opened.emit('all')">
+      <ng-icon [svg]="filtersIcon" />
       Filtros
       @if (activeCount() > 0) {
-        ({{ activeCount() }})
+        <span hlmBadge class="h-4 min-w-4 px-1 tabular-nums">{{ activeCount() }}</span>
       }
     </button>
     @for (b of buttons(); track b.field) {
       <button
         hlmBtn
         type="button"
+        size="sm"
         [variant]="b.active ? 'secondary' : 'ghost'"
         [attr.aria-pressed]="b.active"
         (click)="opened.emit(b.field)"
@@ -40,6 +45,8 @@ export class QuickFilters {
 
   readonly filters = input.required<CatalogFilters>();
   readonly opened = output<FilterDialog>();
+
+  protected readonly filtersIcon = lucideSlidersHorizontal;
 
   private readonly categories = resource({
     loader: () => this.books.categories(),

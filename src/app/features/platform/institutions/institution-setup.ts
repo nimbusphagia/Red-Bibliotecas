@@ -4,6 +4,7 @@ import { form, FormField, minLength, required, submit } from '@angular/forms/sig
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { firstValueFrom } from 'rxjs';
+import { PageHeader } from '../../../layout/page-header';
 import { FieldErrors } from '../../../shared/forms/field-errors';
 
 interface Institution {
@@ -45,10 +46,9 @@ const errorMessage = (error: unknown) =>
  */
 @Component({
   selector: 'app-institution-setup',
-  imports: [FieldErrors, FormField, HlmButtonImports, HlmInputImports],
+  imports: [FieldErrors, FormField, HlmButtonImports, HlmInputImports, PageHeader],
   template: `
-    <h1>Instituciones</h1>
-    <p>Alta rápida</p>
+    <app-page-header title="Instituciones" description="Alta rápida" />
 
     <section aria-labelledby="new-institution">
       <h2 id="new-institution">Nueva institución</h2>

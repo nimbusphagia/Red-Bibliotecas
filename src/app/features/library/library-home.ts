@@ -1,11 +1,12 @@
 import { Component } from '@angular/core';
+import { PageHeader } from '../../layout/page-header';
 
 /** Inicio provisional del área de biblioteca. */
 @Component({
   selector: 'app-library-home',
+  imports: [PageHeader],
   template: `
-    <h1>Biblioteca</h1>
-    <p>Bibliotecarios y staff</p>
+    <app-page-header title="Biblioteca" description="Bibliotecarios y staff" />
     <p>Próximamente: catálogo, préstamos y socios.</p>
   `,
 })
