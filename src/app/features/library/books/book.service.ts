@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import type { Option, Page } from '../../../shared/models';
-import { fullName, type BookListItem, type BookListParams } from './book';
+import { catalogName, fullName, type BookListItem, type BookListParams } from './book';
 import {
   AUTHORS,
   BOOKS,
@@ -75,7 +75,7 @@ export class BookService {
           compare(a.firstName, b.firstName),
       )
       .slice(0, OPTIONS_LIMIT)
-      .map((a) => ({ id: a.id, label: fullName(a) }));
+      .map((a) => ({ id: a.id, label: catalogName(a) }));
   }
 
   async searchPublishers(search: string): Promise<Option[]> {

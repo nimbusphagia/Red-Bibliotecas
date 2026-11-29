@@ -50,6 +50,10 @@ export interface BookListParams {
 export const fullName = (p: { firstName: string; lastName: string | null }) =>
   [p.firstName, p.lastName].filter(Boolean).join(' ');
 
-/** Autores del libro, sin repetir, separados por coma. */
+/** Nombre como en un catálogo: «Apellidos, Nombre» (o solo el nombre si no hay apellidos). */
+export const catalogName = (p: { firstName: string; lastName: string | null }) =>
+  [p.lastName, p.firstName].filter(Boolean).join(', ');
+
+/** Autores del libro, sin repetir, como «Apellidos, Nombre» y separados por punto y coma. */
 export const formatContributors = (list: readonly BookCollaborator[]) =>
-  [...new Set(list.map(fullName))].join(', ');
+  [...new Set(list.map(catalogName))].join('; ');
