@@ -1,6 +1,11 @@
-import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { Component, computed, inject, resource, type WritableSignal } from '@angular/core';
+import { NgIcon } from '@ng-icons/core';
+import { lucideSlidersHorizontal } from '@ng-icons/lucide';
+import { BrnDialogRef, injectBrnDialogContext } from '@spartan-ng/brain/dialog';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmDialogImports } from '@spartan-ng/helm/dialog';
+import { HlmFieldImports } from '@spartan-ng/helm/field';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { OptionSearch } from '../../../../shared/forms/option-search';
 import type { Option } from '../../../../shared/models';
 import type { BookListParams } from '../book';
@@ -24,98 +29,121 @@ export const toBookParams = (f: CatalogFilters): Partial<BookListParams> => ({
   collectionId: f.collectionId,
 });
 
-export type FilterField = 'author' | 'publisher' | 'category' | 'subcategory';
-
-/** Qué abrir: el panel completo o un solo campo. */
-export type FilterDialog = FilterField | 'all';
-
 export interface FilterPanelData {
   filters: WritableSignal<CatalogFilters>;
-  open: FilterDialog;
 }
 
 /**
- * Diálogo de filtros del catálogo: `inject(Dialog).open(FilterPanel, { data })`.
- * Con un solo campo, elegir un valor cierra el diálogo; el panel completo
- * queda abierto y agrega serie (con autor) y colección (con editorial).
+ * Diálogo de filtros del catálogo:
+ * `inject(HlmDialogService).open(FilterPanel, { context: { filters } })`.
+ * Cada cambio se aplica al momento; serie aparece con autor y colección con editorial.
  */
 @Component({
   selector: 'app-filter-panel',
-  imports: [HlmButtonImports, OptionSearch],
+  imports: [
+    HlmButtonImports,
+    HlmDialogImports,
+    HlmFieldImports,
+    HlmNativeSelectImports,
+    NgIcon,
+    OptionSearch,
+  ],
+  host: { class: 'flex flex-col gap-6' },
   template: `
     @let f = filters();
-    <h2>{{ all ? 'Filtros' : 'Filtrar' }}</h2>
-    @if (all) {
-      <button hlmBtn type="button" variant="secondary" (click)="filters.set({})">Limpiar</button>
-    }
-    <button hlmBtn type="button" variant="ghost" (click)="ref.close()">Cerrar</button>
+    <div hlmDialogHeader>
+      <h2 hlmDialogTitle class="flex items-center gap-2 text-lg">
+        <ng-icon [svg]="filtersIcon" />
+        Filtros
+      </h2>
+    </div>
 
-    @if (shows('author')) {
+    <div hlmFieldGroup class="gap-5">
       <app-option-search
         label="Autor"
         [value]="f.author ?? null"
         (valueChange)="set({ author: $event ?? undefined, series: undefined })"
         [fetchOptions]="searchAuthors"
       />
-    }
-    @if (shows('publisher')) {
+      @if (f.author) {
+        <app-option-search
+          label="Serie"
+          [value]="f.series ?? null"
+          (valueChange)="set({ series: $event ?? undefined })"
+          [fetchOptions]="searchSeries()"
+        />
+      }
       <app-option-search
         label="Editorial"
         [value]="f.publisher ?? null"
         (valueChange)="set({ publisher: $event ?? undefined, collectionId: undefined })"
         [fetchOptions]="searchPublishers"
       />
-    }
-    @if (all && f.author) {
-      <app-option-search
-        label="Serie"
-        [value]="f.series ?? null"
-        (valueChange)="set({ series: $event ?? undefined })"
-        [fetchOptions]="searchSeries()"
-      />
-    }
-    @if (all && collections.value().length) {
-      <label>
-        Colección
-        <select #collection (change)="set({ collectionId: idOf(collection) })">
-          <option value="">Todas</option>
-          @for (o of collections.value(); track o.id) {
-            <option [value]="o.id" [selected]="o.id === f.collectionId">{{ o.label }}</option>
-          }
-        </select>
-      </label>
-    }
-    @if (shows('category')) {
-      <label>
-        Categoría
-        <select #category (change)="set({ categoryId: idOf(category) })">
-          <option value="">Todas</option>
-          @for (o of categories.value(); track o.id) {
-            <option [value]="o.id" [selected]="o.id === f.categoryId">{{ o.label }}</option>
-          }
-        </select>
-      </label>
-    }
-    @if (shows('subcategory')) {
-      <label>
-        Subcategoría
-        <select #subcategory (change)="set({ subcategoryId: idOf(subcategory) })">
-          <option value="">Todas</option>
-          @for (o of subcategories.value(); track o.id) {
-            <option [value]="o.id" [selected]="o.id === f.subcategoryId">{{ o.label }}</option>
-          }
-        </select>
-      </label>
-    }
+      @if (collections.value().length) {
+        <div hlmField>
+          <label hlmFieldLabel for="filter-collection">Colección</label>
+          <hlm-native-select
+            class="w-full"
+            selectId="filter-collection"
+            [value]="f.collectionId?.toString() ?? ''"
+            (valueChange)="set({ collectionId: toId($event) })"
+          >
+            <option hlmNativeSelectOption value="">Todas</option>
+            @for (o of collections.value(); track o.id) {
+              <option hlmNativeSelectOption [value]="o.id" [selected]="o.id === f.collectionId">
+                {{ o.label }}
+              </option>
+            }
+          </hlm-native-select>
+        </div>
+      }
+      <div class="grid gap-5 sm:grid-cols-2">
+        <div hlmField>
+          <label hlmFieldLabel for="filter-category">Categoría</label>
+          <hlm-native-select
+            class="w-full"
+            selectId="filter-category"
+            [value]="f.categoryId?.toString() ?? ''"
+            (valueChange)="set({ categoryId: toId($event) })"
+          >
+            <option hlmNativeSelectOption value="">Todas</option>
+            @for (o of categories.value(); track o.id) {
+              <option hlmNativeSelectOption [value]="o.id" [selected]="o.id === f.categoryId">
+                {{ o.label }}
+              </option>
+            }
+          </hlm-native-select>
+        </div>
+        <div hlmField>
+          <label hlmFieldLabel for="filter-subcategory">Subcategoría</label>
+          <hlm-native-select
+            class="w-full"
+            selectId="filter-subcategory"
+            [value]="f.subcategoryId?.toString() ?? ''"
+            (valueChange)="set({ subcategoryId: toId($event) })"
+          >
+            <option hlmNativeSelectOption value="">Todas</option>
+            @for (o of subcategories.value(); track o.id) {
+              <option hlmNativeSelectOption [value]="o.id" [selected]="o.id === f.subcategoryId">
+                {{ o.label }}
+              </option>
+            }
+          </hlm-native-select>
+        </div>
+      </div>
+    </div>
+
+    <div hlmDialogFooter>
+      <button hlmBtn type="button" variant="outline" (click)="filters.set({})">Limpiar</button>
+      <button hlmBtn type="button" (click)="ref.close()">Listo</button>
+    </div>
   `,
 })
 export class FilterPanel {
   private readonly books = inject(BookService);
-  protected readonly ref = inject(DialogRef);
-  private readonly data = inject<FilterPanelData>(DIALOG_DATA);
-
-  protected readonly filters = this.data.filters;
-  protected readonly all = this.data.open === 'all';
+  protected readonly ref = inject(BrnDialogRef);
+  protected readonly filters = injectBrnDialogContext<FilterPanelData>().filters;
+  protected readonly filtersIcon = lucideSlidersHorizontal;
 
   protected readonly searchAuthors = (s: string) => this.books.searchAuthors(s);
   protected readonly searchPublishers = (s: string) => this.books.searchPublishers(s);
@@ -142,17 +170,12 @@ export class FilterPanel {
     defaultValue: [],
   });
 
-  protected shows(field: FilterField) {
-    return this.all || this.data.open === field;
-  }
-
-  /** Id elegido en un `<select>`; la opción vacía es "sin filtro". */
-  protected idOf(select: HTMLSelectElement): number | undefined {
-    return select.value ? Number(select.value) : undefined;
+  /** Id elegido en un select; la opción vacía es "sin filtro". */
+  protected toId(value: string | null | undefined): number | undefined {
+    return value ? Number(value) : undefined;
   }
 
   protected set(patch: Partial<CatalogFilters>) {
     this.filters.update((f) => ({ ...f, ...patch }));
-    if (!this.all) this.ref.close();
   }
 }

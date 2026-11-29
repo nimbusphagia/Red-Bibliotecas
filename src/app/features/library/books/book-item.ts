@@ -23,9 +23,9 @@ export const BOOK_COLUMNS = {
   host: { class: 'contents' },
   template: `
     @let b = book();
-    <a hlmItem size="sm" class="rounded-none" [routerLink]="['/libros', b.id]">
+    <a hlmItem size="sm" class="rounded-none px-4" [routerLink]="['/libros', b.id]">
       <div [class]="cols.row + ' w-full'">
-        <span hlmItemTitle class="block w-auto truncate">{{ b.title }}</span>
+        <span hlmItemTitle class="block w-auto truncate leading-5">{{ b.title }}</span>
         <span [class]="cols.author + ' truncate text-muted-foreground'">{{ contributors() }}</span>
         <span [class]="cols.publisher + ' truncate text-muted-foreground'">
           {{ b.publisherName }}

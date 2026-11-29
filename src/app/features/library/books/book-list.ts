@@ -1,21 +1,22 @@
-import { Dialog } from '@angular/cdk/dialog';
-import { Component, inject, resource, signal } from '@angular/core';
+import { Component, computed, inject, resource, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
-  lucideArrowDownAZ,
-  lucideArrowUpZA,
+  lucideArrowDown,
+  lucideArrowUp,
   lucideCircleAlert,
   lucidePlus,
   lucideSearch,
   lucideSearchX,
+  lucideSlidersHorizontal,
   lucideTags,
 } from '@ng-icons/lucide';
+import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmDialogService } from '@spartan-ng/helm/dialog';
 import { HlmEmptyImports } from '@spartan-ng/helm/empty';
 import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
 import { HlmItemImports } from '@spartan-ng/helm/item';
-import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { PageHeader } from '../../../layout/page-header';
 import type { Sort, SortOption } from '../../../shared/models';
@@ -27,10 +28,8 @@ import {
   FilterPanel,
   toBookParams,
   type CatalogFilters,
-  type FilterDialog,
   type FilterPanelData,
 } from './filters/filter-panel';
-import { QuickFilters } from './filters/quick-filters';
 
 const PAGE_SIZE = 20;
 
@@ -44,20 +43,22 @@ const SORTS: SortOption<BookSort>[] = [
   selector: 'app-book-list',
   imports: [
     BookItem,
+    HlmBadgeImports,
     HlmButtonImports,
     HlmEmptyImports,
     HlmInputGroupImports,
     HlmItemImports,
-    HlmNativeSelectImports,
     HlmSkeletonImports,
     NgIcon,
     PageHeader,
-    QuickFilters,
     RouterLink,
   ],
   host: { class: 'flex flex-col gap-6' },
   template: `
-    <app-page-header title="Libros" description="Cataloga y explora tu biblioteca">
+    <app-page-header title="Libros" description="Cataloga y explora tu biblioteca" />
+
+    <!-- Más cerca de la cabecera que el resto (el host separa con gap-6). -->
+    <div class="-mt-2 flex flex-wrap items-center gap-x-6 gap-y-3">
       <div class="flex gap-2">
         <a hlmBtn routerLink="tejuelos" variant="outline">
           <ng-icon [svg]="icons.labels" />
@@ -68,11 +69,9 @@ const SORTS: SortOption<BookSort>[] = [
           Nuevo
         </a>
       </div>
-    </app-page-header>
 
-    <div class="flex flex-col gap-3">
-      <div class="flex flex-col gap-2 sm:flex-row">
-        <div hlmInputGroup class="sm:flex-1">
+      <div class="ms-auto flex w-full gap-2 @2xl/main:w-2/5">
+        <div hlmInputGroup class="flex-1">
           <input
             #searchBox
             hlmInputGroupInput
@@ -87,47 +86,17 @@ const SORTS: SortOption<BookSort>[] = [
           </div>
         </div>
 
-        <div class="flex gap-2">
-          <label class="sr-only" for="book-sort">Ordenar por</label>
-          <hlm-native-select
-            class="flex-1 sm:w-40"
-            selectId="book-sort"
-            [value]="sort().by"
-            (valueChange)="sortBy($event)"
-          >
-            @for (o of sorts; track o.key) {
-              <option hlmNativeSelectOption [value]="o.key">{{ o.label }}</option>
-            }
-          </hlm-native-select>
-          <button
-            hlmBtn
-            type="button"
-            size="icon"
-            variant="outline"
-            [attr.aria-label]="sort().dir === 'asc' ? 'Orden ascendente' : 'Orden descendente'"
-            (click)="flipSort()"
-          >
-            <ng-icon [svg]="sort().dir === 'asc' ? icons.asc : icons.desc" />
-          </button>
-        </div>
+        <button hlmBtn type="button" variant="outline" (click)="openFilters()">
+          <ng-icon [svg]="icons.filters" />
+          Filtros
+          @if (activeFilters() > 0) {
+            <span hlmBadge class="h-4 min-w-4 px-1 tabular-nums">{{ activeFilters() }}</span>
+          }
+        </button>
       </div>
-
-      <app-quick-filters [filters]="filters()" (opened)="openFilters($event)" />
     </div>
 
-    @if (books.isLoading()) {
-      <ul role="status" aria-label="Cargando" class="divide-y rounded-xl border">
-        @for (i of placeholders; track i) {
-          <li [class]="cols.row + ' px-3 py-3'">
-            <div hlmSkeleton class="h-4 w-3/4"></div>
-            <div hlmSkeleton [class]="cols.author + ' h-4 w-2/3'"></div>
-            <div hlmSkeleton [class]="cols.publisher + ' h-4 w-2/3'"></div>
-            <div hlmSkeleton [class]="cols.classification + ' h-4 w-2/3'"></div>
-            <div hlmSkeleton class="ms-auto h-4 w-6"></div>
-          </li>
-        }
-      </ul>
-    } @else if (books.error()) {
+    @if (books.error()) {
       <div hlmEmpty role="alert" class="border">
         <div hlmEmptyHeader>
           <div hlmEmptyMedia variant="icon"><ng-icon [svg]="icons.error" /></div>
@@ -140,26 +109,54 @@ const SORTS: SortOption<BookSort>[] = [
           </button>
         </div>
       </div>
-    } @else if (books.value().items.length) {
+    } @else if (books.isLoading() || books.value().items.length) {
       <div class="overflow-hidden rounded-xl border">
-        <!-- Cada celda ya se entiende sola; la cabecera es solo visual. -->
+        <!-- La cabecera sigue visible al cargar para que no salte al reordenar. -->
         <div
-          aria-hidden="true"
           [class]="
-            cols.row + ' border-b bg-muted/50 px-3 py-2 text-xs font-medium text-muted-foreground'
+            cols.row + ' border-b bg-muted/50 px-4 py-3 text-xs font-medium text-muted-foreground'
           "
         >
-          <span>Título</span>
-          <span [class]="cols.author">Autor</span>
-          <span [class]="cols.publisher">Editorial</span>
-          <span [class]="cols.classification">Clasificación</span>
-          <span [class]="cols.copies">Ejemplares</span>
-        </div>
-        <ul hlmItemGroup class="gap-0 divide-y">
-          @for (book of books.value().items; track book.id) {
-            <li><app-book-item [book]="book" /></li>
+          @for (o of sorts; track o.key) {
+            <span [class]="sortCols[o.key]">
+              <button
+                type="button"
+                class="flex w-fit items-center gap-1 hover:text-foreground"
+                [class.text-foreground]="sort().by === o.key"
+                (click)="sortBy(o)"
+              >
+                {{ o.label }}
+                @if (sort().by === o.key) {
+                  <ng-icon [svg]="sort().dir === 'asc' ? icons.asc : icons.desc" />
+                  <span class="sr-only">
+                    {{ sort().dir === 'asc' ? '(orden ascendente)' : '(orden descendente)' }}
+                  </span>
+                }
+              </button>
+            </span>
           }
-        </ul>
+          <span aria-hidden="true" [class]="cols.classification">Clasificación</span>
+          <span aria-hidden="true" [class]="cols.copies">Ejemplares</span>
+        </div>
+        @if (books.isLoading()) {
+          <ul role="status" aria-label="Cargando" class="divide-y">
+            @for (i of placeholders; track i) {
+              <li [class]="cols.row + ' px-4 py-3'">
+                <div hlmSkeleton class="h-4 w-3/4"></div>
+                <div hlmSkeleton [class]="cols.author + ' h-4 w-2/3'"></div>
+                <div hlmSkeleton [class]="cols.publisher + ' h-4 w-2/3'"></div>
+                <div hlmSkeleton [class]="cols.classification + ' h-4 w-2/3'"></div>
+                <div hlmSkeleton class="ms-auto h-4 w-6"></div>
+              </li>
+            }
+          </ul>
+        } @else {
+          <ul hlmItemGroup class="gap-0 divide-y">
+            @for (book of books.value().items; track book.id) {
+              <li><app-book-item [book]="book" /></li>
+            }
+          </ul>
+        }
       </div>
     } @else {
       <div hlmEmpty class="border">
@@ -174,24 +171,34 @@ const SORTS: SortOption<BookSort>[] = [
 })
 export class BookList {
   private readonly service = inject(BookService);
-  private readonly dialog = inject(Dialog);
+  private readonly dialog = inject(HlmDialogService);
 
   protected readonly sorts = SORTS;
   protected readonly cols = BOOK_COLUMNS;
+  /** Visibilidad de cada columna ordenable, igual que en las filas. */
+  protected readonly sortCols: Record<BookSort, string> = {
+    title: '',
+    author: BOOK_COLUMNS.author,
+    publisher: BOOK_COLUMNS.publisher,
+  };
   protected readonly placeholders = [1, 2, 3, 4, 5, 6];
   protected readonly icons = {
     add: lucidePlus,
     labels: lucideTags,
     search: lucideSearch,
-    asc: lucideArrowDownAZ,
-    desc: lucideArrowUpZA,
+    asc: lucideArrowUp,
+    desc: lucideArrowDown,
     error: lucideCircleAlert,
     empty: lucideSearchX,
+    filters: lucideSlidersHorizontal,
   };
 
   protected readonly search = signal('');
   private readonly query = debounced(this.search);
   protected readonly filters = signal<CatalogFilters>({});
+  protected readonly activeFilters = computed(
+    () => Object.values(this.filters()).filter((v) => v !== undefined).length,
+  );
   protected readonly sort = signal<Sort<BookSort>>({ by: 'title', dir: 'asc' });
 
   protected readonly books = resource({
@@ -205,19 +212,19 @@ export class BookList {
     defaultValue: { items: [], total: 0 },
   });
 
-  protected sortBy(key: string | null | undefined) {
-    const option = SORTS.find((o) => o.key === key);
-    if (option) this.sort.set({ by: option.key, dir: option.defaultDir });
+  /** En la columna activa invierte el orden; en otra, la elige con su orden por defecto. */
+  protected sortBy(option: SortOption<BookSort>) {
+    this.sort.update((s) =>
+      s.by === option.key
+        ? { ...s, dir: s.dir === 'asc' ? 'desc' : 'asc' }
+        : { by: option.key, dir: option.defaultDir },
+    );
   }
 
-  protected flipSort() {
-    this.sort.update((s) => ({ ...s, dir: s.dir === 'asc' ? 'desc' : 'asc' }));
-  }
-
-  protected openFilters(open: FilterDialog) {
+  protected openFilters() {
     this.dialog.open(FilterPanel, {
-      ariaLabel: 'Filtros',
-      data: { filters: this.filters, open } satisfies FilterPanelData,
+      closeLabel: 'Cerrar',
+      context: { filters: this.filters } satisfies FilterPanelData,
     });
   }
 }
