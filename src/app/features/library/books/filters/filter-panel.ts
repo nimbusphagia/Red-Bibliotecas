@@ -1,13 +1,7 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { Component, computed, inject, resource, type WritableSignal } from '@angular/core';
-import {
-  Button,
-  DialogBody,
-  DialogHeader,
-  DialogShell,
-  SearchSelect,
-  SimpleSelect,
-} from '../../../../shared/components';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { OptionSearch } from '../../../../shared/forms/option-search';
 import type { Option } from '../../../../shared/models';
 import type { BookListParams } from '../book';
 import { BookService } from '../book.service';
@@ -32,7 +26,7 @@ export const toBookParams = (f: CatalogFilters): Partial<BookListParams> => ({
 
 export type FilterField = 'author' | 'publisher' | 'category' | 'subcategory';
 
-/** Campos que el panel completo ("all") muestra, y botones rápidos en pantallas anchas. */
+/** Campos que el panel completo ("all") muestra, y que tienen botón rápido. */
 export const PANEL_FIELDS: readonly FilterField[] = [
   'author',
   'publisher',
@@ -55,71 +49,77 @@ export interface FilterPanelData {
  */
 @Component({
   selector: 'app-filter-panel',
-  imports: [Button, DialogBody, DialogHeader, DialogShell, SearchSelect, SimpleSelect],
+  imports: [HlmButtonImports, OptionSearch],
   template: `
     @let f = filters();
-    <app-dialog [size]="all ? 'md' : 'sm'">
-      @if (all) {
-        <app-dialog-header title="Filtros">
-          <button app-button type="button" variant="soft" (click)="filters.set({})">Limpiar</button>
-        </app-dialog-header>
-      }
-      <app-dialog-body>
-        @if (shows('author')) {
-          <app-search-select
-            label="Autor"
-            [value]="f.author ?? null"
-            (valueChange)="set({ author: $event ?? undefined, series: undefined })"
-            [fetchOptions]="searchAuthors"
-          />
-        }
-        @if (shows('publisher')) {
-          <app-search-select
-            label="Editorial"
-            [value]="f.publisher ?? null"
-            (valueChange)="set({ publisher: $event ?? undefined, collectionId: undefined })"
-            [fetchOptions]="searchPublishers"
-          />
-        }
-        @if (all && f.author) {
-          <app-search-select
-            label="Serie"
-            [value]="f.series ?? null"
-            (valueChange)="set({ series: $event ?? undefined })"
-            [fetchOptions]="searchSeries()"
-          />
-        }
-        @if (all && collections.value().length) {
-          <app-simple-select
-            label="Colección"
-            [options]="collections.value()"
-            [value]="f.collectionId ?? null"
-            (valueChange)="set({ collectionId: $event ?? undefined })"
-          />
-        }
-        @if (shows('category')) {
-          <app-simple-select
-            label="Categoría"
-            [options]="categories.value()"
-            [value]="f.categoryId ?? null"
-            (valueChange)="set({ categoryId: $event ?? undefined })"
-          />
-        }
-        @if (shows('subcategory')) {
-          <app-simple-select
-            label="Subcategoría"
-            [options]="subcategories.value()"
-            [value]="f.subcategoryId ?? null"
-            (valueChange)="set({ subcategoryId: $event ?? undefined })"
-          />
-        }
-      </app-dialog-body>
-    </app-dialog>
+    <h2>{{ all ? 'Filtros' : 'Filtrar' }}</h2>
+    @if (all) {
+      <button hlmBtn type="button" variant="secondary" (click)="filters.set({})">Limpiar</button>
+    }
+    <button hlmBtn type="button" variant="ghost" (click)="ref.close()">Cerrar</button>
+
+    @if (shows('author')) {
+      <app-option-search
+        label="Autor"
+        [value]="f.author ?? null"
+        (valueChange)="set({ author: $event ?? undefined, series: undefined })"
+        [fetchOptions]="searchAuthors"
+      />
+    }
+    @if (shows('publisher')) {
+      <app-option-search
+        label="Editorial"
+        [value]="f.publisher ?? null"
+        (valueChange)="set({ publisher: $event ?? undefined, collectionId: undefined })"
+        [fetchOptions]="searchPublishers"
+      />
+    }
+    @if (all && f.author) {
+      <app-option-search
+        label="Serie"
+        [value]="f.series ?? null"
+        (valueChange)="set({ series: $event ?? undefined })"
+        [fetchOptions]="searchSeries()"
+      />
+    }
+    @if (all && collections.value().length) {
+      <label>
+        Colección
+        <select #collection (change)="set({ collectionId: idOf(collection) })">
+          <option value="">Todas</option>
+          @for (o of collections.value(); track o.id) {
+            <option [value]="o.id" [selected]="o.id === f.collectionId">{{ o.label }}</option>
+          }
+        </select>
+      </label>
+    }
+    @if (shows('category')) {
+      <label>
+        Categoría
+        <select #category (change)="set({ categoryId: idOf(category) })">
+          <option value="">Todas</option>
+          @for (o of categories.value(); track o.id) {
+            <option [value]="o.id" [selected]="o.id === f.categoryId">{{ o.label }}</option>
+          }
+        </select>
+      </label>
+    }
+    @if (shows('subcategory')) {
+      <label>
+        Subcategoría
+        <select #subcategory (change)="set({ subcategoryId: idOf(subcategory) })">
+          <option value="">Todas</option>
+          @for (o of subcategories.value(); track o.id) {
+            <option [value]="o.id" [selected]="o.id === f.subcategoryId">{{ o.label }}</option>
+          }
+        </select>
+      </label>
+    }
   `,
 })
 export class FilterPanel {
   private readonly books = inject(BookService);
-  private readonly ref = inject(DialogRef);
+  protected readonly ref = inject(DialogRef);
   private readonly data = inject<FilterPanelData>(DIALOG_DATA);
 
   protected readonly filters = this.data.filters;
@@ -127,7 +127,7 @@ export class FilterPanel {
 
   protected readonly searchAuthors = (s: string) => this.books.searchAuthors(s);
   protected readonly searchPublishers = (s: string) => this.books.searchPublishers(s);
-  // Una función nueva por autor: así SearchSelect vuelve a pedir al cambiarlo.
+  // Una función nueva por autor: así OptionSearch vuelve a pedir al cambiarlo.
   private readonly authorId = computed(() => this.filters().author?.id);
   protected readonly searchSeries = computed(() => {
     const authorId = this.authorId();
@@ -152,6 +152,11 @@ export class FilterPanel {
 
   protected shows(field: FilterField) {
     return (this.all && PANEL_FIELDS.includes(field)) || this.data.open === field;
+  }
+
+  /** Id elegido en un `<select>`; la opción vacía es "sin filtro". */
+  protected idOf(select: HTMLSelectElement): number | undefined {
+    return select.value ? Number(select.value) : undefined;
   }
 
   protected set(patch: Partial<CatalogFilters>) {

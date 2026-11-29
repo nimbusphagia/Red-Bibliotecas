@@ -9,33 +9,30 @@ export interface Page<T> {
   total: number;
 }
 
-export interface InfiniteList<T> {
+export interface List<T> {
   readonly items: Signal<readonly T[]>;
   readonly total: Signal<number>;
   readonly loading: Signal<boolean>;
   readonly error: Signal<unknown>;
-  /** Pide la página siguiente, si hay y no se está cargando otra. */
-  loadMore(): void;
-  /** Vuelve a cargar desde la primera página. */
+  /** Vuelve a cargar con los mismos parámetros. */
   reload(): void;
 }
 
 /**
- * Lista paginada para ItemList. Cuando cambia `params` empieza de nuevo
- * desde la primera página; las respuestas de pedidos viejos se descartan.
- * Requiere contexto de inyección.
+ * Lista cargada desde el backend. Cuando cambia `params` vuelve a cargar; las
+ * respuestas de pedidos viejos se descartan. Requiere contexto de inyección.
  *
  * ```ts
- * readonly list = infiniteList({
+ * readonly list = list({
  *   params: () => ({ search: this.query() }),
- *   loader: (params, offset) => this.books.list({ ...params, offset }),
+ *   loader: (params) => this.books.list(params),
  * });
  * ```
  */
-export function infiniteList<T, P>(options: {
+export function list<T, P>(options: {
   params: () => P;
-  loader: (params: P, offset: number) => Promise<Page<T>>;
-}): InfiniteList<T> {
+  loader: (params: P) => Promise<Page<T>>;
+}): List<T> {
   const params = computed(options.params);
   const items = signal<readonly T[]>([]);
   const total = signal(0);
@@ -43,13 +40,13 @@ export function infiniteList<T, P>(options: {
   const error = signal<unknown>(null);
   let generation = 0;
 
-  const load = async (offset: number) => {
-    const mine = generation;
+  const load = async () => {
+    const mine = ++generation;
     loading.set(true);
     try {
-      const page = await options.loader(params(), offset);
+      const page = await options.loader(params());
       if (mine !== generation) return;
-      items.update((prev) => (offset === 0 ? page.items : [...prev, ...page.items]));
+      items.set(page.items);
       total.set(page.total);
       error.set(null);
     } catch (e) {
@@ -59,19 +56,9 @@ export function infiniteList<T, P>(options: {
     }
   };
 
-  const restart = () => {
-    generation++;
-    void load(0);
-  };
-
   effect(() => {
     params();
-    untracked(() => {
-      items.set([]);
-      total.set(0);
-      error.set(null);
-      restart();
-    });
+    untracked(() => void load());
   });
 
   return {
@@ -79,10 +66,6 @@ export function infiniteList<T, P>(options: {
     total: total.asReadonly(),
     loading: loading.asReadonly(),
     error: error.asReadonly(),
-    loadMore() {
-      if (loading() || error() != null || items().length >= total()) return;
-      void load(items().length);
-    },
-    reload: restart,
+    reload: () => void load(),
   };
 }

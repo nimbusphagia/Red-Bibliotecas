@@ -1,26 +1,36 @@
 import { Component, computed, input } from '@angular/core';
-import { ItemCard, type ChipItem } from '../../../shared/components';
-import type { AccentLevel } from '../../../shared/theme';
+import { RouterLink } from '@angular/router';
 import { formatContributors, type BookListItem } from './book';
-
-const chip = (label: string | false | null, accent?: AccentLevel): ChipItem[] =>
-  label ? [{ label, accent }] : [];
 
 @Component({
   selector: 'app-book-card',
-  imports: [ItemCard],
-  host: { class: 'flex grow flex-col' },
+  imports: [RouterLink],
   template: `
-    <a
-      app-item-card
-      class="py-6"
-      [link]="'/libros/' + book().id"
-      [title]="book().title"
-      [subtitle]="contributors()"
-      [detail]="book().publisherName"
-      [note]="note()"
-      [chips]="chips()"
-    ></a>
+    @let b = book();
+    <a [routerLink]="['/libros', b.id]">
+      <h3>{{ b.title }}</h3>
+    </a>
+    @if (contributors()) {
+      <p>{{ contributors() }}</p>
+    }
+    @if (b.publisherName) {
+      <p>{{ b.publisherName }}</p>
+    }
+    <p>{{ copies() }}</p>
+    @if (warnings().length) {
+      <ul aria-label="Avisos">
+        @for (w of warnings(); track w) {
+          <li>{{ w }}</li>
+        }
+      </ul>
+    }
+    @if (tags().length) {
+      <ul aria-label="Clasificación">
+        @for (t of tags(); track t) {
+          <li>{{ t }}</li>
+        }
+      </ul>
+    }
   `,
 })
 export class BookCard {
@@ -28,20 +38,26 @@ export class BookCard {
 
   protected readonly contributors = computed(() => formatContributors(this.book().collaborators));
 
-  protected readonly note = computed(() => {
+  protected readonly copies = computed(() => {
     const n = this.book().activeCount;
     return `${n} ${n === 1 ? 'ejemplar' : 'ejemplares'}`;
   });
 
-  protected readonly chips = computed(() => {
+  protected readonly warnings = computed(() => {
     const b = this.book();
     return [
-      ...chip(b.damagedCount > 0 && 'Ejemplares deteriorados', 'neg'),
-      ...chip(b.outdatedCount > 0 && 'Tejuelos desactualizados', 'neg'),
-      ...chip(b.seriesName && `"${b.seriesName}"`, 'md'),
-      ...chip(b.collectionName, 'sm'),
-      ...chip(b.categoryName),
-      ...chip(b.subcategoryName),
-    ];
+      b.damagedCount > 0 && 'Ejemplares deteriorados',
+      b.outdatedCount > 0 && 'Tejuelos desactualizados',
+    ].filter((w): w is string => !!w);
+  });
+
+  protected readonly tags = computed(() => {
+    const b = this.book();
+    return [
+      b.seriesName && `"${b.seriesName}"`,
+      b.collectionName,
+      b.categoryName,
+      b.subcategoryName,
+    ].filter((t): t is string => !!t);
   });
 }

@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import type { Option } from '../../../shared/models';
-import type { Page } from '../../../shared/utils/infinite-list';
+import type { Page } from '../../../shared/utils/list';
 import { fullName, type BookListItem, type BookListParams } from './book';
 import {
   AUTHORS,

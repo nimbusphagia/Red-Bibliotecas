@@ -1,8 +1,10 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { form, FormField, minLength, required, submit } from '@angular/forms/signals';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmInputImports } from '@spartan-ng/helm/input';
 import { firstValueFrom } from 'rxjs';
-import { Button, FieldError, PageHeader, Panel, Text, TextField } from '../../../shared/components';
+import { FieldErrors } from '../../../shared/forms/field-errors';
 
 interface Institution {
   id: number;
@@ -43,76 +45,102 @@ const errorMessage = (error: unknown) =>
  */
 @Component({
   selector: 'app-institution-setup',
-  imports: [Button, FieldError, FormField, PageHeader, Panel, Text, TextField],
-  host: { class: 'flex flex-col gap-6' },
+  imports: [FieldErrors, FormField, HlmButtonImports, HlmInputImports],
   template: `
-    <app-page-header title="Instituciones" subtitle="Alta rápida" />
+    <h1>Instituciones</h1>
+    <p>Alta rápida</p>
 
-    <app-panel title="Nueva institución" class="max-w-xl">
-      <form class="flex flex-col gap-4 p-3" novalidate (submit)="$event.preventDefault(); create()">
-        <h2 appText="item">Institución</h2>
-        <app-text-field label="Nombre" [formField]="form.institutionName" />
-        <app-text-field
-          label="Zona horaria"
-          helperText="Formato IANA, p. ej. America/Santiago"
-          [formField]="form.timeZone"
-        />
+    <section aria-labelledby="new-institution">
+      <h2 id="new-institution">Nueva institución</h2>
+      <form novalidate (submit)="$event.preventDefault(); create()">
+        <fieldset>
+          <legend>Institución</legend>
+          <label for="institution-name">Nombre</label>
+          <input hlmInput id="institution-name" [formField]="form.institutionName" />
+          <app-field-errors [field]="form.institutionName" />
 
-        <h2 appText="item">Biblioteca</h2>
-        <app-text-field label="Nombre" [formField]="form.libraryName" />
-        <p appText="caption">Tejuelos: {{ springName() ?? 'Spring (plantilla por defecto)' }}</p>
+          <label for="time-zone">Zona horaria</label>
+          <input
+            hlmInput
+            id="time-zone"
+            aria-describedby="time-zone-hint"
+            [formField]="form.timeZone"
+          />
+          <p id="time-zone-hint">Formato IANA, p. ej. America/Santiago</p>
+          <app-field-errors [field]="form.timeZone" />
+        </fieldset>
 
-        <h2 appText="item">Bibliotecario</h2>
-        <app-text-field label="Usuario" autocomplete="off" [formField]="form.username" />
-        <app-text-field label="Nombre completo" [formField]="form.fullName" />
-        <app-text-field
-          label="Contraseña"
-          type="password"
-          autocomplete="new-password"
-          helperText="Mínimo 8 caracteres"
-          [formField]="form.password"
-        />
+        <fieldset>
+          <legend>Biblioteca</legend>
+          <label for="library-name">Nombre</label>
+          <input hlmInput id="library-name" [formField]="form.libraryName" />
+          <app-field-errors [field]="form.libraryName" />
+          <p>Tejuelos: {{ springName() ?? 'Spring (plantilla por defecto)' }}</p>
+        </fieldset>
 
-        <app-field-error [message]="formError()" />
-        <button app-button type="submit" variant="solid" [loading]="form().submitting()">
+        <fieldset>
+          <legend>Bibliotecario</legend>
+          <label for="username">Usuario</label>
+          <input hlmInput id="username" autocomplete="off" [formField]="form.username" />
+          <app-field-errors [field]="form.username" />
+
+          <label for="full-name">Nombre completo</label>
+          <input hlmInput id="full-name" [formField]="form.fullName" />
+          <app-field-errors [field]="form.fullName" />
+
+          <label for="password">Contraseña</label>
+          <input
+            hlmInput
+            id="password"
+            type="password"
+            autocomplete="new-password"
+            aria-describedby="password-hint"
+            [formField]="form.password"
+          />
+          <p id="password-hint">Mínimo 8 caracteres</p>
+          <app-field-errors [field]="form.password" />
+        </fieldset>
+
+        @if (formError(); as error) {
+          <p role="alert">{{ error }}</p>
+        }
+        <button hlmBtn type="submit" [disabled]="form().submitting()">
           {{ created().institution ? 'Reintentar' : 'Crear' }}
         </button>
       </form>
-    </app-panel>
+    </section>
 
     @if (created().institution; as inst) {
-      <app-panel title="Creado" class="max-w-xl">
-        <ul class="flex flex-col gap-1 p-3">
-          <li appText="item">Institución #{{ inst.id }}: {{ inst.name }}</li>
+      <section aria-labelledby="created">
+        <h2 id="created">Creado</h2>
+        <ul>
+          <li>Institución #{{ inst.id }}: {{ inst.name }}</li>
           @if (created().library; as lib) {
-            <li appText="item">
-              Biblioteca #{{ lib.id }}: {{ lib.name }} (tejuelos #{{ lib.labelSchemeId }})
-            </li>
+            <li>Biblioteca #{{ lib.id }}: {{ lib.name }} (tejuelos #{{ lib.labelSchemeId }})</li>
           }
           @if (created().librarian; as acc) {
-            <li appText="item">Bibliotecario #{{ acc.id }}: {{ acc.username }}</li>
+            <li>Bibliotecario #{{ acc.id }}: {{ acc.username }}</li>
           }
         </ul>
         @if (created().librarian) {
-          <div class="p-3">
-            <button app-button type="button" variant="soft" (click)="reset()">Crear otra</button>
-          </div>
+          <button hlmBtn type="button" variant="secondary" (click)="reset()">Crear otra</button>
         }
-      </app-panel>
+      </section>
     }
 
-    <app-panel title="Existentes" class="max-w-xl">
-      <ul class="flex flex-col gap-1 p-3">
+    <section aria-labelledby="existing">
+      <h2 id="existing">Existentes</h2>
+      <ul>
         @for (inst of institutions(); track inst.id) {
-          <li appText="item">
+          <li>
             #{{ inst.id }} {{ inst.name }} · {{ inst.timeZone
             }}{{ inst.active ? '' : ' · inactiva' }}
           </li>
         } @empty {
-          <li appText="caption">Sin instituciones.</li>
+          <li>Sin instituciones.</li>
         }
       </ul>
-    </app-panel>
+    </section>
   `,
 })
 export class InstitutionSetup {

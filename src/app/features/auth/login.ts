@@ -2,10 +2,11 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { form, FormField, required, submit } from '@angular/forms/signals';
 import { ActivatedRoute, Router } from '@angular/router';
-import { LucideLibraryBig } from '@lucide/angular';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmInputImports } from '@spartan-ng/helm/input';
 import { homeOf } from '../../core/auth/account';
 import { Session } from '../../core/auth/session';
-import { Button, FieldError, Icon, Panel, Text, TextField } from '../../shared/components';
+import { FieldErrors } from '../../shared/forms/field-errors';
 
 /** Solo rutas internas: `//otro-sitio` o una URL completa no son un "volver". */
 const isInternal = (url: string | null): url is string =>
@@ -18,37 +19,36 @@ const errorMessage = (error: unknown) =>
 
 @Component({
   selector: 'app-login',
-  imports: [Button, FieldError, FormField, Icon, Panel, Text, TextField],
-  host: { class: 'flex min-h-dvh items-center justify-center p-4' },
+  imports: [FieldErrors, FormField, HlmButtonImports, HlmInputImports],
   template: `
-    <app-panel class="w-full max-w-sm">
-      <div class="flex flex-col gap-6 p-3">
-        <div class="flex flex-col items-center gap-2 text-center">
-          <app-icon [icon]="logo" size="xl" stroke="sm" />
-          <h1 appText="title">Red de Bibliotecas</h1>
-          <p appText="caption">Ingresa con tu cuenta</p>
-        </div>
-        <form class="flex flex-col gap-4" novalidate (submit)="$event.preventDefault(); login()">
-          <app-text-field label="Usuario" autocomplete="username" [formField]="form.username" />
-          <app-text-field
-            label="Contraseña"
-            type="password"
-            autocomplete="current-password"
-            [formField]="form.password"
-          />
-          <app-field-error [message]="formError()" />
-          <button
-            app-button
-            type="submit"
-            variant="solid"
-            size="lg"
-            [loading]="form().submitting()"
-          >
-            Ingresar
-          </button>
-        </form>
-      </div>
-    </app-panel>
+    <h1>Red de Bibliotecas</h1>
+    <p>Ingresa con tu cuenta</p>
+
+    <form novalidate (submit)="$event.preventDefault(); login()">
+      <label for="login-username">Usuario</label>
+      <input
+        hlmInput
+        id="login-username"
+        autocomplete="username"
+        [formField]="form.username"
+      />
+      <app-field-errors [field]="form.username" />
+
+      <label for="login-password">Contraseña</label>
+      <input
+        hlmInput
+        id="login-password"
+        type="password"
+        autocomplete="current-password"
+        [formField]="form.password"
+      />
+      <app-field-errors [field]="form.password" />
+
+      @if (formError(); as error) {
+        <p role="alert">{{ error }}</p>
+      }
+      <button hlmBtn type="submit" [disabled]="form().submitting()">Ingresar</button>
+    </form>
   `,
 })
 export class Login {
@@ -56,7 +56,6 @@ export class Login {
   private readonly router = inject(Router);
   private readonly back = inject(ActivatedRoute).snapshot.queryParamMap.get('volver');
 
-  protected readonly logo = LucideLibraryBig;
   protected readonly formError = signal<string | null>(null);
 
   private readonly model = signal({ username: '', password: '' });
