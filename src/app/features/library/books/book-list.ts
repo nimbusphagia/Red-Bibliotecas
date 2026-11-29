@@ -12,6 +12,7 @@ import {
   lucideSearchX,
   lucideSlidersHorizontal,
   lucideTags,
+  lucideX,
 } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -50,6 +51,16 @@ const SORTS: SortOption<BookSort>[] = [
   { key: 'publisher', label: 'Editorial', defaultDir: 'asc' },
 ];
 
+/** Nombre de cada filtro en la barra de filtros aplicados. */
+const FILTER_NAMES: [keyof CatalogFilters, string][] = [
+  ['author', 'Autor'],
+  ['series', 'Serie'],
+  ['publisher', 'Editorial'],
+  ['collection', 'Colección'],
+  ['category', 'Categoría'],
+  ['subcategory', 'Subcategoría'],
+];
+
 @Component({
   selector: 'app-book-list',
   imports: [
@@ -84,6 +95,21 @@ const SORTS: SortOption<BookSort>[] = [
       </div>
 
       <div class="ms-auto flex min-w-0 flex-1 gap-2 @2xl/main:w-1/3 @2xl/main:flex-none">
+        <div hlmInputGroup class="flex-1">
+          <input
+            #searchBox
+            hlmInputGroupInput
+            type="search"
+            aria-label="Buscar libros"
+            placeholder="Buscar por título, autor, editorial, serie..."
+            [value]="search()"
+            (input)="search.set(searchBox.value)"
+          />
+          <div hlmInputGroupAddon>
+            <ng-icon [svg]="icons.search" />
+          </div>
+        </div>
+
         <button
           hlmBtn
           type="button"
@@ -107,23 +133,30 @@ const SORTS: SortOption<BookSort>[] = [
             </span>
           }
         </button>
-
-        <div hlmInputGroup class="flex-1">
-          <input
-            #searchBox
-            hlmInputGroupInput
-            type="search"
-            aria-label="Buscar libros"
-            placeholder="Buscar por título, autor, editorial, serie..."
-            [value]="search()"
-            (input)="search.set(searchBox.value)"
-          />
-          <div hlmInputGroupAddon>
-            <ng-icon [svg]="icons.search" />
-          </div>
-        </div>
       </div>
     </div>
+
+    <!-- Filtros aplicados; clic en uno lo quita. -->
+    @if (chips().length) {
+      <ul class="-mt-3 flex flex-wrap gap-2" aria-label="Filtros aplicados">
+        @for (chip of chips(); track chip.key) {
+          <li>
+            <button
+              hlmBadge
+              type="button"
+              variant="outline"
+              class="h-7 max-w-full px-3 text-sm hover:bg-accent hover:text-accent-foreground"
+              [attr.aria-label]="'Quitar filtro ' + chip.name + ': ' + chip.label"
+              (click)="removeFilter(chip.key)"
+            >
+              <span class="text-muted-foreground">{{ chip.name }}:</span>
+              <span class="truncate">{{ chip.label }}</span>
+              <ng-icon [svg]="icons.remove" aria-hidden="true" />
+            </button>
+          </li>
+        }
+      </ul>
+    }
 
     @if (books.error()) {
       <!-- Lo de debajo de la barra de acciones va algo más cerca que el gap-6 del host. -->
@@ -147,20 +180,20 @@ const SORTS: SortOption<BookSort>[] = [
       -->
       <div class="-mt-2 flex min-h-0 flex-1 gap-6">
         <!--
-          Cabecera y filas en una misma caja. Si no cabe en el alto que queda, la
-          caja se encoge y las filas hacen scroll (solo vertical, sin barra visible)
+          Cabecera y tarjetas en una misma columna. Si no cabe en el alto que queda,
+          se encoge y las tarjetas hacen scroll (solo vertical, sin barra visible)
           bajo la cabecera, que se queda fija.
           Las listas son \`relative\` para que los \`sr-only\` (absolutos) de las filas
           queden dentro de su scroll y no alarguen el de la página.
         -->
         <div class="flex min-h-0 min-w-0 flex-1 flex-col">
-          <div class="flex min-h-0 flex-col overflow-hidden rounded-md border">
+          <div class="flex min-h-0 flex-col gap-4">
             <!-- La cabecera sigue visible al cargar para que no salte al reordenar. -->
             @if (showHeader) {
               <div
                 [class]="
                   cols.row +
-                  ' shrink-0 border-b bg-muted/50 px-4 py-3 text-sm font-medium text-muted-foreground'
+                  ' shrink-0 rounded-md border bg-muted/50 px-4 py-3 text-sm font-medium text-muted-foreground'
                 "
               >
                 @for (o of sorts; track o.key) {
@@ -188,10 +221,10 @@ const SORTS: SortOption<BookSort>[] = [
               <ul
                 role="status"
                 aria-label="Cargando"
-                class="relative no-scrollbar flex min-h-0 flex-col divide-y overflow-x-hidden overflow-y-auto"
+                class="relative no-scrollbar grid min-h-0 grid-cols-1 content-start gap-6 overflow-x-hidden overflow-y-auto @2xl/main:grid-cols-2"
               >
                 @for (i of placeholders; track i) {
-                  <li class="flex flex-col gap-3 px-4 py-3">
+                  <li [class]="cardCell + ' flex-col gap-3 rounded-md border px-4 py-4'">
                     <div hlmSkeleton class="h-5 w-2/5"></div>
                     <div class="flex flex-wrap gap-5">
                       <div hlmSkeleton class="h-4 w-32"></div>
@@ -205,11 +238,11 @@ const SORTS: SortOption<BookSort>[] = [
               <ul
                 #list
                 hlmItemGroup
-                class="relative no-scrollbar min-h-0 gap-0 divide-y overflow-x-hidden overflow-y-auto"
+                class="relative no-scrollbar grid min-h-0 grid-cols-1 content-start gap-6 overflow-x-hidden overflow-y-auto @2xl/main:grid-cols-2"
                 (scroll)="onScroll(list)"
               >
                 @for (book of items(); track book.id) {
-                  <li>
+                  <li [class]="cardCell">
                     <app-book-item
                       [book]="book"
                       [selected]="selected()?.id === book.id"
@@ -225,7 +258,7 @@ const SORTS: SortOption<BookSort>[] = [
                 @if (hasMore()) {
                   <li
                     role="status"
-                    class="flex items-center justify-center gap-3 px-4 py-3 text-sm text-muted-foreground"
+                    class="col-span-full flex items-center justify-center gap-3 px-4 py-3 text-sm text-muted-foreground"
                   >
                     @if (more() === 'loading') {
                       <ng-icon [svg]="icons.loading" class="animate-spin" aria-hidden="true" />
@@ -258,24 +291,22 @@ const SORTS: SortOption<BookSort>[] = [
                 <div class="sticky top-0 z-10 border-b bg-muted px-4 py-3">
                   <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <h2 class="max-w-full truncate font-semibold">{{ book.title }}</h2>
-                    @if (detail.value(); as d) {
-                      <ul class="flex flex-wrap gap-1.5" aria-label="Etiquetas">
+                    <ul class="flex flex-wrap gap-1.5" aria-label="Etiquetas">
+                      <li>
+                        <span hlmBadge variant="outline">
+                          {{ book.shared ? 'Catálogo compartido' : 'De la institución' }}
+                        </span>
+                      </li>
+                      @for (t of book.tags; track t) {
                         <li>
-                          <span hlmBadge variant="outline">
-                            {{ d.shared ? 'Catálogo compartido' : 'De la institución' }}
-                          </span>
+                          <span hlmBadge variant="secondary">{{ t }}</span>
                         </li>
-                        @for (t of d.tags; track t) {
-                          <li>
-                            <span hlmBadge variant="secondary">{{ t }}</span>
-                          </li>
-                        }
-                      </ul>
-                    }
+                      }
+                    </ul>
                   </div>
                 </div>
                 <!-- Primero la ficha del libro y debajo sus ejemplares. -->
-                <app-book-details [book]="detail" />
+                <app-book-details [book]="book" />
                 <h3 class="border-y bg-muted px-4 py-2 text-sm font-medium text-muted-foreground">
                   Ejemplares
                 </h3>
@@ -317,6 +348,11 @@ export class BookList {
     publisher: BOOK_COLUMNS.publisher,
   };
   protected readonly placeholders = [1, 2, 3, 4, 5, 6];
+  /**
+   * Celda de cada tarjeta dentro de la grilla (2 columnas o, sin ancho, una).
+   * Lo que no cabe se recorta o hace scroll en la tarjeta.
+   */
+  protected readonly cardCell = 'flex min-w-0';
   /** Cabecera con el orden; oculta mientras se prueban las filas como tarjetas. */
   protected readonly showHeader = false;
   /** Panel con la ficha y los ejemplares del libro seleccionado; oculto por ahora. */
@@ -332,6 +368,7 @@ export class BookList {
     empty: lucideSearchX,
     copies: lucideBookCopy,
     filters: lucideSlidersHorizontal,
+    remove: lucideX,
   };
 
   protected readonly search = signal('');
@@ -340,14 +377,17 @@ export class BookList {
   protected readonly activeFilters = computed(
     () => Object.values(this.filters()).filter((v) => v !== undefined).length,
   );
+  /** Un chip por filtro puesto, en el orden del panel. */
+  protected readonly chips = computed(() => {
+    const f = this.filters();
+    return FILTER_NAMES.flatMap(([key, name]) => {
+      const value = f[key];
+      return value ? [{ key, name, label: value.label }] : [];
+    });
+  });
   protected readonly sort = signal<Sort<BookSort>>({ by: 'title', dir: 'asc' });
   /** El libro cuyos ejemplares se ven en el panel. */
   protected readonly selected = signal<BookListItem | null>(null);
-  /** Ficha del libro seleccionado. */
-  protected readonly detail = resource({
-    params: () => this.selected()?.id,
-    loader: ({ params }) => this.service.detail(params),
-  });
 
   private readonly criteria = computed(() => ({
     ...toBookParams(this.filters()),
@@ -423,6 +463,15 @@ export class BookList {
       }
       return next;
     });
+  }
+
+  /** Sin categoría la subcategoría no tiene sentido: se va con ella, como en el panel. */
+  protected removeFilter(key: keyof CatalogFilters) {
+    this.filters.update((f) => ({
+      ...f,
+      [key]: undefined,
+      ...(key === 'category' && { subcategory: undefined }),
+    }));
   }
 
   protected openFilters() {

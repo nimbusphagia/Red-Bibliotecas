@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output, resource } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
 import {
   lucideBarcode,
@@ -18,11 +18,8 @@ import {
   lucideWrench,
 } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
-import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmItemImports } from '@spartan-ng/helm/item';
-import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
-import { volumeName, type BookListItem } from './book';
-import { BookService } from './book.service';
+import { volumeName, names, type BookListItem } from './book';
 import type { CatalogFilters } from './filters/filter-panel';
 
 /**
@@ -46,24 +43,23 @@ const copies = (n: number, one: string, many = one) =>
 /**
  * Fila de la lista de libros con todos sus datos; pulsar el título la
  * selecciona. Arriba el título con las etiquetas y los avisos; debajo, los
- * colaboradores y demás datos con iconos, la descripción y, tras una línea, los
- * datos de la edición.
+ * colaboradores y demás datos con iconos, la descripción y, tras una línea,
+ * la categoría y los datos de la edición.
  */
 @Component({
   selector: 'app-book-item',
-  imports: [HlmBadgeImports, HlmButtonImports, HlmItemImports, HlmSkeletonImports, NgIcon],
+  imports: [HlmBadgeImports, HlmItemImports, NgIcon],
   host: { class: 'contents' },
   template: `
     @let b = book();
-    @let d = detail.value();
     <!-- Solo el título selecciona el libro. -->
-    <div hlmItem class="relative rounded-none px-4 py-4" [class.bg-muted!]="selected()">
+    <div hlmItem variant="outline" class="relative px-4 py-4" [class.bg-muted!]="selected()">
       <div hlmItemContent class="min-w-0 gap-3">
         <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
           <button
             hlmItemTitle
             type="button"
-            class="flex w-auto min-w-0 gap-1 rounded-sm text-start text-base font-semibold outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            class="flex w-auto max-w-full min-w-0 gap-1 rounded-sm text-start text-base font-semibold outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
             [attr.aria-pressed]="selected()"
             (click)="choose.emit()"
           >
@@ -76,7 +72,7 @@ const copies = (n: number, one: string, many = one) =>
               </span>
             }
           </button>
-          @for (t of d?.tags; track t) {
+          @for (t of b.tags; track t) {
             <span hlmBadge variant="secondary">{{ t }}</span>
           }
           @if (b.damagedCopies) {
@@ -98,13 +94,12 @@ const copies = (n: number, one: string, many = one) =>
         </div>
 
         <ul class="flex min-w-0 flex-wrap gap-x-5 gap-y-1.5 text-sm text-muted-foreground">
-          @if (b.contributors.length) {
-            <!-- Los que no vienen en la lista se cuentan aparte para que el recorte no los oculte. -->
-            <li class="flex max-w-full min-w-0 items-center gap-1.5" [title]="contributors()">
+          @if (b.writers.length) {
+            <li class="flex max-w-full min-w-0 items-center gap-1.5" [title]="writers()">
               <ng-icon [svg]="icons.author" class="shrink-0" aria-hidden="true" />
               <span class="sr-only">Autores:</span>
               <span class="truncate">
-                @for (c of b.contributors; track c.id) {
+                @for (c of b.writers; track c.id) {
                   <button
                     type="button"
                     [class]="filterLink"
@@ -116,9 +111,6 @@ const copies = (n: number, one: string, many = one) =>
                     {{ c.name }}</button>{{ $last ? '' : ', ' }}
                 }
               </span>
-              @if (hiddenContributors()) {
-                <span class="shrink-0">+{{ hiddenContributors() }}</span>
-              }
             </li>
           }
           @if (b.publisherName) {
@@ -163,25 +155,11 @@ const copies = (n: number, one: string, many = one) =>
               <span class="truncate">{{ f.value }}</span>
             </li>
           }
-          @if (detail.isLoading()) {
-            <li class="flex items-center gap-5" role="status" aria-label="Cargando detalles">
-              <div hlmSkeleton class="h-4 w-20"></div>
-              <div hlmSkeleton class="h-4 w-24"></div>
-              <div hlmSkeleton class="h-4 w-16"></div>
-            </li>
-          }
         </ul>
 
-        @if (detail.error()) {
-          <div role="alert" class="flex items-center gap-3 text-sm text-muted-foreground">
-            No se pudieron cargar los detalles
-            <button hlmBtn type="button" variant="outline" size="sm" (click)="detail.reload()">
-              Reintentar
-            </button>
-          </div>
-        } @else if (d?.description) {
-          <p class="line-clamp-2 text-sm text-muted-foreground" [title]="d!.description">
-            {{ d!.description }}
+        @if (b.description) {
+          <p class="line-clamp-2 text-sm text-muted-foreground" [title]="b.description">
+            {{ b.description }}
           </p>
         }
         @if (specs().length) {
@@ -207,23 +185,11 @@ const copies = (n: number, one: string, many = one) =>
   `,
 })
 export class BookItem {
-  private readonly service = inject(BookService);
-
   readonly book = input.required<BookListItem>();
   readonly selected = input(false);
   readonly choose = output();
   /** Filtro que pide al pulsar un autor, la serie o la colección. */
   readonly filterBy = output<Partial<CatalogFilters>>();
-
-  /**
-   * TEMPORAL: la lista no trae la ficha completa, así que cada fila pide la
-   * suya para probar el diseño. Hay que sustituirlo por campos en el resumen de
-   * SpringLMS.
-   */
-  protected readonly detail = resource({
-    params: () => this.book().id,
-    loader: ({ params }) => this.service.detail(params),
-  });
 
   protected readonly filterLink =
     'rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50';
@@ -239,29 +205,28 @@ export class BookItem {
 
   /**
    * Datos de la ficha junto a los de la lista, sin los vacíos: el resto de
-   * colaboradores por rol, la categoría y el Dewey.
+   * colaboradores por rol y el Dewey.
    */
   protected readonly facts = computed(() => {
-    const d = this.detail.value();
-    if (!d) return [];
-    const category = [d.category, d.subcategory].filter(Boolean).join(' › ');
+    const b = this.book();
     return [
-      { label: 'Ilustración', icon: lucideBrush, value: d.illustrators.join(', ') },
-      { label: 'Traducción', icon: lucideLanguages, value: d.translators.join(', ') },
-      { label: 'Edición', icon: lucidePencil, value: d.editors.join(', ') },
-      { label: 'Categoría', icon: lucideFolder, value: category },
-      { label: 'Dewey', icon: lucideHash, value: d.deweyNumber ? `Dewey ${d.deweyNumber}` : '' },
+      { label: 'Ilustración', icon: lucideBrush, value: names(b.illustrators) },
+      { label: 'Traducción', icon: lucideLanguages, value: names(b.translators) },
+      { label: 'Edición', icon: lucidePencil, value: names(b.editors) },
+      { label: 'Dewey', icon: lucideHash, value: b.deweyNumber ? `Dewey ${b.deweyNumber}` : '' },
     ].filter((f) => f.value);
   });
 
-  /** Datos de la edición, abajo tras una línea. El ISBN viene ya en la lista. */
+  /** Abajo tras una línea: la categoría y los datos de la edición. */
   protected readonly specs = computed(() => {
-    const d = this.detail.value();
+    const b = this.book();
+    const category = [b.category, b.subcategory].filter(Boolean).join(' › ');
     return [
-      { label: 'ISBN', icon: lucideBarcode, value: this.book().isbn ?? '' },
-      { label: 'Año', icon: lucideCalendar, value: d?.publicationYear?.toString() ?? '' },
-      { label: 'País', icon: lucideMapPin, value: d?.country ?? '' },
-      { label: 'Páginas', icon: lucideFileText, value: d?.pageCount ? `${d.pageCount} págs.` : '' },
+      { label: 'Categoría', icon: lucideFolder, value: category },
+      { label: 'ISBN', icon: lucideBarcode, value: b.isbn ?? '' },
+      { label: 'Año', icon: lucideCalendar, value: b.publicationYear?.toString() ?? '' },
+      { label: 'País', icon: lucideMapPin, value: b.country ?? '' },
+      { label: 'Páginas', icon: lucideFileText, value: b.pageCount ? `${b.pageCount} págs.` : '' },
     ].filter((s) => s.value);
   });
 
@@ -270,14 +235,7 @@ export class BookItem {
     return n === 1 ? '1 ejemplar' : `${n} ejemplares`;
   });
 
-  protected readonly contributors = computed(() =>
-    this.book()
-      .contributors.map((c) => c.name)
-      .join(', '),
-  );
-  protected readonly hiddenContributors = computed(
-    () => this.book().contributorCount - this.book().contributors.length,
-  );
+  protected readonly writers = computed(() => names(this.book().writers));
   protected readonly series = computed(() => {
     const s = this.book().series;
     return s ? volumeName(s) : '';

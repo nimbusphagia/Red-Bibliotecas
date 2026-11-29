@@ -10,21 +10,37 @@ export interface Volume {
   volume: number | null;
 }
 
+/** Colaborador de un libro, con el nombre como «Nombre Apellidos». */
+export interface Contributor {
+  id: number;
+  name: string;
+}
+
 /**
- * Un libro tal como lo muestra la lista del catálogo (`BookSummaryResponse`
- * de SpringLMS, con `shared` en lugar de `institutionId`).
+ * Un libro de la lista del catálogo con todos sus datos (`BookResponse` de
+ * SpringLMS, con `shared` en lugar de `institutionId`) y el recuento de sus
+ * ejemplares.
  */
 export interface BookListItem {
   id: number;
   title: string;
-  /** Los primeros colaboradores, en orden, con el nombre como «Nombre Apellidos». */
-  contributors: { id: number; name: string }[];
-  /** Total de colaboradores; puede ser más que los de `contributors`. */
-  contributorCount: number;
+  description: string | null;
+  /** Colaboradores por rol, en orden. */
+  writers: Contributor[];
+  illustrators: Contributor[];
+  translators: Contributor[];
+  editors: Contributor[];
   publisherName: string | null;
   collection: Volume | null;
   series: Volume | null;
+  category: string | null;
+  subcategory: string | null;
+  country: string | null;
+  publicationYear: number | null;
+  pageCount: number | null;
   isbn: string | null;
+  deweyNumber: string | null;
+  tags: string[];
   /** Ejemplares de la institución; `null` fuera del catálogo de una institución. */
   copies: number | null;
   /** Ejemplares de la institución dañados (en estanterías de reparación). */
@@ -85,26 +101,5 @@ export interface BookListParams {
 export const catalogName = (p: { firstName: string; lastName: string | null }) =>
   [p.lastName, p.firstName].filter(Boolean).join(', ');
 
-/** Todos los datos de un libro (`BookResponse` de SpringLMS). */
-export interface BookDetail {
-  id: number;
-  title: string;
-  description: string | null;
-  /** Colaboradores por rol, con el nombre como «Nombre Apellidos». */
-  writers: string[];
-  illustrators: string[];
-  translators: string[];
-  editors: string[];
-  publisherName: string | null;
-  collection: Volume | null;
-  series: Volume | null;
-  category: string | null;
-  subcategory: string | null;
-  country: string | null;
-  publicationYear: number | null;
-  pageCount: number | null;
-  isbn: string | null;
-  deweyNumber: string | null;
-  tags: string[];
-  shared: boolean;
-}
+/** Los nombres seguidos: «Ana Pérez, Luis Gil». */
+export const names = (people: Contributor[]) => people.map((p) => p.name).join(', ');

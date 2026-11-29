@@ -6,10 +6,10 @@ import type { Option, Page } from '../../../shared/models';
 import {
   catalogName,
   type BookCopy,
-  type BookDetail,
   type BookListItem,
   type BookListParams,
   type BookSort,
+  type Contributor,
   type CopyStatus,
   type LabelState,
 } from './book';
@@ -18,28 +18,6 @@ import {
 interface PagedModel<T> {
   content: T[];
   page: { size: number; number: number; totalElements: number; totalPages: number };
-}
-
-interface VolumeResponse {
-  id: number;
-  name: string;
-  volume: number | null;
-}
-
-interface BookSummaryResponse {
-  id: number;
-  institutionId: number | null;
-  title: string;
-  /** Los tres primeros; `contributorCount` dice cuántos hay. */
-  contributors: { id: number; name: string; role: string }[];
-  contributorCount: number;
-  publisherName: string | null;
-  collection: VolumeResponse | null;
-  series: VolumeResponse | null;
-  isbn: string | null;
-  /** `null` fuera del catálogo de una institución. */
-  copies: { total: number; available: number; damaged: number; outdatedLabels: number } | null;
-  active: boolean;
 }
 
 interface BookResponse {
@@ -64,6 +42,8 @@ interface BookResponse {
   isbn: string | null;
   deweyNumber: string | null;
   tags: Named[];
+  /** Solo en la lista del catálogo de una institución. */
+  copies: { total: number; available: number; damaged: number; outdatedLabels: number } | null;
   active: boolean;
 }
 
@@ -106,8 +86,41 @@ const SORT_FIELDS: Record<BookSort, string[]> = {
   publisher: ['publisher.name'],
 };
 
-/** «Nombre Apellidos», como los colaboradores de la lista. */
-const displayName = (a: AuthorResponse) => [a.firstName, a.lastName].filter(Boolean).join(' ');
+/** Colaborador con el nombre como «Nombre Apellidos». */
+const toContributor = (a: AuthorResponse): Contributor => ({
+  id: a.id,
+  name: [a.firstName, a.lastName].filter(Boolean).join(' '),
+});
+
+const toListItem = (b: BookResponse): BookListItem => ({
+  id: b.id,
+  title: b.title,
+  description: b.description || null,
+  writers: b.writers.map(toContributor),
+  illustrators: b.illustrators.map(toContributor),
+  translators: b.translators.map(toContributor),
+  editors: b.editors.map(toContributor),
+  publisherName: b.publisher?.name ?? null,
+  collection: b.collection && {
+    id: b.collection.id,
+    name: b.collection.name,
+    volume: b.collectionVolume,
+  },
+  series: b.series && { id: b.series.id, name: b.series.name, volume: b.seriesVolume },
+  category: b.category?.name ?? null,
+  subcategory: b.subcategory?.name ?? null,
+  country: b.country || null,
+  publicationYear: b.publicationYear,
+  pageCount: b.pageCount,
+  isbn: b.isbn || null,
+  deweyNumber: b.deweyNumber || null,
+  tags: b.tags.map((t) => t.name),
+  copies: b.copies?.total ?? null,
+  damagedCopies: b.copies?.damaged ?? 0,
+  outdatedLabels: b.copies?.outdatedLabels ?? 0,
+  shared: b.institutionId === null,
+  active: b.active,
+});
 
 const toOptions = (page: PagedModel<Named>): Option[] =>
   page.content.map((n) => ({ id: n.id, label: n.name }));
@@ -138,54 +151,8 @@ export class BookService {
       params.sortBy === 'title' ? SORT_FIELDS.title : [...SORT_FIELDS[params.sortBy], 'title'];
     for (const field of sorts) query = query.append('sort', `${field},${params.sortDir}`);
 
-    const page = await this.get<PagedModel<BookSummaryResponse>>('books', query);
-    return {
-      items: page.content.map((b) => ({
-        id: b.id,
-        title: b.title,
-        contributors: b.contributors.map((c) => ({ id: c.id, name: c.name })),
-        contributorCount: b.contributorCount,
-        publisherName: b.publisherName,
-        collection: b.collection && { ...b.collection },
-        series: b.series && { ...b.series },
-        isbn: b.isbn,
-        copies: b.copies?.total ?? null,
-        damagedCopies: b.copies?.damaged ?? 0,
-        outdatedLabels: b.copies?.outdatedLabels ?? 0,
-        shared: b.institutionId === null,
-        active: b.active,
-      })),
-      total: page.page.totalElements,
-    };
-  }
-
-  async detail(bookId: number): Promise<BookDetail> {
-    const b = await this.get<BookResponse>(`books/${bookId}`, new HttpParams());
-    return {
-      id: b.id,
-      title: b.title,
-      description: b.description || null,
-      writers: b.writers.map(displayName),
-      illustrators: b.illustrators.map(displayName),
-      translators: b.translators.map(displayName),
-      editors: b.editors.map(displayName),
-      publisherName: b.publisher?.name ?? null,
-      collection: b.collection && {
-        id: b.collection.id,
-        name: b.collection.name,
-        volume: b.collectionVolume,
-      },
-      series: b.series && { id: b.series.id, name: b.series.name, volume: b.seriesVolume },
-      category: b.category?.name ?? null,
-      subcategory: b.subcategory?.name ?? null,
-      country: b.country || null,
-      publicationYear: b.publicationYear,
-      pageCount: b.pageCount,
-      isbn: b.isbn || null,
-      deweyNumber: b.deweyNumber || null,
-      tags: b.tags.map((t) => t.name),
-      shared: b.institutionId === null,
-    };
+    const page = await this.get<PagedModel<BookResponse>>('books', query);
+    return { items: page.content.map(toListItem), total: page.page.totalElements };
   }
 
   /**
