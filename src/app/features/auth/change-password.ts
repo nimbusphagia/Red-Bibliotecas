@@ -118,7 +118,7 @@ export class ChangePassword {
   }
 
   protected async logout() {
-    await this.session.logout().catch(() => undefined);
+    await this.session.logout();
     await this.router.navigateByUrl(LOGIN_PATH);
   }
 }

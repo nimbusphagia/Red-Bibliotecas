@@ -21,34 +21,31 @@ const errorMessage = (error: unknown) =>
   selector: 'app-login',
   imports: [FieldErrors, FormField, HlmButtonImports, HlmInputImports],
   template: `
-    <h1>Red de Bibliotecas</h1>
-    <p>Ingresa con tu cuenta</p>
+    <main class="mx-auto mt-24 flex max-w-sm flex-col gap-4 px-4">
+      <h1>Red de Bibliotecas</h1>
+      <p>Ingresa con tu cuenta</p>
 
-    <form novalidate (submit)="$event.preventDefault(); login()">
-      <label for="login-username">Usuario</label>
-      <input
-        hlmInput
-        id="login-username"
-        autocomplete="username"
-        [formField]="form.username"
-      />
-      <app-field-errors [field]="form.username" />
+      <form class="flex flex-col gap-2" novalidate (submit)="$event.preventDefault(); login()">
+        <label for="login-username">Usuario</label>
+        <input hlmInput id="login-username" autocomplete="username" [formField]="form.username" />
+        <app-field-errors [field]="form.username" />
 
-      <label for="login-password">Contraseña</label>
-      <input
-        hlmInput
-        id="login-password"
-        type="password"
-        autocomplete="current-password"
-        [formField]="form.password"
-      />
-      <app-field-errors [field]="form.password" />
+        <label for="login-password">Contraseña</label>
+        <input
+          hlmInput
+          id="login-password"
+          type="password"
+          autocomplete="current-password"
+          [formField]="form.password"
+        />
+        <app-field-errors [field]="form.password" />
 
-      @if (formError(); as error) {
-        <p role="alert">{{ error }}</p>
-      }
-      <button hlmBtn type="submit" [disabled]="form().submitting()">Ingresar</button>
-    </form>
+        @if (formError(); as error) {
+          <p role="alert">{{ error }}</p>
+        }
+        <button hlmBtn class="mt-2" type="submit" [disabled]="form().submitting()">Ingresar</button>
+      </form>
+    </main>
   `,
 })
 export class Login {
