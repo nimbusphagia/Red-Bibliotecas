@@ -35,6 +35,32 @@ export interface BookListItem {
   active: boolean;
 }
 
+export type CopyStatus = 'AVAILABLE' | 'ON_LOAN' | 'LOST' | 'DISCARDED' | 'TRANSFERRED';
+
+/**
+ * Estado del tejuelo según lo puesto en el ejemplar y lo que da el patrón del
+ * libro para su número.
+ */
+export type LabelState = 'NO_PATTERN' | 'UNLABELLED' | 'LABELLED' | 'OUTDATED';
+
+/** Un ejemplar de un libro en una de las bibliotecas de la institución. */
+export interface BookCopy {
+  id: number;
+  copyNumber: number;
+  libraryName: string;
+  shelfName: string;
+  status: CopyStatus;
+  /** En una estantería de reparación. */
+  damaged: boolean;
+  label: {
+    state: LabelState;
+    /** El que toca según el patrón; `null` sin patrón. */
+    text: string | null;
+    /** El que tiene puesto; `null` si no tiene. */
+    placedText: string | null;
+  };
+}
+
 /** El nombre entre comillas: `"Colección"`. */
 export const quoted = (name: string) => `"${name}"`;
 

@@ -3,7 +3,15 @@ import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Session } from '../../../core/auth/session';
 import type { Option, Page } from '../../../shared/models';
-import { catalogName, type BookListItem, type BookListParams, type BookSort } from './book';
+import {
+  catalogName,
+  type BookCopy,
+  type BookListItem,
+  type BookListParams,
+  type BookSort,
+  type CopyStatus,
+  type LabelState,
+} from './book';
 
 /** Página de Spring Data (`PagedModel`). */
 interface PagedModel<T> {
@@ -43,6 +51,23 @@ interface AuthorResponse {
   firstName: string;
   lastName: string | null;
 }
+
+interface LibraryResponse {
+  id: number;
+  name: string;
+}
+
+interface CopyResponse {
+  id: number;
+  copyNumber: number;
+  shelfName: string;
+  status: CopyStatus;
+  damagedAt: string | null;
+  label: { state: LabelState; text: string | null; placedText: string | null };
+}
+
+/** Los que cuenta `copies` en la lista: los que conservan su número. */
+const HELD: CopyStatus[] = ['AVAILABLE', 'ON_LOAN'];
 
 const OPTIONS_LIMIT = 20;
 /** Lo bastante para traer de una vez las listas cortas (categorías, colecciones...). */
@@ -105,6 +130,40 @@ export class BookService {
     };
   }
 
+  /**
+   * Ejemplares del libro en las bibliotecas de la institución, los mismos que
+   * cuenta `copies` en la lista. SpringLMS los da por biblioteca, así que se
+   * piden a cada una.
+   */
+  async copies(bookId: number): Promise<BookCopy[]> {
+    const libraries = await firstValueFrom(
+      this.http.get<LibraryResponse[]>('/api/libraries', {
+        params: { institutionId: this.institutionId() },
+      }),
+    );
+    const perLibrary = await Promise.all(
+      libraries.map(async (library) => {
+        const page = await firstValueFrom(
+          this.http.get<PagedModel<CopyResponse>>(`/api/libraries/${library.id}/copies`, {
+            params: this.query({ bookId, size: ALL_LIMIT, sort: 'iteration,asc' }),
+          }),
+        );
+        return page.content
+          .filter((c) => HELD.includes(c.status))
+          .map((c): BookCopy => ({
+            id: c.id,
+            copyNumber: c.copyNumber,
+            libraryName: library.name,
+            shelfName: c.shelfName,
+            status: c.status,
+            damaged: c.damagedAt !== null,
+            label: { state: c.label.state, text: c.label.text, placedText: c.label.placedText },
+          }));
+      }),
+    );
+    return perLibrary.flat();
+  }
+
   async searchAuthors(search: string): Promise<Option[]> {
     const page = await this.get<PagedModel<AuthorResponse>>(
       'authors',
@@ -159,11 +218,15 @@ export class BookService {
 
   /** GET bajo `/api/institutions/{id}/`, la institución de la cuenta. */
   private get<T>(path: string, params: HttpParams): Promise<T> {
+    return firstValueFrom(
+      this.http.get<T>(`/api/institutions/${this.institutionId()}/${path}`, { params }),
+    );
+  }
+
+  private institutionId(): number {
     const institutionId = this.session.account()?.institutionId;
     if (institutionId == null) throw new Error('La cuenta no pertenece a una institución');
-    return firstValueFrom(
-      this.http.get<T>(`/api/institutions/${institutionId}/${path}`, { params }),
-    );
+    return institutionId;
   }
 
   /** Parámetros de consulta sin los vacíos. */
