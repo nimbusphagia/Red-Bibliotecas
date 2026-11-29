@@ -19,8 +19,6 @@ export const routes: Routes = [
     canMatch: [areaGuard('platform')],
     loadChildren: () => import('./features/platform/platform.routes').then((m) => m.platformRoutes),
   },
-  // Temporal: vitrina de componentes hasta que existan las pantallas reales.
-  { path: 'dev/ui', loadComponent: () => import('./dev/ui-preview').then((m) => m.UiPreview) },
   {
     path: '',
     canMatch: [areaGuard('library')],
