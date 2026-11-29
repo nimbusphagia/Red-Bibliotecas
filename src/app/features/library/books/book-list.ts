@@ -1,32 +1,23 @@
 import { Dialog } from '@angular/cdk/dialog';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, resource, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LucidePlus, LucideStamp } from '@lucide/angular';
-import {
-  Button,
-  InlineSort,
-  injectLayoutMode,
-  ItemList,
-  ItemTemplate,
-  PageHeader,
-  Searchbar,
-  type Sort,
-  type SortOption,
-} from '../../../shared/components';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import type { Sort, SortOption } from '../../../shared/models';
 import { debounced } from '../../../shared/utils/debounced';
-import { infiniteList, PAGE_SIZE } from '../../../shared/utils/infinite-list';
 import type { BookSort } from './book';
 import { BookCard } from './book-card';
 import { BookService } from './book.service';
 import {
   FilterPanel,
-  PANEL_FIELDS,
   toBookParams,
   type CatalogFilters,
   type FilterDialog,
   type FilterPanelData,
 } from './filters/filter-panel';
 import { QuickFilters } from './filters/quick-filters';
+
+const PAGE_SIZE = 20;
 
 const SORTS: SortOption<BookSort>[] = [
   { key: 'title', label: 'Título', defaultDir: 'asc' },
@@ -36,78 +27,88 @@ const SORTS: SortOption<BookSort>[] = [
 
 @Component({
   selector: 'app-book-list',
-  imports: [
-    BookCard,
-    Button,
-    InlineSort,
-    ItemList,
-    ItemTemplate,
-    PageHeader,
-    QuickFilters,
-    RouterLink,
-    Searchbar,
-  ],
-  host: { class: 'flex min-h-0 flex-1 flex-col gap-6' },
+  imports: [BookCard, HlmButtonImports, HlmInputImports, QuickFilters, RouterLink],
   template: `
-    <app-page-header title="Libros" subtitle="Cataloga y explora tu biblioteca">
-      <app-searchbar
-        search
-        [(value)]="search"
-        placeholder="Buscar por título, autor o editorial..."
-      />
-      <div lead class="flex gap-2">
-        <a app-button routerLink="tejuelos" size="sm" weight="md" [icon]="icons.stamp">Tejuelos</a>
-        <a app-button routerLink="nuevo" size="sm" weight="md" [icon]="icons.plus">Nuevo</a>
-      </div>
-    </app-page-header>
+    <header>
+      <h1>Libros</h1>
+      <p>Cataloga y explora tu biblioteca</p>
+      <a hlmBtn routerLink="tejuelos" variant="outline">Tejuelos</a>
+      <a hlmBtn routerLink="nuevo">Nuevo</a>
+    </header>
 
-    <app-item-list
-      [items]="list.items()"
-      [loading]="list.loading()"
-      [error]="list.error()"
-      [columns]="3"
-      [compactColumns]="2"
-      (endReached)="list.loadMore()"
-    >
-      <app-quick-filters
-        toolbar
-        [filters]="filters()"
-        [fields]="layout.isExpanded() ? panelFields : []"
-        (opened)="openFilters($event)"
-      />
-      <app-inline-sort toolbar [options]="sorts" [(sort)]="sort" />
-      <ng-template appItem [appItemOf]="list.items()" let-book>
-        <app-book-card [book]="book" />
-      </ng-template>
-    </app-item-list>
+    <input
+      #searchBox
+      hlmInput
+      type="search"
+      aria-label="Buscar libros"
+      placeholder="Buscar por título, autor o editorial..."
+      [value]="search()"
+      (input)="search.set(searchBox.value)"
+    />
+
+    <app-quick-filters [filters]="filters()" (opened)="openFilters($event)" />
+
+    <label>
+      Ordenar por
+      <select #sortSelect (change)="sortBy(sortSelect.value)">
+        @for (o of sorts; track o.key) {
+          <option [value]="o.key" [selected]="o.key === sort().by">{{ o.label }}</option>
+        }
+      </select>
+    </label>
+    <button hlmBtn type="button" variant="ghost" (click)="flipSort()">
+      {{ sort().dir === 'asc' ? 'Ascendente' : 'Descendente' }}
+    </button>
+
+    @if (books.isLoading()) {
+      <p role="status">Cargando...</p>
+    } @else if (books.error()) {
+      <p role="alert">No se pudo cargar la lista</p>
+    } @else {
+      <ul>
+        @for (book of books.value().items; track book.id) {
+          <li><app-book-card [book]="book" /></li>
+        } @empty {
+          <li>Sin resultados</li>
+        }
+      </ul>
+    }
   `,
 })
 export class BookList {
-  private readonly books = inject(BookService);
+  private readonly service = inject(BookService);
   private readonly dialog = inject(Dialog);
-  protected readonly layout = injectLayoutMode();
 
-  protected readonly icons = { plus: LucidePlus, stamp: LucideStamp };
   protected readonly sorts = SORTS;
-  protected readonly panelFields = PANEL_FIELDS;
 
   protected readonly search = signal('');
   private readonly query = debounced(this.search);
   protected readonly filters = signal<CatalogFilters>({});
   protected readonly sort = signal<Sort<BookSort>>({ by: 'title', dir: 'asc' });
 
-  protected readonly list = infiniteList({
+  protected readonly books = resource({
     params: () => ({
       ...toBookParams(this.filters()),
       search: this.query(),
       sortBy: this.sort().by,
       sortDir: this.sort().dir,
     }),
-    loader: (params, offset) => this.books.list({ ...params, limit: PAGE_SIZE, offset }),
+    loader: ({ params }) => this.service.list({ ...params, limit: PAGE_SIZE, offset: 0 }),
+    defaultValue: { items: [], total: 0 },
   });
+
+  protected sortBy(key: string) {
+    const option = SORTS.find((o) => o.key === key);
+    if (option) this.sort.set({ by: option.key, dir: option.defaultDir });
+  }
+
+  protected flipSort() {
+    this.sort.update((s) => ({ ...s, dir: s.dir === 'asc' ? 'desc' : 'asc' }));
+  }
 
   protected openFilters(open: FilterDialog) {
     this.dialog.open(FilterPanel, {
+      ariaLabel: 'Filtros',
       data: { filters: this.filters, open } satisfies FilterPanelData,
     });
   }

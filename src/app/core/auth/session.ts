@@ -44,12 +44,10 @@ export class Session {
     return account;
   }
 
+  /** No falla: aunque el backend no responda, la sesión local se borra igual. */
   async logout() {
-    try {
-      await firstValueFrom(this.http.post('/api/auth/logout', null));
-    } finally {
-      this.clear();
-    }
+    await firstValueFrom(this.http.post('/api/auth/logout', null)).catch(() => undefined);
+    this.clear();
   }
 
   /**

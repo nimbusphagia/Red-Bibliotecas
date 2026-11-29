@@ -1,5 +1,5 @@
 {
-  "name": "springlms",
+  "name": "red-bibliotecas",
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
@@ -20,16 +20,13 @@
     "@angular/forms": "^22.3.0",
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
-    "@lucide/angular": "^1.81.0",
     "@ng-icons/core": "^33.4.0",
     "@ng-icons/lucide": "^33.4.0",
     "@spartan-ng/brain": "1.11.0",
     "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
     "cn": "^0.5.2",
     "date-fns": "^4.4.0",
     "rxjs": "~7.8.0",
-    "tailwind-merge": "^3.7.1",
     "tslib": "^2.3.0",
     "zod": "^4.6.7"
   },
