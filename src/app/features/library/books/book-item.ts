@@ -49,7 +49,7 @@ export class BookItem {
 
   protected readonly classification = computed(() => {
     const b = this.book();
-    return [b.categoryName, b.subcategoryName].filter(Boolean).join(' › ');
+    return [b.categoryName, b.subcategoryName].filter(Boolean).join(' · ');
   });
 
   protected readonly copiesUnit = computed(() =>
