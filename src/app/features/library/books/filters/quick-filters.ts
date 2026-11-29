@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, output, resource } from '@angular/core';
 import { LucideSlidersHorizontal } from '@lucide/angular';
-import { ActiveCounter, Button, IconButton, type Option } from '../../../../shared/components';
+import { ActiveCounter, Button, IconButton } from '../../../../shared/components';
+import type { Option } from '../../../../shared/models';
 import { BookService } from '../book.service';
 import {
   PANEL_FIELDS,

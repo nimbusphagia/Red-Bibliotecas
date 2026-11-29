@@ -7,8 +7,8 @@ import {
   DialogShell,
   SearchSelect,
   SimpleSelect,
-  type Option,
 } from '../../../../shared/components';
+import type { Option } from '../../../../shared/models';
 import type { BookListParams } from '../book';
 import { BookService } from '../book.service';
 

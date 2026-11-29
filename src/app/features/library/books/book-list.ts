@@ -10,9 +10,8 @@ import {
   ItemTemplate,
   PageHeader,
   Searchbar,
-  type Sort,
-  type SortOption,
 } from '../../../shared/components';
+import type { Sort, SortOption } from '../../../shared/models';
 import { debounced } from '../../../shared/utils/debounced';
 import { infiniteList, PAGE_SIZE } from '../../../shared/utils/infinite-list';
 import type { BookSort } from './book';

@@ -1,4 +1,4 @@
-import type { SortDirection } from '../../../shared/components';
+import type { SortDirection } from '../../../shared/models';
 
 export type BookSort = 'title' | 'author' | 'publisher';
 

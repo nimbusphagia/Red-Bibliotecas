@@ -2,19 +2,9 @@ import { Component, computed, input, model } from '@angular/core';
 import { LucideArrowDownZA, LucideArrowUpAZ } from '@lucide/angular';
 import { Button } from '../base/button';
 
-export type SortDirection = 'asc' | 'desc';
+import type { Sort, SortOption } from '../../models';
 
-export interface SortOption<K extends string> {
-  key: K;
-  label: string;
-  /** Dirección al elegir esta opción por primera vez. */
-  defaultDir: SortDirection;
-}
-
-export interface Sort<K extends string> {
-  by: K;
-  dir: SortDirection;
-}
+export type { Sort, SortDirection, SortOption } from '../../models';
 
 /**
  * Orden en el toolbar: `<app-inline-sort [options] [(sort)]>`.
