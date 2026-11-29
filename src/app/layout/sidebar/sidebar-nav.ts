@@ -10,7 +10,7 @@ import type { NavItem } from '../nav';
   imports: [HlmSidebarImports, NgIcon, RouterLink, RouterLinkActive],
   hostDirectives: [HlmSidebarContent],
   template: `
-    <div hlmSidebarGroup>
+    <div hlmSidebarGroup class="p-3">
       <ul hlmSidebarMenu>
         @for (item of items(); track item.href) {
           <li hlmSidebarMenuItem>
@@ -21,6 +21,7 @@ import type { NavItem } from '../nav';
               #rla="routerLinkActive"
               ariaCurrentWhenActive="page"
               [isActive]="rla.isActive"
+              [variant]="rla.isActive ? 'outline' : 'default'"
               [tooltip]="item.label"
             >
               <ng-icon [svg]="item.icon" />

@@ -15,18 +15,18 @@ export interface CatalogFilters {
   author?: Option;
   publisher?: Option;
   series?: Option;
-  categoryId?: number;
-  subcategoryId?: number;
-  collectionId?: number;
+  category?: Option;
+  subcategory?: Option;
+  collection?: Option;
 }
 
 export const toBookParams = (f: CatalogFilters): Partial<BookListParams> => ({
   authorId: f.author?.id,
   publisherId: f.publisher?.id,
   seriesId: f.series?.id,
-  categoryId: f.categoryId,
-  subcategoryId: f.subcategoryId,
-  collectionId: f.collectionId,
+  categoryId: f.category?.id,
+  subcategoryId: f.subcategory?.id,
+  collectionId: f.collection?.id,
 });
 
 export interface FilterPanelData {
@@ -36,7 +36,8 @@ export interface FilterPanelData {
 /**
  * Diálogo de filtros del catálogo:
  * `inject(HlmDialogService).open(FilterPanel, { context: { filters } })`.
- * Cada cambio se aplica al momento; serie aparece con autor, colección con editorial y subcategoría con categoría.
+ * Cada cambio se aplica al momento. Están todos los campos; serie se habilita con autor, colección con editorial
+ * y subcategoría con categoría (serie y colección muestran también lo puesto desde la lista, sin autor ni editorial).
  */
 @Component({
   selector: 'app-filter-panel',
@@ -65,73 +66,70 @@ export interface FilterPanelData {
         (valueChange)="set({ author: $event ?? undefined, series: undefined })"
         [fetchOptions]="searchAuthors"
       />
-      @if (f.author) {
-        <app-option-search
-          label="Serie"
-          [value]="f.series ?? null"
-          (valueChange)="set({ series: $event ?? undefined })"
-          [fetchOptions]="searchSeries()"
-        />
-      }
       <app-option-search
         label="Editorial"
         [value]="f.publisher ?? null"
-        (valueChange)="set({ publisher: $event ?? undefined, collectionId: undefined })"
+        (valueChange)="set({ publisher: $event ?? undefined, collection: undefined })"
         [fetchOptions]="searchPublishers"
       />
-      @if (collections.value().length) {
-        <div hlmField>
-          <label hlmFieldLabel for="filter-collection">Colección</label>
-          <hlm-native-select
-            class="w-full"
-            selectId="filter-collection"
-            [value]="f.collectionId?.toString() ?? ''"
-            (valueChange)="set({ collectionId: toId($event) })"
-          >
-            <option hlmNativeSelectOption value="">Todas</option>
-            @for (o of collections.value(); track o.id) {
-              <option hlmNativeSelectOption [value]="o.id" [selected]="o.id === f.collectionId">
-                {{ o.label }}
-              </option>
-            }
-          </hlm-native-select>
-        </div>
-      }
+      <app-option-search
+        label="Serie"
+        [value]="f.series ?? null"
+        (valueChange)="set({ series: $event ?? undefined })"
+        [fetchOptions]="searchSeries()"
+        [disabled]="!f.author"
+      />
+      <div hlmField>
+        <label hlmFieldLabel for="filter-collection">Colección</label>
+        <hlm-native-select
+          class="w-full"
+          selectId="filter-collection"
+          [disabled]="!collectionOptions().length"
+          [value]="f.collection?.id?.toString() ?? ''"
+          (valueChange)="setCollection(toId($event))"
+        >
+          <option hlmNativeSelectOption value="">Todas</option>
+          @for (o of collectionOptions(); track o.id) {
+            <option hlmNativeSelectOption [value]="o.id" [selected]="o.id === f.collection?.id">
+              {{ o.label }}
+            </option>
+          }
+        </hlm-native-select>
+      </div>
       <div class="grid gap-5 sm:grid-cols-2">
         <div hlmField>
           <label hlmFieldLabel for="filter-category">Categoría</label>
           <hlm-native-select
             class="w-full"
             selectId="filter-category"
-            [value]="f.categoryId?.toString() ?? ''"
-            (valueChange)="set({ categoryId: toId($event), subcategoryId: undefined })"
+            [value]="f.category?.id?.toString() ?? ''"
+            (valueChange)="setCategory(toId($event))"
           >
             <option hlmNativeSelectOption value="">Todas</option>
             @for (o of categories.value(); track o.id) {
-              <option hlmNativeSelectOption [value]="o.id" [selected]="o.id === f.categoryId">
+              <option hlmNativeSelectOption [value]="o.id" [selected]="o.id === f.category?.id">
                 {{ o.label }}
               </option>
             }
           </hlm-native-select>
         </div>
-        @if (subcategories.value().length) {
-          <div hlmField>
-            <label hlmFieldLabel for="filter-subcategory">Subcategoría</label>
-            <hlm-native-select
-              class="w-full"
-              selectId="filter-subcategory"
-              [value]="f.subcategoryId?.toString() ?? ''"
-              (valueChange)="set({ subcategoryId: toId($event) })"
-            >
-              <option hlmNativeSelectOption value="">Todas</option>
-              @for (o of subcategories.value(); track o.id) {
-                <option hlmNativeSelectOption [value]="o.id" [selected]="o.id === f.subcategoryId">
-                  {{ o.label }}
-                </option>
-              }
-            </hlm-native-select>
-          </div>
-        }
+        <div hlmField>
+          <label hlmFieldLabel for="filter-subcategory">Subcategoría</label>
+          <hlm-native-select
+            class="w-full"
+            selectId="filter-subcategory"
+            [disabled]="!subcategories.value().length"
+            [value]="f.subcategory?.id?.toString() ?? ''"
+            (valueChange)="setSubcategory(toId($event))"
+          >
+            <option hlmNativeSelectOption value="">Todas</option>
+            @for (o of subcategories.value(); track o.id) {
+              <option hlmNativeSelectOption [value]="o.id" [selected]="o.id === f.subcategory?.id">
+                {{ o.label }}
+              </option>
+            }
+          </hlm-native-select>
+        </div>
       </div>
     </div>
 
@@ -161,7 +159,7 @@ export class FilterPanel {
     loader: () => this.books.categories(),
     defaultValue: [],
   });
-  private readonly categoryId = computed(() => this.filters().categoryId);
+  private readonly categoryId = computed(() => this.filters().category?.id);
   protected readonly subcategories = resource({
     params: () => this.categoryId(),
     loader: ({ params }) => this.books.subcategories(params),
@@ -173,6 +171,31 @@ export class FilterPanel {
     loader: ({ params }) => this.books.collections(params),
     defaultValue: [],
   });
+
+  /**
+   * Las de la editorial elegida. Sin editorial (filtro puesto desde la lista),
+   * solo la elegida, para que se vea y se pueda quitar.
+   */
+  protected readonly collectionOptions = computed(() => {
+    const chosen = this.filters().collection;
+    if (this.publisherId() !== undefined) return this.collections.value();
+    return chosen ? [chosen] : [];
+  });
+
+  protected setCollection(id: number | undefined) {
+    this.set({ collection: this.collectionOptions().find((o) => o.id === id) });
+  }
+
+  protected setCategory(id: number | undefined) {
+    this.set({
+      category: this.categories.value().find((o) => o.id === id),
+      subcategory: undefined,
+    });
+  }
+
+  protected setSubcategory(id: number | undefined) {
+    this.set({ subcategory: this.subcategories.value().find((o) => o.id === id) });
+  }
 
   /** Id elegido en un select; la opción vacía es "sin filtro". */
   protected toId(value: string | null | undefined): number | undefined {

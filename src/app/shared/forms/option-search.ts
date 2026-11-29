@@ -23,7 +23,7 @@ let nextId = 0;
     <div hlmField class="gap-2" (focusout)="onFocusOut($event)">
       <label hlmFieldLabel [for]="inputId">{{ label() }}</label>
       @if (value(); as selected) {
-        <div class="flex h-9 items-center gap-2 rounded-md border bg-muted/50 ps-3 pe-1">
+        <div class="flex h-9 items-center gap-2 rounded-md border border-input shadow-xs dark:bg-input/30 ps-3 pe-1">
           <span class="flex-1 truncate">{{ selected.label }}</span>
           <button
             hlmBtn
@@ -45,6 +45,7 @@ let nextId = 0;
             placeholder="Buscar..."
             autocomplete="off"
             [id]="inputId"
+            [disabled]="disabled()"
             [attr.aria-expanded]="open()"
             [value]="search()"
             (focus)="show()"
@@ -92,6 +93,8 @@ export class OptionSearch<Id extends string | number = number> {
   readonly label = input.required<string>();
   readonly value = model<Option<Id> | null>(null);
   readonly fetchOptions = input.required<(search: string) => Promise<Option<Id>[]>>();
+  /** Solo bloquea la búsqueda: una opción ya elegida se puede quitar. */
+  readonly disabled = input(false);
 
   protected readonly inputId = `option-search-${nextId++}`;
   protected readonly icons = { search: lucideSearch, clear: lucideX };

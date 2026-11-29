@@ -3,7 +3,17 @@ import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Session } from '../../../core/auth/session';
 import type { Option, Page } from '../../../shared/models';
-import { catalogName, type BookListItem, type BookListParams, type BookSort } from './book';
+import type { Library } from '../working-library';
+import {
+  catalogName,
+  type BookCopy,
+  type BookListItem,
+  type BookListParams,
+  type BookSort,
+  type Contributor,
+  type CopyStatus,
+  type LabelState,
+} from './book';
 
 /** Página de Spring Data (`PagedModel`). */
 interface PagedModel<T> {
@@ -11,24 +21,29 @@ interface PagedModel<T> {
   page: { size: number; number: number; totalElements: number; totalPages: number };
 }
 
-interface VolumeResponse {
-  id: number;
-  name: string;
-  volume: number | null;
-}
-
-interface BookSummaryResponse {
+interface BookResponse {
   id: number;
   institutionId: number | null;
   title: string;
-  /** Los tres primeros; `contributorCount` dice cuántos hay. */
-  contributors: { id: number; name: string; role: string }[];
-  contributorCount: number;
-  publisherName: string | null;
-  collection: VolumeResponse | null;
-  series: VolumeResponse | null;
+  description: string | null;
+  writers: AuthorResponse[];
+  illustrators: AuthorResponse[];
+  translators: AuthorResponse[];
+  editors: AuthorResponse[];
+  publisher: Named | null;
+  collection: Named | null;
+  collectionVolume: number | null;
+  series: Named | null;
+  seriesVolume: number | null;
+  category: Named | null;
+  subcategory: Named | null;
+  country: string | null;
+  publicationYear: number | null;
+  pageCount: number | null;
   isbn: string | null;
-  /** `null` fuera del catálogo de una institución. */
+  deweyNumber: string | null;
+  tags: Named[];
+  /** Solo en la lista del catálogo de una institución. */
   copies: { total: number; available: number; damaged: number; outdatedLabels: number } | null;
   active: boolean;
 }
@@ -44,6 +59,19 @@ interface AuthorResponse {
   lastName: string | null;
 }
 
+interface CopyResponse {
+  id: number;
+  copyNumber: number;
+  shelfId: number;
+  shelfName: string;
+  status: CopyStatus;
+  damagedAt: string | null;
+  label: { state: LabelState; text: string | null; placedText: string | null };
+}
+
+/** Los que cuenta `copies` en la lista: los que conservan su número. */
+const HELD: CopyStatus[] = ['AVAILABLE', 'ON_LOAN'];
+
 const OPTIONS_LIMIT = 20;
 /** Lo bastante para traer de una vez las listas cortas (categorías, colecciones...). */
 const ALL_LIMIT = 200;
@@ -54,6 +82,42 @@ const SORT_FIELDS: Record<BookSort, string[]> = {
   author: ['author.lastName', 'author.firstName'],
   publisher: ['publisher.name'],
 };
+
+/** Colaborador con el nombre como «Nombre Apellidos». */
+const toContributor = (a: AuthorResponse): Contributor => ({
+  id: a.id,
+  name: [a.firstName, a.lastName].filter(Boolean).join(' '),
+});
+
+const toListItem = (b: BookResponse): BookListItem => ({
+  id: b.id,
+  title: b.title,
+  description: b.description || null,
+  writers: b.writers.map(toContributor),
+  illustrators: b.illustrators.map(toContributor),
+  translators: b.translators.map(toContributor),
+  editors: b.editors.map(toContributor),
+  publisherName: b.publisher?.name ?? null,
+  collection: b.collection && {
+    id: b.collection.id,
+    name: b.collection.name,
+    volume: b.collectionVolume,
+  },
+  series: b.series && { id: b.series.id, name: b.series.name, volume: b.seriesVolume },
+  category: b.category?.name ?? null,
+  subcategory: b.subcategory?.name ?? null,
+  country: b.country || null,
+  publicationYear: b.publicationYear,
+  pageCount: b.pageCount,
+  isbn: b.isbn || null,
+  deweyNumber: b.deweyNumber || null,
+  tags: b.tags.map((t) => t.name),
+  copies: b.copies?.total ?? null,
+  damagedCopies: b.copies?.damaged ?? 0,
+  outdatedLabels: b.copies?.outdatedLabels ?? 0,
+  shared: b.institutionId === null,
+  active: b.active,
+});
 
 const toOptions = (page: PagedModel<Named>): Option[] =>
   page.content.map((n) => ({ id: n.id, label: n.name }));
@@ -69,6 +133,7 @@ export class BookService {
 
   async list(params: BookListParams): Promise<Page<BookListItem>> {
     let query = this.query({
+      libraryId: params.libraryId,
       search: params.search,
       contributorId: params.authorId,
       publisherId: params.publisherId,
@@ -84,25 +149,37 @@ export class BookService {
       params.sortBy === 'title' ? SORT_FIELDS.title : [...SORT_FIELDS[params.sortBy], 'title'];
     for (const field of sorts) query = query.append('sort', `${field},${params.sortDir}`);
 
-    const page = await this.get<PagedModel<BookSummaryResponse>>('books', query);
-    return {
-      items: page.content.map((b) => ({
-        id: b.id,
-        title: b.title,
-        contributors: b.contributors.map((c) => c.name),
-        contributorCount: b.contributorCount,
-        publisherName: b.publisherName,
-        collection: b.collection && { name: b.collection.name, volume: b.collection.volume },
-        series: b.series && { name: b.series.name, volume: b.series.volume },
-        isbn: b.isbn,
-        copies: b.copies?.total ?? null,
-        damagedCopies: b.copies?.damaged ?? 0,
-        outdatedLabels: b.copies?.outdatedLabels ?? 0,
-        shared: b.institutionId === null,
-        active: b.active,
-      })),
-      total: page.page.totalElements,
-    };
+    const page = await this.get<PagedModel<BookResponse>>('books', query);
+    return { items: page.content.map(toListItem), total: page.page.totalElements };
+  }
+
+  /**
+   * Un libro del catálogo, con los mismos datos que en la lista. Fuera de la
+   * lista SpringLMS no cuenta los ejemplares (`copies` queda en `null`).
+   */
+  async detail(bookId: number): Promise<BookListItem> {
+    return toListItem(await this.get<BookResponse>(`books/${bookId}`, new HttpParams()));
+  }
+
+  /** Ejemplares del libro en la biblioteca, los mismos que cuenta `copies` en la lista. */
+  async copies(bookId: number, library: Library): Promise<BookCopy[]> {
+    const page = await firstValueFrom(
+      this.http.get<PagedModel<CopyResponse>>(`/api/libraries/${library.id}/copies`, {
+        params: this.query({ bookId, size: ALL_LIMIT, sort: 'iteration,asc' }),
+      }),
+    );
+    return page.content
+      .filter((c) => HELD.includes(c.status))
+      .map((c): BookCopy => ({
+        id: c.id,
+        copyNumber: c.copyNumber,
+        libraryName: library.name,
+        shelfId: c.shelfId,
+        shelfName: c.shelfName,
+        status: c.status,
+        damaged: c.damagedAt !== null,
+        label: { state: c.label.state, text: c.label.text, placedText: c.label.placedText },
+      }));
   }
 
   async searchAuthors(search: string): Promise<Option[]> {
@@ -159,11 +236,15 @@ export class BookService {
 
   /** GET bajo `/api/institutions/{id}/`, la institución de la cuenta. */
   private get<T>(path: string, params: HttpParams): Promise<T> {
+    return firstValueFrom(
+      this.http.get<T>(`/api/institutions/${this.institutionId()}/${path}`, { params }),
+    );
+  }
+
+  private institutionId(): number {
     const institutionId = this.session.account()?.institutionId;
     if (institutionId == null) throw new Error('La cuenta no pertenece a una institución');
-    return firstValueFrom(
-      this.http.get<T>(`/api/institutions/${institutionId}/${path}`, { params }),
-    );
+    return institutionId;
   }
 
   /** Parámetros de consulta sin los vacíos. */
