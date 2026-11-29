@@ -67,17 +67,17 @@ const SORTS: SortOption<BookSort>[] = [
     <!-- Más cerca de la cabecera que el resto (el host separa con gap-6). -->
     <div class="-mt-2 flex flex-wrap items-center gap-x-6 gap-y-3">
       <div class="flex gap-2">
-        <a hlmBtn routerLink="tejuelos" variant="outline">
+        <a hlmBtn routerLink="tejuelos">
           <ng-icon [svg]="icons.labels" />
           Tejuelos
         </a>
-        <a hlmBtn routerLink="nuevo">
+        <a hlmBtn routerLink="nuevo" variant="outline">
           <ng-icon [svg]="icons.add" />
           Nuevo
         </a>
       </div>
 
-      <div class="ms-auto flex w-full gap-2 @2xl/main:w-2/5">
+      <div class="ms-auto flex w-full gap-2 @2xl/main:w-1/3">
         <div hlmInputGroup class="flex-1">
           <input
             #searchBox
@@ -93,11 +93,27 @@ const SORTS: SortOption<BookSort>[] = [
           </div>
         </div>
 
-        <button hlmBtn type="button" variant="outline" (click)="openFilters()">
+        <button
+          hlmBtn
+          type="button"
+          variant="outline"
+          size="icon"
+          class="relative"
+          [attr.aria-label]="
+            activeFilters() > 0 ? 'Filtros (' + activeFilters() + ' activos)' : 'Filtros'
+          "
+          title="Filtros"
+          (click)="openFilters()"
+        >
           <ng-icon [svg]="icons.filters" />
-          Filtros
           @if (activeFilters() > 0) {
-            <span hlmBadge class="h-4 min-w-4 px-1 tabular-nums">{{ activeFilters() }}</span>
+            <span
+              hlmBadge
+              aria-hidden="true"
+              class="absolute -end-1.5 -top-1.5 h-4 min-w-4 px-1 tabular-nums"
+            >
+              {{ activeFilters() }}
+            </span>
           }
         </button>
       </div>
@@ -125,7 +141,7 @@ const SORTS: SortOption<BookSort>[] = [
         Las listas son \`relative\` para que los \`sr-only\` (absolutos) de las filas
         queden dentro de su scroll y no alarguen el de la página.
       -->
-      <div class="-mt-2 flex min-h-0 flex-col overflow-hidden rounded-xl border">
+      <div class="-mt-2 flex min-h-0 flex-col overflow-hidden rounded-lg border">
         <!-- La cabecera sigue visible al cargar para que no salte al reordenar. -->
         <div
           [class]="
