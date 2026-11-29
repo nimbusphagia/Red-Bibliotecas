@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Session } from '../../../core/auth/session';
 import type { Option, Page } from '../../../shared/models';
+import type { Library } from '../working-library';
 import {
   catalogName,
   type BookCopy,
@@ -58,14 +59,10 @@ interface AuthorResponse {
   lastName: string | null;
 }
 
-interface LibraryResponse {
-  id: number;
-  name: string;
-}
-
 interface CopyResponse {
   id: number;
   copyNumber: number;
+  shelfId: number;
   shelfName: string;
   status: CopyStatus;
   damagedAt: string | null;
@@ -136,6 +133,7 @@ export class BookService {
 
   async list(params: BookListParams): Promise<Page<BookListItem>> {
     let query = this.query({
+      libraryId: params.libraryId,
       search: params.search,
       contributorId: params.authorId,
       publisherId: params.publisherId,
@@ -163,38 +161,25 @@ export class BookService {
     return toListItem(await this.get<BookResponse>(`books/${bookId}`, new HttpParams()));
   }
 
-  /**
-   * Ejemplares del libro en las bibliotecas de la institución, los mismos que
-   * cuenta `copies` en la lista. SpringLMS los da por biblioteca, así que se
-   * piden a cada una.
-   */
-  async copies(bookId: number): Promise<BookCopy[]> {
-    const libraries = await firstValueFrom(
-      this.http.get<LibraryResponse[]>('/api/libraries', {
-        params: { institutionId: this.institutionId() },
+  /** Ejemplares del libro en la biblioteca, los mismos que cuenta `copies` en la lista. */
+  async copies(bookId: number, library: Library): Promise<BookCopy[]> {
+    const page = await firstValueFrom(
+      this.http.get<PagedModel<CopyResponse>>(`/api/libraries/${library.id}/copies`, {
+        params: this.query({ bookId, size: ALL_LIMIT, sort: 'iteration,asc' }),
       }),
     );
-    const perLibrary = await Promise.all(
-      libraries.map(async (library) => {
-        const page = await firstValueFrom(
-          this.http.get<PagedModel<CopyResponse>>(`/api/libraries/${library.id}/copies`, {
-            params: this.query({ bookId, size: ALL_LIMIT, sort: 'iteration,asc' }),
-          }),
-        );
-        return page.content
-          .filter((c) => HELD.includes(c.status))
-          .map((c): BookCopy => ({
-            id: c.id,
-            copyNumber: c.copyNumber,
-            libraryName: library.name,
-            shelfName: c.shelfName,
-            status: c.status,
-            damaged: c.damagedAt !== null,
-            label: { state: c.label.state, text: c.label.text, placedText: c.label.placedText },
-          }));
-      }),
-    );
-    return perLibrary.flat();
+    return page.content
+      .filter((c) => HELD.includes(c.status))
+      .map((c): BookCopy => ({
+        id: c.id,
+        copyNumber: c.copyNumber,
+        libraryName: library.name,
+        shelfId: c.shelfId,
+        shelfName: c.shelfName,
+        status: c.status,
+        damaged: c.damagedAt !== null,
+        label: { state: c.label.state, text: c.label.text, placedText: c.label.placedText },
+      }));
   }
 
   async searchAuthors(search: string): Promise<Option[]> {

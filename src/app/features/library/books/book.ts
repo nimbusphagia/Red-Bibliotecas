@@ -65,6 +65,7 @@ export interface BookCopy {
   id: number;
   copyNumber: number;
   libraryName: string;
+  shelfId: number;
   shelfName: string;
   status: CopyStatus;
   /** En una estantería de reparación. */
@@ -83,6 +84,8 @@ export const volumeName = (v: Volume) =>
   v.volume == null ? v.name : `${v.name} ${roman(v.volume)}`;
 
 export interface BookListParams {
+  /** Solo los libros con ejemplares en ella, y los conteos, de ella. */
+  libraryId: number;
   search?: string;
   /** Colaborador en cualquier rol (escritor, ilustrador, traductor o editor). */
   authorId?: number;

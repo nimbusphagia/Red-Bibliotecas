@@ -23,6 +23,14 @@ export const libraryRoutes: Routes = [
         path: 'libros/:id',
         loadComponent: () => import('./books/book-page').then((m) => m.BookPage),
       },
+      {
+        path: 'organizacion/estantes/:id',
+        loadComponent: () => import('./shelves/shelf-page').then((m) => m.ShelfPage),
+      },
+      {
+        path: 'cuenta',
+        loadComponent: () => import('./account-page').then((m) => m.AccountPage),
+      },
       // Temporal: las secciones que todavía no existen muestran el inicio.
       { path: '**', loadComponent: home },
     ],

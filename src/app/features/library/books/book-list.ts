@@ -26,6 +26,7 @@ import { debounced } from '../../../shared/utils/debounced';
 import type { BookListItem, BookSort } from './book';
 import { BOOK_COLUMNS, BookItem } from './book-item';
 import { BookService } from './book.service';
+import { WorkingLibrary } from '../working-library';
 import {
   FilterPanel,
   toBookParams,
@@ -214,7 +215,7 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
                 <span [class]="cols.copies">Ejemplares</span>
               </div>
             }
-            @if (books.isLoading()) {
+            @if (books.isLoading() || library.libraries.isLoading()) {
               <ul
                 role="status"
                 aria-label="Cargando"
@@ -285,6 +286,7 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
 })
 export class BookList {
   private readonly service = inject(BookService);
+  protected readonly library = inject(WorkingLibrary);
   private readonly dialog = inject(HlmDialogService);
 
   protected readonly sorts = SORTS;
@@ -332,12 +334,19 @@ export class BookList {
   });
   protected readonly sort = signal<Sort<BookSort>>({ by: 'title', dir: 'asc' });
 
-  private readonly criteria = computed(() => ({
-    ...toBookParams(this.filters()),
-    search: this.query(),
-    sortBy: this.sort().by,
-    sortDir: this.sort().dir,
-  }));
+  /** Sin biblioteca (aún cargando) no se pide nada. */
+  private readonly criteria = computed(() => {
+    const library = this.library.current();
+    return (
+      library && {
+        ...toBookParams(this.filters()),
+        libraryId: library.id,
+        search: this.query(),
+        sortBy: this.sort().by,
+        sortDir: this.sort().dir,
+      }
+    );
+  });
 
   /** La primera página. Las siguientes se suman en `extra` y se descartan cuando esta cambia. */
   protected readonly books = resource({
@@ -356,7 +365,11 @@ export class BookList {
   protected readonly items = computed(() => [...this.books.value().items, ...this.extra()]);
   /** Lista (o su esqueleto) en vez del aviso de error o de vacío. */
   protected readonly showList = computed(
-    () => !this.books.error() && (this.books.isLoading() || this.books.value().items.length > 0),
+    () =>
+      !this.books.error() &&
+      (this.books.isLoading() ||
+        this.library.libraries.isLoading() ||
+        this.books.value().items.length > 0),
   );
   protected readonly hasMore = computed(() => this.items().length < this.books.value().total);
 
@@ -369,12 +382,14 @@ export class BookList {
   protected async loadMore() {
     if (this.more() === 'loading') return;
     const first = this.books.value();
+    const criteria = this.criteria();
+    if (!criteria) return;
     this.more.set('loading');
     try {
       await delay(MORE_DELAY);
       if (first !== this.books.value()) return;
       const page = await this.service.list({
-        ...this.criteria(),
+        ...criteria,
         limit: PAGE_SIZE,
         offset: this.items().length,
       });
