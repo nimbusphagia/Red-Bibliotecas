@@ -1,10 +1,11 @@
-import { Component, computed, inject, resource, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, resource, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
   lucideArrowDown,
   lucideArrowUp,
   lucideCircleAlert,
+  lucideLoaderCircle,
   lucidePlus,
   lucideSearch,
   lucideSearchX,
@@ -21,7 +22,7 @@ import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { PageHeader } from '../../../layout/page-header';
 import type { Sort, SortOption } from '../../../shared/models';
 import { debounced } from '../../../shared/utils/debounced';
-import type { BookSort } from './book';
+import type { BookListItem, BookSort } from './book';
 import { BOOK_COLUMNS, BookItem } from './book-item';
 import { BookService } from './book.service';
 import {
@@ -32,6 +33,12 @@ import {
 } from './filters/filter-panel';
 
 const PAGE_SIZE = 20;
+/** Distancia al final de la lista (px) a la que se pide la siguiente página. */
+const END_THRESHOLD = 80;
+/** Espera antes de pedirla: muestra el loader y espacia las llamadas al hacer scroll. */
+const MORE_DELAY = 500;
+
+const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const SORTS: SortOption<BookSort>[] = [
   { key: 'title', label: 'Título', defaultDir: 'asc' },
@@ -55,7 +62,7 @@ const SORTS: SortOption<BookSort>[] = [
   ],
   host: { class: 'flex min-h-0 flex-1 flex-col gap-6' },
   template: `
-    <app-page-header title="Libros" description="Cataloga y explora tu biblioteca" />
+    <app-page-header title="Libros" />
 
     <!-- Más cerca de la cabecera que el resto (el host separa con gap-6). -->
     <div class="-mt-2 flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -77,7 +84,7 @@ const SORTS: SortOption<BookSort>[] = [
             hlmInputGroupInput
             type="search"
             aria-label="Buscar libros"
-            placeholder="Buscar por título, autor o editorial..."
+            placeholder="Buscar por título, autor, editorial, serie..."
             [value]="search()"
             (input)="search.set(searchBox.value)"
           />
@@ -112,16 +119,18 @@ const SORTS: SortOption<BookSort>[] = [
       </div>
     } @else if (books.isLoading() || books.value().items.length) {
       <!--
-        La cabecera va aparte, como una barra flotante sobre la lista. Si no cabe
-        en el alto que queda, la lista se encoge y sus filas hacen scroll (solo
-        vertical, sin barra visible) por debajo de la cabecera, que se queda fija.
+        Cabecera y filas en una misma caja. Si no cabe en el alto que queda, la
+        caja se encoge y las filas hacen scroll (solo vertical, sin barra visible)
+        bajo la cabecera, que se queda fija.
+        Las listas son \`relative\` para que los \`sr-only\` (absolutos) de las filas
+        queden dentro de su scroll y no alarguen el de la página.
       -->
-      <div class="-mt-2 flex min-h-0 flex-col gap-3">
+      <div class="-mt-2 flex min-h-0 flex-col overflow-hidden rounded-xl border">
         <!-- La cabecera sigue visible al cargar para que no salte al reordenar. -->
         <div
           [class]="
             cols.row +
-            ' shrink-0 rounded-xl border bg-muted/50 px-4 py-3 text-sm font-medium text-muted-foreground'
+            ' shrink-0 border-b bg-muted/50 px-4 py-3 text-sm font-medium text-muted-foreground'
           "
         >
           @for (o of sorts; track o.key) {
@@ -142,32 +151,54 @@ const SORTS: SortOption<BookSort>[] = [
               </button>
             </span>
           }
-          <span aria-hidden="true" [class]="cols.classification">Clasificación</span>
-          <span aria-hidden="true" [class]="cols.copies">Ejemplares</span>
         </div>
         @if (books.isLoading()) {
           <ul
             role="status"
             aria-label="Cargando"
-            class="no-scrollbar min-h-0 divide-y overflow-x-hidden overflow-y-auto rounded-xl border"
+            class="relative no-scrollbar min-h-0 divide-y overflow-x-hidden overflow-y-auto"
           >
             @for (i of placeholders; track i) {
               <li [class]="cols.row + ' px-4 py-3'">
                 <div hlmSkeleton class="h-4 w-3/4"></div>
                 <div hlmSkeleton [class]="cols.author + ' h-4 w-2/3'"></div>
                 <div hlmSkeleton [class]="cols.publisher + ' h-4 w-2/3'"></div>
-                <div hlmSkeleton [class]="cols.classification + ' h-4 w-2/3'"></div>
-                <div hlmSkeleton class="ms-auto h-4 w-6"></div>
               </li>
             }
           </ul>
         } @else {
           <ul
+            #list
             hlmItemGroup
-            class="no-scrollbar min-h-0 gap-0 divide-y overflow-x-hidden overflow-y-auto rounded-xl border"
+            class="relative no-scrollbar min-h-0 gap-0 divide-y overflow-x-hidden overflow-y-auto has-data-[size=sm]:gap-0"
+            (scroll)="onScroll(list)"
           >
-            @for (book of books.value().items; track book.id) {
+            @for (book of items(); track book.id) {
               <li><app-book-item [book]="book" /></li>
+            }
+            <!--
+              La siguiente página se pide al llegar al final con el scroll; el
+              botón queda para cuando la lista no llega a tener scroll.
+            -->
+            @if (hasMore()) {
+              <li
+                role="status"
+                class="flex items-center justify-center gap-3 px-4 py-3 text-sm text-muted-foreground"
+              >
+                @if (more() === 'loading') {
+                  <ng-icon [svg]="icons.loading" class="animate-spin" aria-hidden="true" />
+                  Cargando más...
+                } @else if (more() === 'error') {
+                  No se pudieron cargar más libros
+                  <button hlmBtn type="button" variant="outline" size="sm" (click)="loadMore()">
+                    Reintentar
+                  </button>
+                } @else {
+                  <button hlmBtn type="button" variant="outline" size="sm" (click)="loadMore()">
+                    Cargar más
+                  </button>
+                }
+              </li>
             }
           </ul>
         }
@@ -203,6 +234,7 @@ export class BookList {
     asc: lucideArrowUp,
     desc: lucideArrowDown,
     error: lucideCircleAlert,
+    loading: lucideLoaderCircle,
     empty: lucideSearchX,
     filters: lucideSlidersHorizontal,
   };
@@ -215,16 +247,58 @@ export class BookList {
   );
   protected readonly sort = signal<Sort<BookSort>>({ by: 'title', dir: 'asc' });
 
+  private readonly criteria = computed(() => ({
+    ...toBookParams(this.filters()),
+    search: this.query(),
+    sortBy: this.sort().by,
+    sortDir: this.sort().dir,
+  }));
+
+  /** La primera página. Las siguientes se suman en `extra` y se descartan cuando esta cambia. */
   protected readonly books = resource({
-    params: () => ({
-      ...toBookParams(this.filters()),
-      search: this.query(),
-      sortBy: this.sort().by,
-      sortDir: this.sort().dir,
-    }),
+    params: this.criteria,
     loader: ({ params }) => this.service.list({ ...params, limit: PAGE_SIZE, offset: 0 }),
     defaultValue: { items: [], total: 0 },
   });
+  private readonly extra = linkedSignal<unknown, BookListItem[]>({
+    source: this.books.value,
+    computation: () => [],
+  });
+  protected readonly more = linkedSignal<unknown, 'idle' | 'loading' | 'error'>({
+    source: this.books.value,
+    computation: () => 'idle',
+  });
+  protected readonly items = computed(() => [...this.books.value().items, ...this.extra()]);
+  protected readonly hasMore = computed(() => this.items().length < this.books.value().total);
+
+  /** Cerca del final pide más; no tras un error, para no reintentar solo con cada scroll. */
+  protected onScroll(list: HTMLElement) {
+    const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < END_THRESHOLD;
+    if (atEnd && this.more() === 'idle' && this.hasMore()) this.loadMore();
+  }
+
+  protected async loadMore() {
+    if (this.more() === 'loading') return;
+    const first = this.books.value();
+    this.more.set('loading');
+    try {
+      await delay(MORE_DELAY);
+      if (first !== this.books.value()) return;
+      const page = await this.service.list({
+        ...this.criteria(),
+        limit: PAGE_SIZE,
+        offset: this.items().length,
+      });
+      // Si mientras tanto cambió la búsqueda (o se recargó), esta página ya no sirve.
+      if (first !== this.books.value()) return;
+      // Sin repetidos por si el catálogo cambió entre páginas.
+      const seen = new Set(this.items().map((b) => b.id));
+      this.extra.update((list) => [...list, ...page.items.filter((b) => !seen.has(b.id))]);
+      this.more.set('idle');
+    } catch {
+      if (first === this.books.value()) this.more.set('error');
+    }
+  }
 
   /** En la columna activa invierte el orden; en otra, la elige con su orden por defecto. */
   protected sortBy(option: SortOption<BookSort>) {

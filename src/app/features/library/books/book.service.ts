@@ -1,116 +1,154 @@
-import { Injectable } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { Session } from '../../../core/auth/session';
 import type { Option, Page } from '../../../shared/models';
-import { catalogName, fullName, type BookListItem, type BookListParams } from './book';
-import {
-  AUTHORS,
-  BOOKS,
-  CATEGORIES,
-  COLLECTIONS,
-  PUBLISHERS,
-  SERIES,
-  SUBCATEGORIES,
-} from './fake-books';
+import { catalogName, type BookListItem, type BookListParams, type BookSort } from './book';
 
-/** Para buscar sin importar mayúsculas, tildes ni espacios de más. */
-const searchKey = (s: string) =>
-  s
-    .trim()
-    .replace(/\s+/g, ' ')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
+/** Página de Spring Data (`PagedModel`). */
+interface PagedModel<T> {
+  content: T[];
+  page: { size: number; number: number; totalElements: number; totalPages: number };
+}
 
-const matches = (search: string | undefined, ...texts: (string | null)[]) => {
-  const key = searchKey(search ?? '');
-  return !key || texts.some((t) => t !== null && searchKey(t).includes(key));
-};
+interface BookSummaryResponse {
+  id: number;
+  institutionId: number | null;
+  title: string;
+  authorName: string | null;
+  publisherName: string | null;
+  isbn: string | null;
+  active: boolean;
+}
 
-/** Orden alfabético en español, sin contar signos ("¡Socorro!" va en la S). */
-const compare = (a: string, b: string) => a.localeCompare(b, 'es', { ignorePunctuation: true });
+interface Named {
+  id: number;
+  name: string;
+}
 
-const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+interface AuthorResponse {
+  id: number;
+  firstName: string;
+  lastName: string | null;
+}
 
 const OPTIONS_LIMIT = 20;
+/** Lo bastante para traer de una vez las listas cortas (categorías, colecciones...). */
+const ALL_LIMIT = 200;
 
-const sortKey: Record<BookListParams['sortBy'], (b: BookListItem) => string> = {
-  title: (b) => b.title,
-  author: (b) => b.collaborators[0]?.lastName ?? b.collaborators[0]?.firstName ?? '',
-  publisher: (b) => b.publisherName ?? '',
+/** Campos de orden en el backend; el título desempata. */
+const SORT_FIELDS: Record<BookSort, string[]> = {
+  title: ['title'],
+  author: ['author.lastName', 'author.firstName'],
+  publisher: ['publisher.name'],
 };
 
+const toOptions = (page: PagedModel<Named>): Option[] =>
+  page.content.map((n) => ({ id: n.id, label: n.name }));
+
 /**
- * Catálogo de libros. Por ahora responde con datos de prueba y un retardo
- * simulado; cuando exista el cliente HTTP, cada método pasa a ser un GET a
- * SpringLMS con la misma firma.
+ * Catálogo de libros de la institución de la cuenta: lo compartido por la
+ * organización más lo propio de la institución (`scope=ALL`).
  */
 @Injectable({ providedIn: 'root' })
 export class BookService {
+  private readonly http = inject(HttpClient);
+  private readonly session = inject(Session);
+
   async list(params: BookListParams): Promise<Page<BookListItem>> {
-    await delay(300);
-    const sign = params.sortDir === 'asc' ? 1 : -1;
-    const key = sortKey[params.sortBy];
-    const found = BOOKS.filter(
-      (b) =>
-        matches(params.search, b.title, b.publisherName, ...b.collaborators.map(fullName)) &&
-        (params.authorId === undefined ||
-          b.collaborators.some((c) => c.authorId === params.authorId)) &&
-        (params.publisherId === undefined || b.publisherId === params.publisherId) &&
-        (params.collectionId === undefined || b.collectionId === params.collectionId) &&
-        (params.seriesId === undefined || b.seriesId === params.seriesId) &&
-        (params.categoryId === undefined || b.categoryId === params.categoryId) &&
-        (params.subcategoryId === undefined || b.subcategoryId === params.subcategoryId),
-    ).sort((a, b) => sign * compare(key(a), key(b)) || compare(a.title, b.title));
+    let query = this.query({
+      search: params.search,
+      contributorId: params.authorId,
+      publisherId: params.publisherId,
+      collectionId: params.collectionId,
+      seriesId: params.seriesId,
+      categoryId: params.categoryId,
+      subcategoryId: params.subcategoryId,
+      active: true,
+      page: Math.floor(params.offset / params.limit),
+      size: params.limit,
+    });
+    const sorts =
+      params.sortBy === 'title' ? SORT_FIELDS.title : [...SORT_FIELDS[params.sortBy], 'title'];
+    for (const field of sorts) query = query.append('sort', `${field},${params.sortDir}`);
+
+    const page = await this.get<PagedModel<BookSummaryResponse>>('books', query);
     return {
-      items: found.slice(params.offset, params.offset + params.limit),
-      total: found.length,
+      items: page.content.map(({ institutionId, ...b }) => ({
+        ...b,
+        shared: institutionId === null,
+      })),
+      total: page.page.totalElements,
     };
   }
 
   async searchAuthors(search: string): Promise<Option[]> {
-    await delay(150);
-    return AUTHORS.filter((a) => matches(search, fullName(a)))
-      .sort(
-        (a, b) =>
-          compare(a.lastName ?? a.firstName, b.lastName ?? b.firstName) ||
-          compare(a.firstName, b.firstName),
-      )
-      .slice(0, OPTIONS_LIMIT)
-      .map((a) => ({ id: a.id, label: catalogName(a) }));
+    const page = await this.get<PagedModel<AuthorResponse>>(
+      'authors',
+      this.query({ search, size: OPTIONS_LIMIT })
+        .append('sort', 'lastName,asc')
+        .append('sort', 'firstName,asc'),
+    );
+    return page.content.map((a) => ({ id: a.id, label: catalogName(a) }));
   }
 
   async searchPublishers(search: string): Promise<Option[]> {
-    await delay(150);
-    return PUBLISHERS.filter((p) => matches(search, p.name))
-      .sort((a, b) => compare(a.name, b.name))
-      .slice(0, OPTIONS_LIMIT)
-      .map((p) => ({ id: p.id, label: p.name }));
+    return toOptions(
+      await this.get('publishers', this.query({ search, size: OPTIONS_LIMIT, sort: 'name,asc' })),
+    );
   }
 
   /** Series de un autor. */
   async searchSeries(search: string, authorId: number): Promise<Option[]> {
-    await delay(150);
-    return SERIES.filter((s) => s.authorId === authorId && matches(search, s.name))
-      .sort((a, b) => compare(a.name, b.name))
-      .slice(0, OPTIONS_LIMIT)
-      .map((s) => ({ id: s.id, label: s.name }));
+    return toOptions(
+      await this.get(
+        `authors/${authorId}/series`,
+        this.query({ search, size: OPTIONS_LIMIT, sort: 'name,asc' }),
+      ),
+    );
   }
 
   /** Colecciones de una editorial. */
   async collections(publisherId: number): Promise<Option[]> {
-    await delay(150);
-    return COLLECTIONS.filter((c) => c.publisherId === publisherId).map((c) => ({
-      id: c.id,
-      label: c.name,
-    }));
+    return toOptions(
+      await this.get(
+        `publishers/${publisherId}/collections`,
+        this.query({ size: ALL_LIMIT, sort: 'name,asc' }),
+      ),
+    );
   }
 
   async categories(): Promise<Option[]> {
-    await delay(150);
-    return CATEGORIES.map((c) => ({ id: c.id, label: c.name }));
+    return toOptions(
+      await this.get('categories', this.query({ size: ALL_LIMIT, sort: 'name,asc' })),
+    );
   }
 
-  async subcategories(): Promise<Option[]> {
-    await delay(150);
-    return SUBCATEGORIES.map((s) => ({ id: s.id, label: s.name }));
+  /** Subcategorías de una categoría. */
+  async subcategories(categoryId: number): Promise<Option[]> {
+    return toOptions(
+      await this.get(
+        `categories/${categoryId}/subcategories`,
+        this.query({ size: ALL_LIMIT, sort: 'name,asc' }),
+      ),
+    );
+  }
+
+  /** GET bajo `/api/institutions/{id}/`, la institución de la cuenta. */
+  private get<T>(path: string, params: HttpParams): Promise<T> {
+    const institutionId = this.session.account()?.institutionId;
+    if (institutionId == null) throw new Error('La cuenta no pertenece a una institución');
+    return firstValueFrom(
+      this.http.get<T>(`/api/institutions/${institutionId}/${path}`, { params }),
+    );
+  }
+
+  /** Parámetros de consulta sin los vacíos. */
+  private query(values: Record<string, string | number | boolean | undefined>) {
+    let params = new HttpParams();
+    for (const [key, value] of Object.entries(values)) {
+      if (value !== undefined && value !== '') params = params.set(key, value);
+    }
+    return params;
   }
 }
