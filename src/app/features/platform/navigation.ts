@@ -5,13 +5,14 @@ import {
   lucideListTree,
   lucideUsers,
 } from '@ng-icons/lucide';
+import { AREA_HOME } from '../../core/auth/account';
 import type { AreaNav } from '../../layout/nav';
 
 export const PLATFORM_NAV: AreaNav = {
   name: 'Plataforma',
-  home: '/plataforma/inicio',
+  home: AREA_HOME.platform,
   items: [
-    { label: 'Inicio', href: '/plataforma/inicio', icon: lucideHouse },
+    { label: 'Inicio', href: AREA_HOME.platform, icon: lucideHouse },
     { label: 'Instituciones', href: '/plataforma/instituciones', icon: lucideBuilding2 },
     { label: 'Cuentas', href: '/plataforma/cuentas', icon: lucideUsers },
     { label: 'Catálogo', href: '/plataforma/catalogo', icon: lucideLibraryBig },

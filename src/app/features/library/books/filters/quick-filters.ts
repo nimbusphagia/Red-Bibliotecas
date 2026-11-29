@@ -2,7 +2,7 @@ import { Component, computed, inject, input, output, resource } from '@angular/c
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import type { Option } from '../../../../shared/models';
 import { BookService } from '../book.service';
-import { type CatalogFilters, type FilterDialog, type FilterField } from './filter-panel';
+import type { CatalogFilters, FilterDialog, FilterField } from './filter-panel';
 
 const labelOf = (options: readonly Option[], id?: number) =>
   options.find((o) => o.id === id)?.label;

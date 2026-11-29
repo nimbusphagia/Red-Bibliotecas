@@ -26,14 +26,6 @@ export const toBookParams = (f: CatalogFilters): Partial<BookListParams> => ({
 
 export type FilterField = 'author' | 'publisher' | 'category' | 'subcategory';
 
-/** Campos que el panel completo ("all") muestra, y que tienen botón rápido. */
-export const PANEL_FIELDS: readonly FilterField[] = [
-  'author',
-  'publisher',
-  'category',
-  'subcategory',
-];
-
 /** Qué abrir: el panel completo o un solo campo. */
 export type FilterDialog = FilterField | 'all';
 
@@ -151,7 +143,7 @@ export class FilterPanel {
   });
 
   protected shows(field: FilterField) {
-    return (this.all && PANEL_FIELDS.includes(field)) || this.data.open === field;
+    return this.all || this.data.open === field;
   }
 
   /** Id elegido en un `<select>`; la opción vacía es "sin filtro". */

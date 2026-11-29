@@ -20,7 +20,8 @@ export type Area = 'platform' | 'library';
 export const areaOf = (role: Role): Area =>
   role === 'OWNER' || role === 'ADMIN' ? 'platform' : 'library';
 
-const AREA_HOME: Record<Area, string> = {
+/** Inicio de cada área: los guards y los menús salen de aquí. */
+export const AREA_HOME: Record<Area, string> = {
   platform: '/plataforma/inicio',
   library: '/inicio',
 };

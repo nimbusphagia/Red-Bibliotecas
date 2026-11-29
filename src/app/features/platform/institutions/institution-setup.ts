@@ -75,7 +75,11 @@ const errorMessage = (error: unknown) =>
           <label for="library-name">Nombre</label>
           <input hlmInput id="library-name" [formField]="form.libraryName" />
           <app-field-errors [field]="form.libraryName" />
-          <p>Tejuelos: {{ springName() ?? 'Spring (plantilla por defecto)' }}</p>
+          @if (spring(); as spring) {
+            <p>Tejuelos: {{ spring.name }} (#{{ spring.id }})</p>
+          } @else {
+            <p>Tejuelos: Spring (plantilla por defecto)</p>
+          }
         </fieldset>
 
         <fieldset>
@@ -104,7 +108,7 @@ const errorMessage = (error: unknown) =>
         @if (formError(); as error) {
           <p role="alert">{{ error }}</p>
         }
-        <button hlmBtn type="submit" [disabled]="form().submitting()">
+        <button hlmBtn type="submit" [disabled]="form().submitting() || !!created().librarian">
           {{ created().institution ? 'Reintentar' : 'Crear' }}
         </button>
       </form>
@@ -149,8 +153,7 @@ export class InstitutionSetup {
   protected readonly institutions = signal<Institution[]>([]);
   protected readonly created = signal<Created>({});
   protected readonly formError = signal<string | null>(null);
-  private readonly springId = signal<number | null>(null);
-  protected readonly springName = signal<string | null>(null);
+  protected readonly spring = signal<LabelScheme | null>(null);
 
   private readonly model = signal({
     institutionName: '',
@@ -193,7 +196,7 @@ export class InstitutionSetup {
           this.http.post<Library>(`/api/institutions/${institution.id}/libraries`, {
             name: v.libraryName,
             // Sin id el backend usa la plantilla por defecto, que es Spring.
-            labelSchemeId: this.springId(),
+            labelSchemeId: this.spring()?.id,
           }),
         );
         this.created.update((c) => ({ ...c, library }));
@@ -243,10 +246,7 @@ export class InstitutionSetup {
     try {
       const schemes = await firstValueFrom(this.http.get<LabelScheme[]>('/api/label-schemes'));
       const spring = schemes.find((s) => s.template && s.name.toLowerCase() === 'spring');
-      if (spring) {
-        this.springId.set(spring.id);
-        this.springName.set(`${spring.name} (#${spring.id})`);
-      }
+      this.spring.set(spring ?? null);
     } catch {
       // Sin la lista, el backend igual asigna Spring por defecto.
     }

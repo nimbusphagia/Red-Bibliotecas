@@ -1,11 +1,10 @@
 import { Dialog } from '@angular/cdk/dialog';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, resource, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import type { Sort, SortOption } from '../../../shared/models';
 import { debounced } from '../../../shared/utils/debounced';
-import { list, PAGE_SIZE } from '../../../shared/utils/list';
 import type { BookSort } from './book';
 import { BookCard } from './book-card';
 import { BookService } from './book.service';
@@ -17,6 +16,8 @@ import {
   type FilterPanelData,
 } from './filters/filter-panel';
 import { QuickFilters } from './filters/quick-filters';
+
+const PAGE_SIZE = 20;
 
 const SORTS: SortOption<BookSort>[] = [
   { key: 'title', label: 'Título', defaultDir: 'asc' },
@@ -59,13 +60,13 @@ const SORTS: SortOption<BookSort>[] = [
       {{ sort().dir === 'asc' ? 'Ascendente' : 'Descendente' }}
     </button>
 
-    @if (books.loading()) {
+    @if (books.isLoading()) {
       <p role="status">Cargando...</p>
     } @else if (books.error()) {
       <p role="alert">No se pudo cargar la lista</p>
     } @else {
       <ul>
-        @for (book of books.items(); track book.id) {
+        @for (book of books.value().items; track book.id) {
           <li><app-book-card [book]="book" /></li>
         } @empty {
           <li>Sin resultados</li>
@@ -85,14 +86,15 @@ export class BookList {
   protected readonly filters = signal<CatalogFilters>({});
   protected readonly sort = signal<Sort<BookSort>>({ by: 'title', dir: 'asc' });
 
-  protected readonly books = list({
+  protected readonly books = resource({
     params: () => ({
       ...toBookParams(this.filters()),
       search: this.query(),
       sortBy: this.sort().by,
       sortDir: this.sort().dir,
     }),
-    loader: (params) => this.service.list({ ...params, limit: PAGE_SIZE, offset: 0 }),
+    loader: ({ params }) => this.service.list({ ...params, limit: PAGE_SIZE, offset: 0 }),
+    defaultValue: { items: [], total: 0 },
   });
 
   protected sortBy(key: string) {

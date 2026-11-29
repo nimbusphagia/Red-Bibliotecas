@@ -10,8 +10,8 @@ import { formatContributors, type BookListItem } from './book';
     <a [routerLink]="['/libros', b.id]">
       <h3>{{ b.title }}</h3>
     </a>
-    @if (contributors()) {
-      <p>{{ contributors() }}</p>
+    @if (contributors(); as contributors) {
+      <p>{{ contributors }}</p>
     }
     @if (b.publisherName) {
       <p>{{ b.publisherName }}</p>
