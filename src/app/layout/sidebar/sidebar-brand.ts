@@ -11,7 +11,7 @@ import type { AreaNav } from '../nav';
   hostDirectives: [HlmSidebarHeader],
   template: `
     <div
-      class="flex h-12 w-full items-center gap-2 overflow-hidden p-2 text-sm transition-[width,height,padding] group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-0!"
+      class="flex h-12 w-full items-center gap-2 overflow-hidden p-2 text-sm transition-[width,height,padding] group-data-[collapsible=icon]:w-8! group-data-[collapsible=icon]:p-0!"
     >
       <div
         class="flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground"
