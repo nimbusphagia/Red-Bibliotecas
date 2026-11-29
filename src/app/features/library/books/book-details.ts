@@ -48,7 +48,7 @@ const groups = (b: BookListItem): Group[] =>
     .map((g) => ({ ...g, fields: g.fields.filter((f) => f.value) }))
     .filter((g) => g.fields.length);
 
-/** Ficha del libro, encima de sus ejemplares en el panel junto a la lista. */
+/** Ficha del libro, encima de sus ejemplares en la página del libro. */
 @Component({
   selector: 'app-book-details',
   imports: [HlmSeparatorImports],
@@ -86,6 +86,6 @@ export class BookDetails {
 
   protected readonly groups = computed(() => groups(this.book()));
 
-  /** Campos en columnas según el ancho del panel. */
-  protected readonly grid = 'grid grid-cols-2 gap-x-6 gap-y-3 @lg/copies:grid-cols-3';
+  /** Campos en columnas según el ancho de la ficha. */
+  protected readonly grid = 'grid grid-cols-2 gap-x-6 gap-y-3 @lg/book:grid-cols-3';
 }

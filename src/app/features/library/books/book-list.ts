@@ -4,7 +4,6 @@ import { NgIcon } from '@ng-icons/core';
 import {
   lucideArrowDown,
   lucideArrowUp,
-  lucideBookCopy,
   lucideCircleAlert,
   lucideLoaderCircle,
   lucidePlus,
@@ -25,8 +24,6 @@ import { PageHeader } from '../../../layout/page-header';
 import type { Sort, SortOption } from '../../../shared/models';
 import { debounced } from '../../../shared/utils/debounced';
 import type { BookListItem, BookSort } from './book';
-import { BookCopies } from './book-copies';
-import { BookDetails } from './book-details';
 import { BOOK_COLUMNS, BookItem } from './book-item';
 import { BookService } from './book.service';
 import {
@@ -64,8 +61,6 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
 @Component({
   selector: 'app-book-list',
   imports: [
-    BookCopies,
-    BookDetails,
     BookItem,
     HlmBadgeImports,
     HlmButtonImports,
@@ -77,7 +72,13 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
     PageHeader,
     RouterLink,
   ],
-  host: { class: 'flex min-h-0 flex-1 flex-col gap-6' },
+  // Con libros, sin el padding inferior del layout: la lista llega al borde de
+  // la pantalla. Sin libros (o con error) se queda, para que el aviso respire.
+  host: {
+    class: 'flex min-h-0 flex-1 flex-col gap-6',
+    '[class.-mb-5]': 'showList()',
+    '[class.md:-mb-8]': 'showList()',
+  },
   template: `
     <app-page-header title="Libros" />
 
@@ -172,12 +173,8 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
           </button>
         </div>
       </div>
-    } @else if (books.isLoading() || books.value().items.length) {
-      <!--
-        Lista y panel de ejemplares lado a lado. Ocupan todo el alto que queda:
-        la lista se ajusta a sus filas (hasta ese alto) y el panel lo llena
-        siempre, para que no se encoja al buscar o filtrar.
-      -->
+    } @else if (showList()) {
+      <!-- La lista ocupa todo el alto que queda, aunque tenga pocas filas. -->
       <div class="-mt-2 flex min-h-0 flex-1 gap-6">
         <!--
           Cabecera y tarjetas en una misma columna. Si no cabe en el alto que queda,
@@ -187,13 +184,13 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
           queden dentro de su scroll y no alarguen el de la página.
         -->
         <div class="flex min-h-0 min-w-0 flex-1 flex-col">
-          <div class="flex min-h-0 flex-col gap-4">
+          <div class="flex min-h-0 flex-1 flex-col gap-4">
             <!-- La cabecera sigue visible al cargar para que no salte al reordenar. -->
             @if (showHeader) {
               <div
                 [class]="
                   cols.row +
-                  ' shrink-0 rounded-md border bg-muted/50 px-4 py-3 text-sm font-medium text-muted-foreground'
+                  ' shrink-0 rounded-md border bg-card px-4 py-3 text-sm font-medium text-muted-foreground'
                 "
               >
                 @for (o of sorts; track o.key) {
@@ -221,7 +218,7 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
               <ul
                 role="status"
                 aria-label="Cargando"
-                class="relative no-scrollbar grid min-h-0 grid-cols-1 content-start gap-6 overflow-x-hidden overflow-y-auto @2xl/main:grid-cols-2"
+                class="relative no-scrollbar grid min-h-0 flex-1 grid-cols-1 content-start gap-6 overflow-x-hidden overflow-y-auto @2xl/main:grid-cols-2"
               >
                 @for (i of placeholders; track i) {
                   <li [class]="cardCell + ' flex-col gap-3 rounded-md border px-4 py-4'">
@@ -238,17 +235,12 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
               <ul
                 #list
                 hlmItemGroup
-                class="relative no-scrollbar grid min-h-0 grid-cols-1 content-start gap-6 overflow-x-hidden overflow-y-auto @2xl/main:grid-cols-2"
+                class="relative no-scrollbar grid min-h-0 flex-1 grid-cols-1 content-start gap-6 overflow-x-hidden overflow-y-auto @2xl/main:grid-cols-2"
                 (scroll)="onScroll(list)"
               >
                 @for (book of items(); track book.id) {
                   <li [class]="cardCell">
-                    <app-book-item
-                      [book]="book"
-                      [selected]="selected()?.id === book.id"
-                      (choose)="selected.set(book)"
-                      (filterBy)="toggleFilter($event)"
-                    />
+                    <app-book-item [book]="book" (filterBy)="toggleFilter($event)" />
                   </li>
                 }
                 <!--
@@ -279,50 +271,6 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
             }
           </div>
         </div>
-
-        <!-- Sin ancho para los dos, solo la lista. Fondo atenuado: es información secundaria. -->
-        @if (showDetails) {
-          <section
-            aria-label="Ejemplares"
-            class="relative hidden min-w-0 flex-1 overflow-hidden rounded-md border bg-muted/50 @4xl/main:block"
-          >
-            <div class="@container/copies absolute inset-0 no-scrollbar overflow-y-auto">
-              @if (selected(); as book) {
-                <div class="sticky top-0 z-10 border-b bg-muted px-4 py-3">
-                  <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <h2 class="max-w-full truncate font-semibold">{{ book.title }}</h2>
-                    <ul class="flex flex-wrap gap-1.5" aria-label="Etiquetas">
-                      <li>
-                        <span hlmBadge variant="outline">
-                          {{ book.shared ? 'Catálogo compartido' : 'De la institución' }}
-                        </span>
-                      </li>
-                      @for (t of book.tags; track t) {
-                        <li>
-                          <span hlmBadge variant="secondary">{{ t }}</span>
-                        </li>
-                      }
-                    </ul>
-                  </div>
-                </div>
-                <!-- Primero la ficha del libro y debajo sus ejemplares. -->
-                <app-book-details [book]="book" />
-                <h3 class="border-y bg-muted px-4 py-2 text-sm font-medium text-muted-foreground">
-                  Ejemplares
-                </h3>
-                <app-book-copies [bookId]="book.id" [count]="book.copies" />
-              } @else {
-                <div hlmEmpty class="h-full">
-                  <div hlmEmptyHeader>
-                    <div hlmEmptyMedia variant="icon"><ng-icon [svg]="icons.copies" /></div>
-                    <div hlmEmptyTitle>Ningún libro seleccionado</div>
-                    <div hlmEmptyDescription>Selecciona un libro para ver sus ejemplares.</div>
-                  </div>
-                </div>
-              }
-            </div>
-          </section>
-        }
       </div>
     } @else {
       <div hlmEmpty class="-mt-2 border">
@@ -355,8 +303,6 @@ export class BookList {
   protected readonly cardCell = 'flex min-w-0';
   /** Cabecera con el orden; oculta mientras se prueban las filas como tarjetas. */
   protected readonly showHeader = false;
-  /** Panel con la ficha y los ejemplares del libro seleccionado; oculto por ahora. */
-  protected readonly showDetails = false;
   protected readonly icons = {
     add: lucidePlus,
     labels: lucideTags,
@@ -366,7 +312,6 @@ export class BookList {
     error: lucideCircleAlert,
     loading: lucideLoaderCircle,
     empty: lucideSearchX,
-    copies: lucideBookCopy,
     filters: lucideSlidersHorizontal,
     remove: lucideX,
   };
@@ -386,8 +331,6 @@ export class BookList {
     });
   });
   protected readonly sort = signal<Sort<BookSort>>({ by: 'title', dir: 'asc' });
-  /** El libro cuyos ejemplares se ven en el panel. */
-  protected readonly selected = signal<BookListItem | null>(null);
 
   private readonly criteria = computed(() => ({
     ...toBookParams(this.filters()),
@@ -411,6 +354,10 @@ export class BookList {
     computation: () => 'idle',
   });
   protected readonly items = computed(() => [...this.books.value().items, ...this.extra()]);
+  /** Lista (o su esqueleto) en vez del aviso de error o de vacío. */
+  protected readonly showList = computed(
+    () => !this.books.error() && (this.books.isLoading() || this.books.value().items.length > 0),
+  );
   protected readonly hasMore = computed(() => this.items().length < this.books.value().total);
 
   /** Cerca del final pide más; no tras un error, para no reintentar solo con cada scroll. */
@@ -477,6 +424,8 @@ export class BookList {
   protected openFilters() {
     this.dialog.open(FilterPanel, {
       closeLabel: 'Cerrar',
+      // Sin enfocar el primer campo: abriría la lista de autores.
+      autoFocus: 'dialog',
       context: { filters: this.filters } satisfies FilterPanelData,
     });
   }

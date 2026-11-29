@@ -1,4 +1,5 @@
 import { Component, computed, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
   lucideBarcode,
@@ -41,27 +42,24 @@ const copies = (n: number, one: string, many = one) =>
   n === 1 ? `1 ejemplar ${one}` : `${n} ejemplares ${many}`;
 
 /**
- * Fila de la lista de libros con todos sus datos; pulsar el título la
- * selecciona. Arriba el título con las etiquetas y los avisos; debajo, los
+ * Fila de la lista de libros con todos sus datos; el título lleva a la página
+ * del libro. Arriba el título con las etiquetas y los avisos; debajo, los
  * colaboradores y demás datos con iconos, la descripción y, tras una línea,
  * la categoría y los datos de la edición.
  */
 @Component({
   selector: 'app-book-item',
-  imports: [HlmBadgeImports, HlmItemImports, NgIcon],
+  imports: [HlmBadgeImports, HlmItemImports, NgIcon, RouterLink],
   host: { class: 'contents' },
   template: `
     @let b = book();
-    <!-- Solo el título selecciona el libro. -->
-    <div hlmItem variant="outline" class="relative px-4 py-4" [class.bg-muted!]="selected()">
+    <div hlmItem variant="outline" class="relative bg-card px-4 py-4">
       <div hlmItemContent class="min-w-0 gap-3">
         <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
-          <button
+          <a
             hlmItemTitle
-            type="button"
             class="flex w-auto max-w-full min-w-0 gap-1 rounded-sm text-start text-base font-semibold outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            [attr.aria-pressed]="selected()"
-            (click)="choose.emit()"
+            [routerLink]="['/libros', b.id]"
           >
             <span class="truncate">{{ b.title }}</span>
             <!-- Fuera del recorte para que el título largo no lo oculte. -->
@@ -71,7 +69,7 @@ const copies = (n: number, one: string, many = one) =>
                 <span class="sr-only">, {{ copiesLabel() }}</span>
               </span>
             }
-          </button>
+          </a>
           @for (t of b.tags; track t) {
             <span hlmBadge variant="secondary">{{ t }}</span>
           }
@@ -186,8 +184,6 @@ const copies = (n: number, one: string, many = one) =>
 })
 export class BookItem {
   readonly book = input.required<BookListItem>();
-  readonly selected = input(false);
-  readonly choose = output();
   /** Filtro que pide al pulsar un autor, la serie o la colección. */
   readonly filterBy = output<Partial<CatalogFilters>>();
 

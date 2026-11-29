@@ -16,6 +16,13 @@ export const libraryRoutes: Routes = [
         path: 'libros',
         loadComponent: () => import('./books/book-list').then((m) => m.BookList),
       },
+      // Temporal: aún no existen; sin esto caerían en `libros/:id`.
+      { path: 'libros/nuevo', loadComponent: home },
+      { path: 'libros/tejuelos', loadComponent: home },
+      {
+        path: 'libros/:id',
+        loadComponent: () => import('./books/book-page').then((m) => m.BookPage),
+      },
       // Temporal: las secciones que todavía no existen muestran el inicio.
       { path: '**', loadComponent: home },
     ],

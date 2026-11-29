@@ -36,8 +36,8 @@ export interface FilterPanelData {
 /**
  * Diálogo de filtros del catálogo:
  * `inject(HlmDialogService).open(FilterPanel, { context: { filters } })`.
- * Cada cambio se aplica al momento; serie aparece con autor, colección con editorial y subcategoría con categoría
- * (serie y colección también si se pusieron desde la lista, sin autor ni editorial).
+ * Cada cambio se aplica al momento. Están todos los campos; serie se habilita con autor, colección con editorial
+ * y subcategoría con categoría (serie y colección muestran también lo puesto desde la lista, sin autor ni editorial).
  */
 @Component({
   selector: 'app-filter-panel',
@@ -66,38 +66,36 @@ export interface FilterPanelData {
         (valueChange)="set({ author: $event ?? undefined, series: undefined })"
         [fetchOptions]="searchAuthors"
       />
-      @if (f.author || f.series) {
-        <app-option-search
-          label="Serie"
-          [value]="f.series ?? null"
-          (valueChange)="set({ series: $event ?? undefined })"
-          [fetchOptions]="searchSeries()"
-        />
-      }
       <app-option-search
         label="Editorial"
         [value]="f.publisher ?? null"
         (valueChange)="set({ publisher: $event ?? undefined, collection: undefined })"
         [fetchOptions]="searchPublishers"
       />
-      @if (collectionOptions().length) {
-        <div hlmField>
-          <label hlmFieldLabel for="filter-collection">Colección</label>
-          <hlm-native-select
-            class="w-full"
-            selectId="filter-collection"
-            [value]="f.collection?.id?.toString() ?? ''"
-            (valueChange)="setCollection(toId($event))"
-          >
-            <option hlmNativeSelectOption value="">Todas</option>
-            @for (o of collectionOptions(); track o.id) {
-              <option hlmNativeSelectOption [value]="o.id" [selected]="o.id === f.collection?.id">
-                {{ o.label }}
-              </option>
-            }
-          </hlm-native-select>
-        </div>
-      }
+      <app-option-search
+        label="Serie"
+        [value]="f.series ?? null"
+        (valueChange)="set({ series: $event ?? undefined })"
+        [fetchOptions]="searchSeries()"
+        [disabled]="!f.author"
+      />
+      <div hlmField>
+        <label hlmFieldLabel for="filter-collection">Colección</label>
+        <hlm-native-select
+          class="w-full"
+          selectId="filter-collection"
+          [disabled]="!collectionOptions().length"
+          [value]="f.collection?.id?.toString() ?? ''"
+          (valueChange)="setCollection(toId($event))"
+        >
+          <option hlmNativeSelectOption value="">Todas</option>
+          @for (o of collectionOptions(); track o.id) {
+            <option hlmNativeSelectOption [value]="o.id" [selected]="o.id === f.collection?.id">
+              {{ o.label }}
+            </option>
+          }
+        </hlm-native-select>
+      </div>
       <div class="grid gap-5 sm:grid-cols-2">
         <div hlmField>
           <label hlmFieldLabel for="filter-category">Categoría</label>
@@ -115,24 +113,23 @@ export interface FilterPanelData {
             }
           </hlm-native-select>
         </div>
-        @if (subcategories.value().length) {
-          <div hlmField>
-            <label hlmFieldLabel for="filter-subcategory">Subcategoría</label>
-            <hlm-native-select
-              class="w-full"
-              selectId="filter-subcategory"
-              [value]="f.subcategory?.id?.toString() ?? ''"
-              (valueChange)="setSubcategory(toId($event))"
-            >
-              <option hlmNativeSelectOption value="">Todas</option>
-              @for (o of subcategories.value(); track o.id) {
-                <option hlmNativeSelectOption [value]="o.id" [selected]="o.id === f.subcategory?.id">
-                  {{ o.label }}
-                </option>
-              }
-            </hlm-native-select>
-          </div>
-        }
+        <div hlmField>
+          <label hlmFieldLabel for="filter-subcategory">Subcategoría</label>
+          <hlm-native-select
+            class="w-full"
+            selectId="filter-subcategory"
+            [disabled]="!subcategories.value().length"
+            [value]="f.subcategory?.id?.toString() ?? ''"
+            (valueChange)="setSubcategory(toId($event))"
+          >
+            <option hlmNativeSelectOption value="">Todas</option>
+            @for (o of subcategories.value(); track o.id) {
+              <option hlmNativeSelectOption [value]="o.id" [selected]="o.id === f.subcategory?.id">
+                {{ o.label }}
+              </option>
+            }
+          </hlm-native-select>
+        </div>
       </div>
     </div>
 

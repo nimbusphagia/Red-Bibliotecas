@@ -30,7 +30,7 @@ const LABEL_ACTIONS: Record<LabelState, { label: string; icon: string }> = {
 };
 
 /**
- * Ejemplares de un libro, en el panel junto a la lista. Las acciones aún no hacen
+ * Ejemplares de un libro, en la página del libro. Las acciones aún no hacen
  * nada.
  */
 @Component({

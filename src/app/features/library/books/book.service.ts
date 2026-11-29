@@ -156,6 +156,14 @@ export class BookService {
   }
 
   /**
+   * Un libro del catálogo, con los mismos datos que en la lista. Fuera de la
+   * lista SpringLMS no cuenta los ejemplares (`copies` queda en `null`).
+   */
+  async detail(bookId: number): Promise<BookListItem> {
+    return toListItem(await this.get<BookResponse>(`books/${bookId}`, new HttpParams()));
+  }
+
+  /**
    * Ejemplares del libro en las bibliotecas de la institución, los mismos que
    * cuenta `copies` en la lista. SpringLMS los da por biblioteca, así que se
    * piden a cada una.
