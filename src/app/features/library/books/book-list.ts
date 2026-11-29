@@ -53,7 +53,7 @@ const SORTS: SortOption<BookSort>[] = [
     PageHeader,
     RouterLink,
   ],
-  host: { class: 'flex flex-col gap-6' },
+  host: { class: 'flex min-h-0 flex-1 flex-col gap-6' },
   template: `
     <app-page-header title="Libros" description="Cataloga y explora tu biblioteca" />
 
@@ -97,7 +97,8 @@ const SORTS: SortOption<BookSort>[] = [
     </div>
 
     @if (books.error()) {
-      <div hlmEmpty role="alert" class="border">
+      <!-- Lo de debajo de la barra de acciones va algo más cerca que el gap-6 del host. -->
+      <div hlmEmpty role="alert" class="-mt-2 border">
         <div hlmEmptyHeader>
           <div hlmEmptyMedia variant="icon"><ng-icon [svg]="icons.error" /></div>
           <div hlmEmptyTitle>No se pudo cargar la lista</div>
@@ -110,11 +111,17 @@ const SORTS: SortOption<BookSort>[] = [
         </div>
       </div>
     } @else if (books.isLoading() || books.value().items.length) {
-      <div class="overflow-hidden rounded-xl border">
+      <!--
+        La cabecera va aparte, como una barra flotante sobre la lista. Si no cabe
+        en el alto que queda, la lista se encoge y sus filas hacen scroll (solo
+        vertical, sin barra visible) por debajo de la cabecera, que se queda fija.
+      -->
+      <div class="-mt-2 flex min-h-0 flex-col gap-3">
         <!-- La cabecera sigue visible al cargar para que no salte al reordenar. -->
         <div
           [class]="
-            cols.row + ' border-b bg-muted/50 px-4 py-3 text-xs font-medium text-muted-foreground'
+            cols.row +
+            ' shrink-0 rounded-xl border bg-muted/50 px-4 py-3 text-sm font-medium text-muted-foreground'
           "
         >
           @for (o of sorts; track o.key) {
@@ -139,7 +146,11 @@ const SORTS: SortOption<BookSort>[] = [
           <span aria-hidden="true" [class]="cols.copies">Ejemplares</span>
         </div>
         @if (books.isLoading()) {
-          <ul role="status" aria-label="Cargando" class="divide-y">
+          <ul
+            role="status"
+            aria-label="Cargando"
+            class="no-scrollbar min-h-0 divide-y overflow-x-hidden overflow-y-auto rounded-xl border"
+          >
             @for (i of placeholders; track i) {
               <li [class]="cols.row + ' px-4 py-3'">
                 <div hlmSkeleton class="h-4 w-3/4"></div>
@@ -151,7 +162,10 @@ const SORTS: SortOption<BookSort>[] = [
             }
           </ul>
         } @else {
-          <ul hlmItemGroup class="gap-0 divide-y">
+          <ul
+            hlmItemGroup
+            class="no-scrollbar min-h-0 gap-0 divide-y overflow-x-hidden overflow-y-auto rounded-xl border"
+          >
             @for (book of books.value().items; track book.id) {
               <li><app-book-item [book]="book" /></li>
             }
@@ -159,7 +173,7 @@ const SORTS: SortOption<BookSort>[] = [
         }
       </div>
     } @else {
-      <div hlmEmpty class="border">
+      <div hlmEmpty class="-mt-2 border">
         <div hlmEmptyHeader>
           <div hlmEmptyMedia variant="icon"><ng-icon [svg]="icons.empty" /></div>
           <div hlmEmptyTitle>Sin resultados</div>
