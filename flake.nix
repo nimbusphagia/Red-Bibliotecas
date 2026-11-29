@@ -1,5 +1,5 @@
 {
-  description = "SpringLMS frontend (Angular)";
+  description = "Red de Bibliotecas frontend (Angular, backend SpringLMS)";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
