@@ -42,6 +42,7 @@ const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const SORTS: SortOption<BookSort>[] = [
   { key: 'title', label: 'Título', defaultDir: 'asc' },
+  // Por el autor principal (primer escritor).
   { key: 'author', label: 'Autor', defaultDir: 'asc' },
   { key: 'publisher', label: 'Editorial', defaultDir: 'asc' },
 ];
@@ -167,6 +168,7 @@ const SORTS: SortOption<BookSort>[] = [
               </button>
             </span>
           }
+          <span [class]="cols.copies">Ejemplares</span>
         </div>
         @if (books.isLoading()) {
           <ul
@@ -177,8 +179,15 @@ const SORTS: SortOption<BookSort>[] = [
             @for (i of placeholders; track i) {
               <li [class]="cols.row + ' px-4 py-3'">
                 <div hlmSkeleton class="h-4 w-3/4"></div>
-                <div hlmSkeleton [class]="cols.author + ' h-4 w-2/3'"></div>
-                <div hlmSkeleton [class]="cols.publisher + ' h-4 w-2/3'"></div>
+                <div [class]="cols.author + ' flex-col gap-1.5'">
+                  <div hlmSkeleton class="h-4 w-2/3"></div>
+                  <div hlmSkeleton class="h-3.5 w-1/2"></div>
+                </div>
+                <div [class]="cols.publisher + ' flex-col gap-1.5'">
+                  <div hlmSkeleton class="h-4 w-2/3"></div>
+                  <div hlmSkeleton class="h-3.5 w-1/2"></div>
+                </div>
+                <div hlmSkeleton class="ml-auto h-4 w-6"></div>
               </li>
             }
           </ul>
