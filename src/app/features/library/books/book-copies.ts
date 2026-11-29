@@ -30,7 +30,7 @@ const LABEL_ACTIONS: Record<LabelState, { label: string; icon: string }> = {
 };
 
 /**
- * Ejemplares de un libro, bajo su fila en la lista. Las acciones aún no hacen
+ * Ejemplares de un libro, en el panel junto a la lista. Las acciones aún no hacen
  * nada.
  */
 @Component({
@@ -43,13 +43,10 @@ const LABEL_ACTIONS: Record<LabelState, { label: string; icon: string }> = {
     HlmTooltipImports,
     NgIcon,
   ],
-  host: { class: 'block border-t bg-muted/30' },
+  host: { class: 'block' },
   template: `
     @if (copies.error()) {
-      <div
-        role="alert"
-        class="flex items-center gap-3 px-4 py-3 ps-8 text-sm text-muted-foreground"
-      >
+      <div role="alert" class="flex items-center gap-3 px-4 py-3 text-sm text-muted-foreground">
         No se pudieron cargar los ejemplares
         <button hlmBtn type="button" variant="outline" size="sm" (click)="copies.reload()">
           Reintentar
@@ -61,7 +58,7 @@ const LABEL_ACTIONS: Record<LabelState, { label: string; icon: string }> = {
           <li [class]="row">
             <div hlmSkeleton class="h-4 w-10"></div>
             <div hlmSkeleton class="h-4 w-24"></div>
-            <div hlmSkeleton class="h-8 w-28 @2xl/main:w-80"></div>
+            <div hlmSkeleton class="h-8 w-28 @lg/copies:w-80"></div>
           </li>
         }
       </ul>
@@ -116,7 +113,7 @@ const LABEL_ACTIONS: Record<LabelState, { label: string; icon: string }> = {
                 align="end"
               >
                 <ng-icon [svg]="icons.report" />
-                <span class="hidden @2xl/main:inline">Reportar</span>
+                <span class="hidden @lg/copies:inline">Reportar</span>
                 <ng-icon [svg]="icons.more" />
               </button>
               <button
@@ -128,7 +125,7 @@ const LABEL_ACTIONS: Record<LabelState, { label: string; icon: string }> = {
                 aria-label="Mover"
               >
                 <ng-icon [svg]="icons.move" />
-                <span class="hidden @2xl/main:inline">Mover</span>
+                <span class="hidden @lg/copies:inline">Mover</span>
               </button>
               @let loan = loanAction(c);
               <button
@@ -140,7 +137,7 @@ const LABEL_ACTIONS: Record<LabelState, { label: string; icon: string }> = {
                 [attr.aria-label]="loan.label"
               >
                 <ng-icon [svg]="loan.icon" />
-                <span class="hidden @2xl/main:inline">{{ loan.label }}</span>
+                <span class="hidden @lg/copies:inline">{{ loan.label }}</span>
               </button>
               @let label = labelActions[c.label.state];
               <button
@@ -152,12 +149,12 @@ const LABEL_ACTIONS: Record<LabelState, { label: string; icon: string }> = {
                 [attr.aria-label]="label.label"
               >
                 <ng-icon [svg]="label.icon" />
-                <span class="hidden @2xl/main:inline">{{ label.label }}</span>
+                <span class="hidden @lg/copies:inline">{{ label.label }}</span>
               </button>
             </div>
           </li>
         } @empty {
-          <li class="px-4 py-3 ps-8 text-sm text-muted-foreground">No hay ejemplares.</li>
+          <li class="px-4 py-3 text-sm text-muted-foreground">No hay ejemplares.</li>
         }
       </ul>
     }
@@ -183,9 +180,9 @@ export class BookCopies {
     defaultValue: [],
   });
 
-  /** Ejemplar (con sangría), tejuelo y acciones. */
+  /** Ejemplar, tejuelo y acciones. */
   protected readonly row =
-    'grid grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-4 px-4 py-2 ps-8 text-sm';
+    'grid grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-4 px-4 py-2 text-sm';
   protected readonly labelActions = LABEL_ACTIONS;
   protected readonly icons = {
     report: lucideFlag,

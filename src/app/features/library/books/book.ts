@@ -5,6 +5,7 @@ export type BookSort = 'title' | 'author' | 'publisher';
 
 /** Colección o serie con el número del libro en ella. */
 export interface Volume {
+  id: number;
   name: string;
   volume: number | null;
 }
@@ -16,8 +17,8 @@ export interface Volume {
 export interface BookListItem {
   id: number;
   title: string;
-  /** Los primeros colaboradores, en orden, como «Nombre Apellidos». */
-  contributors: string[];
+  /** Los primeros colaboradores, en orden, con el nombre como «Nombre Apellidos». */
+  contributors: { id: number; name: string }[];
   /** Total de colaboradores; puede ser más que los de `contributors`. */
   contributorCount: number;
   publisherName: string | null;
@@ -61,12 +62,9 @@ export interface BookCopy {
   };
 }
 
-/** El nombre entre comillas: `"Colección"`. */
-export const quoted = (name: string) => `"${name}"`;
-
-/** El nombre entre comillas y el número en romanos detrás, si lo tiene: `"Serie" III`. */
+/** El nombre y el número en romanos detrás, si lo tiene: `Serie III`. */
 export const volumeName = (v: Volume) =>
-  v.volume == null ? quoted(v.name) : `${quoted(v.name)} ${roman(v.volume)}`;
+  v.volume == null ? v.name : `${v.name} ${roman(v.volume)}`;
 
 export interface BookListParams {
   search?: string;
@@ -86,3 +84,27 @@ export interface BookListParams {
 /** Nombre como en un catálogo: «Apellidos, Nombre» (o solo el nombre si no hay apellidos). */
 export const catalogName = (p: { firstName: string; lastName: string | null }) =>
   [p.lastName, p.firstName].filter(Boolean).join(', ');
+
+/** Todos los datos de un libro (`BookResponse` de SpringLMS). */
+export interface BookDetail {
+  id: number;
+  title: string;
+  description: string | null;
+  /** Colaboradores por rol, con el nombre como «Nombre Apellidos». */
+  writers: string[];
+  illustrators: string[];
+  translators: string[];
+  editors: string[];
+  publisherName: string | null;
+  collection: Volume | null;
+  series: Volume | null;
+  category: string | null;
+  subcategory: string | null;
+  country: string | null;
+  publicationYear: number | null;
+  pageCount: number | null;
+  isbn: string | null;
+  deweyNumber: string | null;
+  tags: string[];
+  shared: boolean;
+}

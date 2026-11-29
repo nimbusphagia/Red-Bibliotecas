@@ -6,6 +6,7 @@ import type { Option, Page } from '../../../shared/models';
 import {
   catalogName,
   type BookCopy,
+  type BookDetail,
   type BookListItem,
   type BookListParams,
   type BookSort,
@@ -38,6 +39,31 @@ interface BookSummaryResponse {
   isbn: string | null;
   /** `null` fuera del catálogo de una institución. */
   copies: { total: number; available: number; damaged: number; outdatedLabels: number } | null;
+  active: boolean;
+}
+
+interface BookResponse {
+  id: number;
+  institutionId: number | null;
+  title: string;
+  description: string | null;
+  writers: AuthorResponse[];
+  illustrators: AuthorResponse[];
+  translators: AuthorResponse[];
+  editors: AuthorResponse[];
+  publisher: Named | null;
+  collection: Named | null;
+  collectionVolume: number | null;
+  series: Named | null;
+  seriesVolume: number | null;
+  category: Named | null;
+  subcategory: Named | null;
+  country: string | null;
+  publicationYear: number | null;
+  pageCount: number | null;
+  isbn: string | null;
+  deweyNumber: string | null;
+  tags: Named[];
   active: boolean;
 }
 
@@ -80,6 +106,9 @@ const SORT_FIELDS: Record<BookSort, string[]> = {
   publisher: ['publisher.name'],
 };
 
+/** «Nombre Apellidos», como los colaboradores de la lista. */
+const displayName = (a: AuthorResponse) => [a.firstName, a.lastName].filter(Boolean).join(' ');
+
 const toOptions = (page: PagedModel<Named>): Option[] =>
   page.content.map((n) => ({ id: n.id, label: n.name }));
 
@@ -114,11 +143,11 @@ export class BookService {
       items: page.content.map((b) => ({
         id: b.id,
         title: b.title,
-        contributors: b.contributors.map((c) => c.name),
+        contributors: b.contributors.map((c) => ({ id: c.id, name: c.name })),
         contributorCount: b.contributorCount,
         publisherName: b.publisherName,
-        collection: b.collection && { name: b.collection.name, volume: b.collection.volume },
-        series: b.series && { name: b.series.name, volume: b.series.volume },
+        collection: b.collection && { ...b.collection },
+        series: b.series && { ...b.series },
         isbn: b.isbn,
         copies: b.copies?.total ?? null,
         damagedCopies: b.copies?.damaged ?? 0,
@@ -127,6 +156,35 @@ export class BookService {
         active: b.active,
       })),
       total: page.page.totalElements,
+    };
+  }
+
+  async detail(bookId: number): Promise<BookDetail> {
+    const b = await this.get<BookResponse>(`books/${bookId}`, new HttpParams());
+    return {
+      id: b.id,
+      title: b.title,
+      description: b.description || null,
+      writers: b.writers.map(displayName),
+      illustrators: b.illustrators.map(displayName),
+      translators: b.translators.map(displayName),
+      editors: b.editors.map(displayName),
+      publisherName: b.publisher?.name ?? null,
+      collection: b.collection && {
+        id: b.collection.id,
+        name: b.collection.name,
+        volume: b.collectionVolume,
+      },
+      series: b.series && { id: b.series.id, name: b.series.name, volume: b.seriesVolume },
+      category: b.category?.name ?? null,
+      subcategory: b.subcategory?.name ?? null,
+      country: b.country || null,
+      publicationYear: b.publicationYear,
+      pageCount: b.pageCount,
+      isbn: b.isbn || null,
+      deweyNumber: b.deweyNumber || null,
+      tags: b.tags.map((t) => t.name),
+      shared: b.institutionId === null,
     };
   }
 

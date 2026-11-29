@@ -17,7 +17,7 @@ export interface CatalogFilters {
   series?: Option;
   categoryId?: number;
   subcategoryId?: number;
-  collectionId?: number;
+  collection?: Option;
 }
 
 export const toBookParams = (f: CatalogFilters): Partial<BookListParams> => ({
@@ -26,7 +26,7 @@ export const toBookParams = (f: CatalogFilters): Partial<BookListParams> => ({
   seriesId: f.series?.id,
   categoryId: f.categoryId,
   subcategoryId: f.subcategoryId,
-  collectionId: f.collectionId,
+  collectionId: f.collection?.id,
 });
 
 export interface FilterPanelData {
@@ -36,7 +36,8 @@ export interface FilterPanelData {
 /**
  * Diálogo de filtros del catálogo:
  * `inject(HlmDialogService).open(FilterPanel, { context: { filters } })`.
- * Cada cambio se aplica al momento; serie aparece con autor, colección con editorial y subcategoría con categoría.
+ * Cada cambio se aplica al momento; serie aparece con autor, colección con editorial y subcategoría con categoría
+ * (serie y colección también si se pusieron desde la lista, sin autor ni editorial).
  */
 @Component({
   selector: 'app-filter-panel',
@@ -65,7 +66,7 @@ export interface FilterPanelData {
         (valueChange)="set({ author: $event ?? undefined, series: undefined })"
         [fetchOptions]="searchAuthors"
       />
-      @if (f.author) {
+      @if (f.author || f.series) {
         <app-option-search
           label="Serie"
           [value]="f.series ?? null"
@@ -76,21 +77,21 @@ export interface FilterPanelData {
       <app-option-search
         label="Editorial"
         [value]="f.publisher ?? null"
-        (valueChange)="set({ publisher: $event ?? undefined, collectionId: undefined })"
+        (valueChange)="set({ publisher: $event ?? undefined, collection: undefined })"
         [fetchOptions]="searchPublishers"
       />
-      @if (collections.value().length) {
+      @if (collectionOptions().length) {
         <div hlmField>
           <label hlmFieldLabel for="filter-collection">Colección</label>
           <hlm-native-select
             class="w-full"
             selectId="filter-collection"
-            [value]="f.collectionId?.toString() ?? ''"
-            (valueChange)="set({ collectionId: toId($event) })"
+            [value]="f.collection?.id?.toString() ?? ''"
+            (valueChange)="setCollection(toId($event))"
           >
             <option hlmNativeSelectOption value="">Todas</option>
-            @for (o of collections.value(); track o.id) {
-              <option hlmNativeSelectOption [value]="o.id" [selected]="o.id === f.collectionId">
+            @for (o of collectionOptions(); track o.id) {
+              <option hlmNativeSelectOption [value]="o.id" [selected]="o.id === f.collection?.id">
                 {{ o.label }}
               </option>
             }
@@ -173,6 +174,20 @@ export class FilterPanel {
     loader: ({ params }) => this.books.collections(params),
     defaultValue: [],
   });
+
+  /**
+   * Las de la editorial elegida. Sin editorial (filtro puesto desde la lista),
+   * solo la elegida, para que se vea y se pueda quitar.
+   */
+  protected readonly collectionOptions = computed(() => {
+    const chosen = this.filters().collection;
+    if (this.publisherId() !== undefined) return this.collections.value();
+    return chosen ? [chosen] : [];
+  });
+
+  protected setCollection(id: number | undefined) {
+    this.set({ collection: this.collectionOptions().find((o) => o.id === id) });
+  }
 
   /** Id elegido en un select; la opción vacía es "sin filtro". */
   protected toId(value: string | null | undefined): number | undefined {

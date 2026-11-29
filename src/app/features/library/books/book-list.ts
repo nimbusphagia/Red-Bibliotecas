@@ -4,6 +4,7 @@ import { NgIcon } from '@ng-icons/core';
 import {
   lucideArrowDown,
   lucideArrowUp,
+  lucideBookCopy,
   lucideCircleAlert,
   lucideLoaderCircle,
   lucidePlus,
@@ -23,6 +24,8 @@ import { PageHeader } from '../../../layout/page-header';
 import type { Sort, SortOption } from '../../../shared/models';
 import { debounced } from '../../../shared/utils/debounced';
 import type { BookListItem, BookSort } from './book';
+import { BookCopies } from './book-copies';
+import { BookDetails } from './book-details';
 import { BOOK_COLUMNS, BookItem } from './book-item';
 import { BookService } from './book.service';
 import {
@@ -50,6 +53,8 @@ const SORTS: SortOption<BookSort>[] = [
 @Component({
   selector: 'app-book-list',
   imports: [
+    BookCopies,
+    BookDetails,
     BookItem,
     HlmBadgeImports,
     HlmButtonImports,
@@ -68,32 +73,17 @@ const SORTS: SortOption<BookSort>[] = [
     <!-- Más cerca de la cabecera que el resto (el host separa con gap-6). -->
     <div class="-mt-2 flex flex-wrap items-center gap-x-6 gap-y-3">
       <div class="flex gap-2">
-        <a hlmBtn routerLink="tejuelos">
-          <ng-icon [svg]="icons.labels" />
-          Tejuelos
-        </a>
-        <a hlmBtn routerLink="nuevo" variant="outline">
+        <a hlmBtn routerLink="nuevo">
           <ng-icon [svg]="icons.add" />
           Nuevo
         </a>
+        <a hlmBtn routerLink="tejuelos" variant="outline">
+          <ng-icon [svg]="icons.labels" />
+          Tejuelos
+        </a>
       </div>
 
-      <div class="ms-auto flex w-full gap-2 @2xl/main:w-1/3">
-        <div hlmInputGroup class="flex-1">
-          <input
-            #searchBox
-            hlmInputGroupInput
-            type="search"
-            aria-label="Buscar libros"
-            placeholder="Buscar por título, autor, editorial, serie..."
-            [value]="search()"
-            (input)="search.set(searchBox.value)"
-          />
-          <div hlmInputGroupAddon>
-            <ng-icon [svg]="icons.search" />
-          </div>
-        </div>
-
+      <div class="ms-auto flex min-w-0 flex-1 gap-2 @2xl/main:w-1/3 @2xl/main:flex-none">
         <button
           hlmBtn
           type="button"
@@ -117,6 +107,21 @@ const SORTS: SortOption<BookSort>[] = [
             </span>
           }
         </button>
+
+        <div hlmInputGroup class="flex-1">
+          <input
+            #searchBox
+            hlmInputGroupInput
+            type="search"
+            aria-label="Buscar libros"
+            placeholder="Buscar por título, autor, editorial, serie..."
+            [value]="search()"
+            (input)="search.set(searchBox.value)"
+          />
+          <div hlmInputGroupAddon>
+            <ng-icon [svg]="icons.search" />
+          </div>
+        </div>
       </div>
     </div>
 
@@ -136,96 +141,156 @@ const SORTS: SortOption<BookSort>[] = [
       </div>
     } @else if (books.isLoading() || books.value().items.length) {
       <!--
-        Cabecera y filas en una misma caja. Si no cabe en el alto que queda, la
-        caja se encoge y las filas hacen scroll (solo vertical, sin barra visible)
-        bajo la cabecera, que se queda fija.
-        Las listas son \`relative\` para que los \`sr-only\` (absolutos) de las filas
-        queden dentro de su scroll y no alarguen el de la página.
+        Lista y panel de ejemplares lado a lado. Ocupan todo el alto que queda:
+        la lista se ajusta a sus filas (hasta ese alto) y el panel lo llena
+        siempre, para que no se encoja al buscar o filtrar.
       -->
-      <div class="-mt-2 flex min-h-0 flex-col overflow-hidden rounded-lg border">
-        <!-- La cabecera sigue visible al cargar para que no salte al reordenar. -->
-        <div
-          [class]="
-            cols.row +
-            ' shrink-0 border-b bg-muted/50 px-4 py-3 text-sm font-medium text-muted-foreground'
-          "
-        >
-          @for (o of sorts; track o.key) {
-            <span [class]="sortCols[o.key]">
-              <button
-                type="button"
-                class="flex w-fit items-center gap-1 hover:text-foreground"
-                [class.text-foreground]="sort().by === o.key"
-                (click)="sortBy(o)"
+      <div class="-mt-2 flex min-h-0 flex-1 gap-6">
+        <!--
+          Cabecera y filas en una misma caja. Si no cabe en el alto que queda, la
+          caja se encoge y las filas hacen scroll (solo vertical, sin barra visible)
+          bajo la cabecera, que se queda fija.
+          Las listas son \`relative\` para que los \`sr-only\` (absolutos) de las filas
+          queden dentro de su scroll y no alarguen el de la página.
+        -->
+        <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div class="flex min-h-0 flex-col overflow-hidden rounded-md border">
+            <!-- La cabecera sigue visible al cargar para que no salte al reordenar. -->
+            @if (showHeader) {
+              <div
+                [class]="
+                  cols.row +
+                  ' shrink-0 border-b bg-muted/50 px-4 py-3 text-sm font-medium text-muted-foreground'
+                "
               >
-                {{ o.label }}
-                @if (sort().by === o.key) {
-                  <ng-icon [svg]="sort().dir === 'asc' ? icons.asc : icons.desc" />
-                  <span class="sr-only">
-                    {{ sort().dir === 'asc' ? '(orden ascendente)' : '(orden descendente)' }}
+                @for (o of sorts; track o.key) {
+                  <span [class]="sortCols[o.key]">
+                    <button
+                      type="button"
+                      class="flex w-fit items-center gap-1 hover:text-foreground"
+                      [class.text-foreground]="sort().by === o.key"
+                      (click)="sortBy(o)"
+                    >
+                      {{ o.label }}
+                      @if (sort().by === o.key) {
+                        <ng-icon [svg]="sort().dir === 'asc' ? icons.asc : icons.desc" />
+                        <span class="sr-only">
+                          {{ sort().dir === 'asc' ? '(orden ascendente)' : '(orden descendente)' }}
+                        </span>
+                      }
+                    </button>
                   </span>
                 }
-              </button>
-            </span>
-          }
-          <span [class]="cols.copies">Ejemplares</span>
-        </div>
-        @if (books.isLoading()) {
-          <ul
-            role="status"
-            aria-label="Cargando"
-            class="relative no-scrollbar min-h-0 divide-y overflow-x-hidden overflow-y-auto"
-          >
-            @for (i of placeholders; track i) {
-              <li [class]="cols.row + ' px-4 py-3'">
-                <div hlmSkeleton class="h-4 w-3/4"></div>
-                <div [class]="cols.author + ' flex-col gap-1.5'">
-                  <div hlmSkeleton class="h-4 w-2/3"></div>
-                  <div hlmSkeleton class="h-3.5 w-1/2"></div>
-                </div>
-                <div [class]="cols.publisher + ' flex-col gap-1.5'">
-                  <div hlmSkeleton class="h-4 w-2/3"></div>
-                  <div hlmSkeleton class="h-3.5 w-1/2"></div>
-                </div>
-                <div hlmSkeleton class="ml-auto h-4 w-6"></div>
-              </li>
+                <span [class]="cols.copies">Ejemplares</span>
+              </div>
             }
-          </ul>
-        } @else {
-          <ul
-            #list
-            hlmItemGroup
-            class="relative no-scrollbar min-h-0 gap-0 divide-y overflow-x-hidden overflow-y-auto has-data-[size=sm]:gap-0"
-            (scroll)="onScroll(list)"
-          >
-            @for (book of items(); track book.id) {
-              <li><app-book-item [book]="book" /></li>
-            }
-            <!--
+            @if (books.isLoading()) {
+              <ul
+                role="status"
+                aria-label="Cargando"
+                class="relative no-scrollbar flex min-h-0 flex-col divide-y overflow-x-hidden overflow-y-auto"
+              >
+                @for (i of placeholders; track i) {
+                  <li class="flex flex-col gap-3 px-4 py-3">
+                    <div hlmSkeleton class="h-5 w-2/5"></div>
+                    <div class="flex flex-wrap gap-5">
+                      <div hlmSkeleton class="h-4 w-32"></div>
+                      <div hlmSkeleton class="h-4 w-24"></div>
+                      <div hlmSkeleton class="h-4 w-20"></div>
+                    </div>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <ul
+                #list
+                hlmItemGroup
+                class="relative no-scrollbar min-h-0 gap-0 divide-y overflow-x-hidden overflow-y-auto"
+                (scroll)="onScroll(list)"
+              >
+                @for (book of items(); track book.id) {
+                  <li>
+                    <app-book-item
+                      [book]="book"
+                      [selected]="selected()?.id === book.id"
+                      (choose)="selected.set(book)"
+                      (filterBy)="toggleFilter($event)"
+                    />
+                  </li>
+                }
+                <!--
               La siguiente página se pide al llegar al final con el scroll; el
               botón queda para cuando la lista no llega a tener scroll.
             -->
-            @if (hasMore()) {
-              <li
-                role="status"
-                class="flex items-center justify-center gap-3 px-4 py-3 text-sm text-muted-foreground"
-              >
-                @if (more() === 'loading') {
-                  <ng-icon [svg]="icons.loading" class="animate-spin" aria-hidden="true" />
-                  Cargando más...
-                } @else if (more() === 'error') {
-                  No se pudieron cargar más libros
-                  <button hlmBtn type="button" variant="outline" size="sm" (click)="loadMore()">
-                    Reintentar
-                  </button>
-                } @else {
-                  <button hlmBtn type="button" variant="outline" size="sm" (click)="loadMore()">
-                    Cargar más
-                  </button>
+                @if (hasMore()) {
+                  <li
+                    role="status"
+                    class="flex items-center justify-center gap-3 px-4 py-3 text-sm text-muted-foreground"
+                  >
+                    @if (more() === 'loading') {
+                      <ng-icon [svg]="icons.loading" class="animate-spin" aria-hidden="true" />
+                      Cargando más...
+                    } @else if (more() === 'error') {
+                      No se pudieron cargar más libros
+                      <button hlmBtn type="button" variant="outline" size="sm" (click)="loadMore()">
+                        Reintentar
+                      </button>
+                    } @else {
+                      <button hlmBtn type="button" variant="outline" size="sm" (click)="loadMore()">
+                        Cargar más
+                      </button>
+                    }
+                  </li>
                 }
-              </li>
+              </ul>
             }
-          </ul>
+          </div>
+        </div>
+
+        <!-- Sin ancho para los dos, solo la lista. Fondo atenuado: es información secundaria. -->
+        @if (showDetails) {
+          <section
+            aria-label="Ejemplares"
+            class="relative hidden min-w-0 flex-1 overflow-hidden rounded-md border bg-muted/50 @4xl/main:block"
+          >
+            <div class="@container/copies absolute inset-0 no-scrollbar overflow-y-auto">
+              @if (selected(); as book) {
+                <div class="sticky top-0 z-10 border-b bg-muted px-4 py-3">
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <h2 class="max-w-full truncate font-semibold">{{ book.title }}</h2>
+                    @if (detail.value(); as d) {
+                      <ul class="flex flex-wrap gap-1.5" aria-label="Etiquetas">
+                        <li>
+                          <span hlmBadge variant="outline">
+                            {{ d.shared ? 'Catálogo compartido' : 'De la institución' }}
+                          </span>
+                        </li>
+                        @for (t of d.tags; track t) {
+                          <li>
+                            <span hlmBadge variant="secondary">{{ t }}</span>
+                          </li>
+                        }
+                      </ul>
+                    }
+                  </div>
+                </div>
+                <!-- Primero la ficha del libro y debajo sus ejemplares. -->
+                <app-book-details [book]="detail" />
+                <h3 class="border-y bg-muted px-4 py-2 text-sm font-medium text-muted-foreground">
+                  Ejemplares
+                </h3>
+                <app-book-copies [bookId]="book.id" [count]="book.copies" />
+              } @else {
+                <div hlmEmpty class="h-full">
+                  <div hlmEmptyHeader>
+                    <div hlmEmptyMedia variant="icon"><ng-icon [svg]="icons.copies" /></div>
+                    <div hlmEmptyTitle>Ningún libro seleccionado</div>
+                    <div hlmEmptyDescription>Selecciona un libro para ver sus ejemplares.</div>
+                  </div>
+                </div>
+              }
+            </div>
+          </section>
         }
       </div>
     } @else {
@@ -252,6 +317,10 @@ export class BookList {
     publisher: BOOK_COLUMNS.publisher,
   };
   protected readonly placeholders = [1, 2, 3, 4, 5, 6];
+  /** Cabecera con el orden; oculta mientras se prueban las filas como tarjetas. */
+  protected readonly showHeader = false;
+  /** Panel con la ficha y los ejemplares del libro seleccionado; oculto por ahora. */
+  protected readonly showDetails = false;
   protected readonly icons = {
     add: lucidePlus,
     labels: lucideTags,
@@ -261,6 +330,7 @@ export class BookList {
     error: lucideCircleAlert,
     loading: lucideLoaderCircle,
     empty: lucideSearchX,
+    copies: lucideBookCopy,
     filters: lucideSlidersHorizontal,
   };
 
@@ -271,6 +341,13 @@ export class BookList {
     () => Object.values(this.filters()).filter((v) => v !== undefined).length,
   );
   protected readonly sort = signal<Sort<BookSort>>({ by: 'title', dir: 'asc' });
+  /** El libro cuyos ejemplares se ven en el panel. */
+  protected readonly selected = signal<BookListItem | null>(null);
+  /** Ficha del libro seleccionado. */
+  protected readonly detail = resource({
+    params: () => this.selected()?.id,
+    loader: ({ params }) => this.service.detail(params),
+  });
 
   private readonly criteria = computed(() => ({
     ...toBookParams(this.filters()),
@@ -332,6 +409,20 @@ export class BookList {
         ? { ...s, dir: s.dir === 'asc' ? 'desc' : 'asc' }
         : { by: option.key, dir: option.defaultDir },
     );
+  }
+
+  /**
+   * Filtro pedido desde una fila (autor, serie o colección). Si ya se filtra
+   * por ese mismo, lo quita.
+   */
+  protected toggleFilter(patch: Partial<CatalogFilters>) {
+    this.filters.update((f) => {
+      const next = { ...f, ...patch };
+      for (const key of ['author', 'series', 'collection'] as const) {
+        if (patch[key] && patch[key].id === f[key]?.id) next[key] = undefined;
+      }
+      return next;
+    });
   }
 
   protected openFilters() {
