@@ -11,13 +11,25 @@ interface PagedModel<T> {
   page: { size: number; number: number; totalElements: number; totalPages: number };
 }
 
+interface VolumeResponse {
+  id: number;
+  name: string;
+  volume: number | null;
+}
+
 interface BookSummaryResponse {
   id: number;
   institutionId: number | null;
   title: string;
-  authorName: string | null;
+  /** Los tres primeros; `contributorCount` dice cuántos hay. */
+  contributors: { id: number; name: string; role: string }[];
+  contributorCount: number;
   publisherName: string | null;
+  collection: VolumeResponse | null;
+  series: VolumeResponse | null;
   isbn: string | null;
+  /** `null` fuera del catálogo de una institución. */
+  copies: { total: number; available: number; damaged: number; outdatedLabels: number } | null;
   active: boolean;
 }
 
@@ -74,9 +86,20 @@ export class BookService {
 
     const page = await this.get<PagedModel<BookSummaryResponse>>('books', query);
     return {
-      items: page.content.map(({ institutionId, ...b }) => ({
-        ...b,
-        shared: institutionId === null,
+      items: page.content.map((b) => ({
+        id: b.id,
+        title: b.title,
+        contributors: b.contributors.map((c) => c.name),
+        contributorCount: b.contributorCount,
+        publisherName: b.publisherName,
+        collection: b.collection && { name: b.collection.name, volume: b.collection.volume },
+        series: b.series && { name: b.series.name, volume: b.series.volume },
+        isbn: b.isbn,
+        copies: b.copies?.total ?? null,
+        damagedCopies: b.copies?.damaged ?? 0,
+        outdatedLabels: b.copies?.outdatedLabels ?? 0,
+        shared: b.institutionId === null,
+        active: b.active,
       })),
       total: page.page.totalElements,
     };

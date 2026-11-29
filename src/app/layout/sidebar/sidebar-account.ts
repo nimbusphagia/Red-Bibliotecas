@@ -23,7 +23,8 @@ import { Theme } from '../../core/theme';
   imports: [HlmSidebarImports, NgIcon, RouterLink, RouterLinkActive],
   hostDirectives: [HlmSidebarFooter],
   template: `
-    <ul hlmSidebarMenu>
+    <!-- pb-4 + el p-2 del pie: abajo queda el mismo margen que el contenido (md:pb-6). -->
+    <ul hlmSidebarMenu class="pb-4">
       <li hlmSidebarMenuItem>
         <button hlmSidebarMenuButton [tooltip]="toggleLabel()" (click)="sidebar.toggleSidebar()">
           <ng-icon [svg]="expanded() ? icons.collapse : icons.expand" />
