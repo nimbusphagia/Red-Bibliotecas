@@ -15,8 +15,8 @@ import { Session } from '../../core/auth/session';
 import { Theme } from '../../core/theme';
 
 /**
- * Pie del menú: enlace a la cuenta (con el nombre del usuario), cambio de tema,
- * cerrar sesión y contraer/expandir el propio menú.
+ * Pie del menú: contraer/expandir el propio menú, enlace a la cuenta (con el
+ * nombre del usuario), cambio de tema y cerrar sesión.
  */
 @Component({
   selector: 'app-sidebar-account',
@@ -24,6 +24,12 @@ import { Theme } from '../../core/theme';
   hostDirectives: [HlmSidebarFooter],
   template: `
     <ul hlmSidebarMenu>
+      <li hlmSidebarMenuItem>
+        <button hlmSidebarMenuButton [tooltip]="toggleLabel()" (click)="sidebar.toggleSidebar()">
+          <ng-icon [svg]="expanded() ? icons.collapse : icons.expand" />
+          <span>{{ toggleLabel() }}</span>
+        </button>
+      </li>
       <li hlmSidebarMenuItem>
         <a
           hlmSidebarMenuButton
@@ -48,12 +54,6 @@ import { Theme } from '../../core/theme';
         <button hlmSidebarMenuButton tooltip="Cerrar sesión" (click)="logout()">
           <ng-icon [svg]="icons.logout" />
           <span>Cerrar sesión</span>
-        </button>
-      </li>
-      <li hlmSidebarMenuItem>
-        <button hlmSidebarMenuButton [tooltip]="toggleLabel()" (click)="sidebar.toggleSidebar()">
-          <ng-icon [svg]="expanded() ? icons.collapse : icons.expand" />
-          <span>{{ toggleLabel() }}</span>
         </button>
       </li>
     </ul>
