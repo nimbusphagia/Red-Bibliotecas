@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import type { Option, Page } from '../../../shared/models';
-import { fullName, type BookListItem, type BookListParams } from './book';
+import { catalogName, fullName, type BookListItem, type BookListParams } from './book';
 import {
   AUTHORS,
   BOOKS,
@@ -69,13 +69,19 @@ export class BookService {
   async searchAuthors(search: string): Promise<Option[]> {
     await delay(150);
     return AUTHORS.filter((a) => matches(search, fullName(a)))
+      .sort(
+        (a, b) =>
+          compare(a.lastName ?? a.firstName, b.lastName ?? b.firstName) ||
+          compare(a.firstName, b.firstName),
+      )
       .slice(0, OPTIONS_LIMIT)
-      .map((a) => ({ id: a.id, label: fullName(a) }));
+      .map((a) => ({ id: a.id, label: catalogName(a) }));
   }
 
   async searchPublishers(search: string): Promise<Option[]> {
     await delay(150);
     return PUBLISHERS.filter((p) => matches(search, p.name))
+      .sort((a, b) => compare(a.name, b.name))
       .slice(0, OPTIONS_LIMIT)
       .map((p) => ({ id: p.id, label: p.name }));
   }
@@ -84,6 +90,7 @@ export class BookService {
   async searchSeries(search: string, authorId: number): Promise<Option[]> {
     await delay(150);
     return SERIES.filter((s) => s.authorId === authorId && matches(search, s.name))
+      .sort((a, b) => compare(a.name, b.name))
       .slice(0, OPTIONS_LIMIT)
       .map((s) => ({ id: s.id, label: s.name }));
   }

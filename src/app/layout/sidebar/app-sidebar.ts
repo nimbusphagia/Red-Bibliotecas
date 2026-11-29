@@ -5,15 +5,16 @@ import { SidebarAccount } from './sidebar-account';
 import { SidebarBrand } from './sidebar-brand';
 import { SidebarNav } from './sidebar-nav';
 
-/** Menú lateral de un área; colapsa a solo iconos. */
 @Component({
   selector: 'app-sidebar',
   imports: [HlmSidebarImports, SidebarAccount, SidebarBrand, SidebarNav],
   template: `
-    <hlm-sidebar collapsible="icon">
+    <hlm-sidebar collapsible="icon" variant="floating">
       <app-sidebar-brand [nav]="nav()" />
       <app-sidebar-nav [items]="nav().items" />
       <app-sidebar-account [href]="nav().account" />
+      <!-- Clic en el borde del menú para contraerlo/expandirlo. -->
+      <button hlmSidebarRail aria-label="Contraer o expandir el menú"></button>
     </hlm-sidebar>
   `,
 })

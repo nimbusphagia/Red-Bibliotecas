@@ -1,57 +1,91 @@
-import { Component, input, model, resource, signal } from '@angular/core';
+import { Component, computed, input, model, resource, signal } from '@angular/core';
+import { NgIcon } from '@ng-icons/core';
+import { lucideSearch, lucideX } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmFieldImports } from '@spartan-ng/helm/field';
+import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
 import type { Option } from '../models';
 import { debounced } from '../utils/debounced';
+
+let nextId = 0;
 
 /**
  * Busca opciones en el backend y elige una:
  * `<app-option-search label="Autor" [(value)]="author" [fetchOptions]="search" />`.
- * Provisional, hasta usar el combobox de spartan.
+ * Al enfocar muestra las primeras opciones (búsqueda vacía); al escribir
+ * pide al backend con el texto. Provisional, hasta usar el combobox de spartan.
  */
 @Component({
   selector: 'app-option-search',
-  imports: [HlmButtonImports, HlmInputImports],
+  imports: [HlmButtonImports, HlmFieldImports, HlmInputGroupImports, NgIcon],
+  host: { class: 'block' },
   template: `
-    <label>
-      {{ label() }}
-      <input
-        #box
-        hlmInput
-        type="search"
-        placeholder="Buscar..."
-        [value]="search()"
-        (input)="search.set(box.value)"
-      />
-    </label>
-    @if (value(); as selected) {
-      <p>
-        {{ selected.label }}
-        <button hlmBtn type="button" variant="ghost" size="sm" (click)="value.set(null)">
-          Quitar
-        </button>
-      </p>
-    }
-    @if (results.isLoading()) {
-      <p role="status">Buscando...</p>
-    } @else if (results.error()) {
-      <p role="alert">No se pudo buscar</p>
-    } @else {
-      <ul>
-        @for (option of results.value(); track option.id) {
-          <li>
-            <button hlmBtn type="button" variant="ghost" (click)="value.set(option)">
-              {{ option.label }}
-              @if (option.detail) {
-                · {{ option.detail }}
-              }
-            </button>
-          </li>
-        } @empty {
-          <li>Sin resultados</li>
+    <div hlmField class="gap-2" (focusout)="onFocusOut($event)">
+      <label hlmFieldLabel [for]="inputId">{{ label() }}</label>
+      @if (value(); as selected) {
+        <div class="flex h-9 items-center gap-2 rounded-md border bg-muted/50 ps-3 pe-1">
+          <span class="flex-1 truncate">{{ selected.label }}</span>
+          <button
+            hlmBtn
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            [attr.aria-label]="'Quitar ' + label().toLowerCase()"
+            (click)="value.set(null)"
+          >
+            <ng-icon [svg]="icons.clear" />
+          </button>
+        </div>
+      } @else {
+        <div hlmInputGroup>
+          <input
+            #box
+            hlmInputGroupInput
+            type="search"
+            placeholder="Buscar..."
+            autocomplete="off"
+            [id]="inputId"
+            [attr.aria-expanded]="open()"
+            [value]="search()"
+            (focus)="show()"
+            (input)="search.set(box.value); show()"
+          />
+          <div hlmInputGroupAddon>
+            <ng-icon [svg]="icons.search" />
+          </div>
+        </div>
+        @if (open()) {
+          <div class="max-h-48 overflow-y-auto rounded-md border p-1">
+            @if (pending()) {
+              <p role="status" class="px-2 py-1.5 text-muted-foreground">Buscando...</p>
+            } @else if (results.error()) {
+              <p role="alert" class="px-2 py-1.5 text-destructive">No se pudo buscar</p>
+            } @else {
+              <ul>
+                @for (option of results.value(); track option.id) {
+                  <li>
+                    <button
+                      type="button"
+                      class="flex w-full items-baseline gap-2 rounded-sm px-2 py-1.5 text-start hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
+                      (click)="pick(option)"
+                    >
+                      <span class="truncate">{{ option.label }}</span>
+                      @if (option.detail) {
+                        <span class="truncate text-xs text-muted-foreground">
+                          {{ option.detail }}
+                        </span>
+                      }
+                    </button>
+                  </li>
+                } @empty {
+                  <li class="px-2 py-1.5 text-muted-foreground">Sin resultados</li>
+                }
+              </ul>
+            }
+          </div>
         }
-      </ul>
-    }
+      }
+    </div>
   `,
 })
 export class OptionSearch<Id extends string | number = number> {
@@ -59,12 +93,41 @@ export class OptionSearch<Id extends string | number = number> {
   readonly value = model<Option<Id> | null>(null);
   readonly fetchOptions = input.required<(search: string) => Promise<Option<Id>[]>>();
 
+  protected readonly inputId = `option-search-${nextId++}`;
+  protected readonly icons = { search: lucideSearch, clear: lucideX };
+
+  /** Lista visible; no se pide nada hasta abrirla la primera vez. */
+  protected readonly open = signal(false);
+  private readonly opened = signal(false);
   protected readonly search = signal('');
   private readonly query = debounced(this.search);
 
   protected readonly results = resource({
-    params: () => ({ search: this.query(), fetch: this.fetchOptions() }),
+    params: () =>
+      this.opened() ? { search: this.query().trim(), fetch: this.fetchOptions() } : undefined,
     loader: ({ params }) => params.fetch(params.search),
     defaultValue: [],
   });
+
+  /** Mientras corre el debounce ya no valen los resultados anteriores. */
+  protected readonly pending = computed(
+    () => this.search() !== this.query() || this.results.isLoading(),
+  );
+
+  /** `opened` queda en true: al volver a abrir se reutilizan los resultados. */
+  protected show() {
+    this.open.set(true);
+    this.opened.set(true);
+  }
+
+  protected onFocusOut(event: FocusEvent) {
+    const container = event.currentTarget as HTMLElement;
+    if (!container.contains(event.relatedTarget as Node | null)) this.open.set(false);
+  }
+
+  protected pick(option: Option<Id>) {
+    this.value.set(option);
+    this.search.set('');
+    this.open.set(false);
+  }
 }
