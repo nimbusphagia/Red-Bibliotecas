@@ -38,7 +38,7 @@ import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { setBreadcrumbs } from '../../../layout/breadcrumbs';
 import { PageHeader } from '../../../layout/page-header';
-import type { Option, Sort, SortOption } from '../../../shared/models';
+import type { Option, Page, Sort, SortOption } from '../../../shared/models';
 import { debounced } from '../../../shared/utils/debounced';
 import type { BookListItem, BookSort, CatalogStats } from './book';
 import { BOOK_COLUMNS, BookItem } from './book-item';
@@ -316,7 +316,7 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
                 <span [class]="cols.copies">Ejemplares</span>
               </div>
             }
-            @if (books.isLoading() || library.libraries.isLoading()) {
+            @if (skeleton()) {
               <ul
                 role="status"
                 aria-label="Cargando"
@@ -346,7 +346,15 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
                 Las filas de la rejilla miden lo que la tarjeta más alta. Arriba (con el
                 hueco bajo el buscador) y abajo, lo mismo que a los lados: 24px / md:40px.
               -->
-              <div class="relative flex flex-col gap-y-8 pb-6 md:pt-4 md:pb-10">
+              <!--
+                Con otra búsqueda en camino se siguen viendo los resultados anteriores,
+                atenuados (con un retraso, para que una respuesta rápida no parpadee).
+              -->
+              <div
+                class="relative flex flex-col gap-y-8 pb-6 transition-opacity md:pt-4 md:pb-10"
+                [class]="books.isLoading() ? 'opacity-50 delay-200' : 'delay-0'"
+                [attr.aria-busy]="books.isLoading()"
+              >
                 <ul hlmItemGroup class="grid auto-rows-fr grid-cols-1 gap-8 @2xl/main:grid-cols-2">
                   @for (book of items(); track book.id) {
                     <li [class]="cardCell">
@@ -542,24 +550,38 @@ export class BookList {
     loader: ({ params }) => this.service.list({ ...params, limit: PAGE_SIZE, offset: 0 }),
     defaultValue: { items: [], total: 0 },
   });
+  /**
+   * La última primera página que llegó. Mientras se carga otra se queda la
+   * anterior, en vez de vaciar la lista y mostrar el esqueleto en cada búsqueda.
+   */
+  private readonly page = linkedSignal<
+    Page<BookListItem> | undefined,
+    Page<BookListItem> | undefined
+  >({
+    source: () => {
+      const status = this.books.status();
+      return status === 'resolved' || status === 'local' ? this.books.value() : undefined;
+    },
+    computation: (value, previous) => value ?? previous?.value,
+  });
   private readonly extra = linkedSignal<unknown, BookListItem[]>({
-    source: this.books.value,
+    source: this.page,
     computation: () => [],
   });
   protected readonly more = linkedSignal<unknown, 'idle' | 'loading' | 'error'>({
-    source: this.books.value,
+    source: this.page,
     computation: () => 'idle',
   });
-  protected readonly items = computed(() => [...this.books.value().items, ...this.extra()]);
+  protected readonly items = computed(() => [...(this.page()?.items ?? []), ...this.extra()]);
+  /** Esqueleto solo en la primera carga, sin resultados anteriores que mostrar. */
+  protected readonly skeleton = computed(
+    () => !this.page() && (this.books.isLoading() || this.library.libraries.isLoading()),
+  );
   /** Lista (o su esqueleto) en vez del aviso de error o de vacío. */
   protected readonly showList = computed(
-    () =>
-      !this.books.error() &&
-      (this.books.isLoading() ||
-        this.library.libraries.isLoading() ||
-        this.books.value().items.length > 0),
+    () => !this.books.error() && (this.skeleton() || this.items().length > 0),
   );
-  protected readonly hasMore = computed(() => this.items().length < this.books.value().total);
+  protected readonly hasMore = computed(() => this.items().length < (this.page()?.total ?? 0));
 
   /** Fila del final de la lista (con su loader o botón), mientras haya más páginas. */
   private readonly end = viewChild<ElementRef<HTMLElement>>('end');
@@ -579,27 +601,28 @@ export class BookList {
   });
 
   protected async loadMore() {
-    if (this.more() === 'loading') return;
-    const first = this.books.value();
+    // Con otra búsqueda en camino, la página siguiente sería de la anterior.
+    if (this.more() === 'loading' || this.books.isLoading()) return;
+    const first = this.page();
     const criteria = this.criteria();
     if (!criteria) return;
     this.more.set('loading');
     try {
       await delay(MORE_DELAY);
-      if (first !== this.books.value()) return;
+      if (first !== this.page()) return;
       const page = await this.service.list({
         ...criteria,
         limit: PAGE_SIZE,
         offset: this.items().length,
       });
       // Si mientras tanto cambió la búsqueda (o se recargó), esta página ya no sirve.
-      if (first !== this.books.value()) return;
+      if (first !== this.page()) return;
       // Sin repetidos por si el catálogo cambió entre páginas.
       const seen = new Set(this.items().map((b) => b.id));
       this.extra.update((list) => [...list, ...page.items.filter((b) => !seen.has(b.id))]);
       this.more.set('idle');
     } catch {
-      if (first === this.books.value()) this.more.set('error');
+      if (first === this.page()) this.more.set('error');
     }
   }
 
