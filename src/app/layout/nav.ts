@@ -9,6 +9,12 @@ export interface NavItem {
   children?: readonly NavItem[];
 }
 
+/** Un lugar en el que se trabaja, como una biblioteca. */
+export interface Place {
+  id: number;
+  name: string;
+}
+
 /** El menú de un área: se pasa al layout por `data.nav` en su ruta. */
 export interface AreaNav {
   name: string;
@@ -16,9 +22,14 @@ export interface AreaNav {
   items: readonly NavItem[];
   /**
    * Servicio con el lugar en el que se trabaja (p. ej. la biblioteca): su
-   * nombre se muestra en la cabecera del menú en lugar del del área.
+   * nombre se muestra en la cabecera del menú en lugar del del área y, si hay
+   * varios, ahí mismo se cambia.
    */
-  place?: ProviderToken<{ current: Signal<{ name: string } | undefined> }>;
+  place?: ProviderToken<{
+    current: Signal<Place | undefined>;
+    places: Signal<readonly Place[]>;
+    select(id: number): void;
+  }>;
   /** Configuración del área, en el pie del menú. */
   settings: string;
   /** Ayuda, en el pie del menú. */

@@ -62,7 +62,7 @@ export const BOOK_COLUMNS = {
   host: { class: 'contents' },
   template: `
     @let b = book();
-    <div hlmItem variant="outline" class="relative items-stretch bg-card p-5">
+    <div hlmItem variant="outline" class="relative items-stretch border-foreground/15 bg-card p-5">
       <div hlmItemContent class="min-w-0 gap-4">
         <!-- El título se encoge a la par que los chips; el de ejemplares no. -->
         <div class="flex min-w-0 items-center gap-1.5">

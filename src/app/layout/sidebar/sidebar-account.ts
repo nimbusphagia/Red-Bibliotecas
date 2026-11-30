@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
@@ -18,15 +19,42 @@ import { Theme } from '../../core/theme';
 import type { NavItem } from '../nav';
 
 /**
- * Pie del menú: cambio de tema, configuración, ayuda y, tras un separador, la cuenta (rol y usuario),
+ * Pie del menú: configuración, cambio de tema, ayuda y, tras un separador, la cuenta (rol y usuario),
  * que abre un menú con el enlace a la cuenta y cerrar sesión.
  */
 @Component({
   selector: 'app-sidebar-account',
-  imports: [HlmDropdownMenuImports, HlmSidebarImports, NgIcon, RouterLink, RouterLinkActive],
+  imports: [
+    HlmDropdownMenuImports,
+    HlmSidebarImports,
+    NgIcon,
+    NgTemplateOutlet,
+    RouterLink,
+    RouterLinkActive,
+  ],
   hostDirectives: [HlmSidebarFooter],
   template: `
+    <ng-template #navLink let-link>
+      <li hlmSidebarMenuItem>
+        <a
+          hlmSidebarMenuButton
+          class="text-sidebar-muted-foreground hover:text-sidebar-accent-foreground aria-[current=page]:text-sidebar-accent-foreground"
+          [routerLink]="link.href"
+          routerLinkActive
+          #rla="routerLinkActive"
+          ariaCurrentWhenActive="page"
+          [isActive]="rla.isActive"
+          [variant]="rla.isActive ? 'outline' : 'default'"
+          [tooltip]="link.label"
+        >
+          <ng-icon [svg]="link.icon" />
+          <span>{{ link.label }}</span>
+        </a>
+      </li>
+    </ng-template>
+
     <ul hlmSidebarMenu>
+      <ng-container *ngTemplateOutlet="navLink; context: { $implicit: settingsLink() }" />
       <li hlmSidebarMenuItem>
         <button
           hlmSidebarMenuButton
@@ -38,24 +66,7 @@ import type { NavItem } from '../nav';
           <span>{{ themeLabel() }}</span>
         </button>
       </li>
-      @for (link of links(); track link.href) {
-        <li hlmSidebarMenuItem>
-          <a
-            hlmSidebarMenuButton
-            class="text-sidebar-muted-foreground hover:text-sidebar-accent-foreground aria-[current=page]:text-sidebar-accent-foreground"
-            [routerLink]="link.href"
-            routerLinkActive
-            #rla="routerLinkActive"
-            ariaCurrentWhenActive="page"
-            [isActive]="rla.isActive"
-            [variant]="rla.isActive ? 'outline' : 'default'"
-            [tooltip]="link.label"
-          >
-            <ng-icon [svg]="link.icon" />
-            <span>{{ link.label }}</span>
-          </a>
-        </li>
-      }
+      <ng-container *ngTemplateOutlet="navLink; context: { $implicit: helpLink() }" />
       <li hlmSidebarMenuItem>
         <hlm-sidebar-separator class="mx-0 my-2 flex" />
       </li>
@@ -112,10 +123,16 @@ export class SidebarAccount {
     return role ? ROLE_LABEL[role] : 'Cuenta';
   });
   protected readonly username = computed(() => this.session.account()?.username ?? '');
-  protected readonly links = computed<NavItem[]>(() => [
-    { label: 'Configuración', href: this.settings(), icon: lucideSettings },
-    { label: 'Ayuda', href: this.help(), icon: lucideCircleHelp },
-  ]);
+  protected readonly helpLink = computed<NavItem>(() => ({
+    label: 'Ayuda',
+    href: this.help(),
+    icon: lucideCircleHelp,
+  }));
+  protected readonly settingsLink = computed<NavItem>(() => ({
+    label: 'Configuración',
+    href: this.settings(),
+    icon: lucideSettings,
+  }));
   protected readonly themeLabel = computed(() =>
     this.theme.dark() ? 'Tema claro' : 'Tema oscuro',
   );

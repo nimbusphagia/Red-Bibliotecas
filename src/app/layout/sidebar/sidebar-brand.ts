@@ -1,7 +1,13 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, Injector, input, resource } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import { lucideLibrary, lucideMaximize2, lucideMinimize2 } from '@ng-icons/lucide';
+import {
+  lucideChevronsUpDown,
+  lucideLibrary,
+  lucideMaximize2,
+  lucideMinimize2,
+} from '@ng-icons/lucide';
+import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
 import { HlmSidebarHeader, HlmSidebarService } from '@spartan-ng/helm/sidebar';
 import { firstValueFrom } from 'rxjs';
 import { Session } from '../../core/auth/session';
@@ -9,11 +15,12 @@ import type { AreaNav } from '../nav';
 
 /**
  * Cabecera del menú: logo, que también contrae o expande el menú, y nombre de
- * la institución (o de la app, en plataforma) y del lugar o área.
+ * la institución (o de la app, en plataforma) y del lugar o área. Si hay
+ * varios lugares, el nombre del lugar abre un menú para cambiarlo.
  */
 @Component({
   selector: 'app-sidebar-brand',
-  imports: [NgIcon],
+  imports: [HlmDropdownMenuImports, NgIcon],
   hostDirectives: [HlmSidebarHeader],
   template: `
     <div
@@ -35,13 +42,43 @@ import type { AreaNav } from '../nav';
           <ng-icon [svg]="expanded() ? icons.collapse : icons.expand" />
         </span>
       </button>
-      <div class="grid flex-1 text-start leading-tight">
+      <div class="grid flex-1 gap-0.5 text-start leading-tight">
         <span class="truncate font-medium" [title]="title()">{{ title() }}</span>
-        <span class="truncate text-xs text-sidebar-muted-foreground" [title]="subtitle()">{{
-          subtitle()
-        }}</span>
+        @if (places().length > 1) {
+          <button
+            type="button"
+            class="-mx-1 flex min-w-0 items-center gap-1 rounded-sm px-1 text-xs text-sidebar-muted-foreground outline-none hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+            [title]="'Cambiar de biblioteca: ' + subtitle()"
+            [hlmDropdownMenuTrigger]="placeMenu"
+            align="start"
+          >
+            <span class="truncate">{{ subtitle() }}</span>
+            <ng-icon [svg]="icons.switch" class="shrink-0" />
+          </button>
+        } @else {
+          <span class="truncate text-xs text-sidebar-muted-foreground" [title]="subtitle()">{{
+            subtitle()
+          }}</span>
+        }
       </div>
     </div>
+
+    <ng-template #placeMenu>
+      <div hlmDropdownMenu class="min-w-48">
+        @for (p of places(); track p.id) {
+          <button
+            hlmDropdownMenuRadio
+            type="button"
+            [keepOpen]="false"
+            [checked]="p.id === place()?.current()?.id"
+            (triggered)="place()?.select(p.id)"
+          >
+            <span class="truncate">{{ p.name }}</span>
+            <hlm-dropdown-menu-radio-indicator />
+          </button>
+        }
+      </div>
+    </ng-template>
   `,
 })
 export class SidebarBrand {
@@ -63,12 +100,16 @@ export class SidebarBrand {
     () => (this.institution.hasValue() && this.institution.value().name) || 'Red de Bibliotecas',
   );
 
-  /** El lugar en el que se trabaja si el área lo tiene; si no, el nombre del área. */
-  protected readonly subtitle = computed(() => {
-    const { name, place } = this.nav();
-    const placeName = place && this.injector.get(place).current()?.name;
-    return placeName || name;
+  /** Servicio del lugar en el que se trabaja, si el área lo tiene. */
+  protected readonly place = computed(() => {
+    const place = this.nav().place;
+    return place && this.injector.get(place);
   });
+
+  protected readonly places = computed(() => this.place()?.places() ?? []);
+
+  /** El lugar en el que se trabaja si el área lo tiene; si no, el nombre del área. */
+  protected readonly subtitle = computed(() => this.place()?.current()?.name || this.nav().name);
 
   /** En móvil el menú es un panel que se abre encima; ahí el logo lo cierra. */
   protected readonly expanded = computed(
@@ -79,5 +120,9 @@ export class SidebarBrand {
   );
 
   protected readonly logo = lucideLibrary;
-  protected readonly icons = { collapse: lucideMinimize2, expand: lucideMaximize2 };
+  protected readonly icons = {
+    collapse: lucideMinimize2,
+    expand: lucideMaximize2,
+    switch: lucideChevronsUpDown,
+  };
 }
