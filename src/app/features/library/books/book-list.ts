@@ -129,10 +129,10 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
           @for (s of statCards; track s.key) {
             <div class="flex items-center gap-2 text-muted-foreground" [hlmTooltip]="s.label">
               <span
-                class="flex size-7 shrink-0 items-center justify-center rounded-full border"
+                class="flex size-8 shrink-0 items-center justify-center rounded-full border"
                 aria-hidden="true"
               >
-                <ng-icon [svg]="s.icon" class="text-sm" />
+                <ng-icon [svg]="s.icon" class="text-base" />
               </span>
               <!-- El nombre, para lectores de pantalla; a la vista, en el tooltip. -->
               <dt class="sr-only">{{ s.label }}</dt>
@@ -324,7 +324,7 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
               >
                 @for (i of placeholders; track i) {
                   <!-- Las tres líneas de la tarjeta, con sus mismas medidas. -->
-                  <li [class]="cardCell + ' flex-col gap-4 rounded-md border bg-card p-5'">
+                  <li [class]="cardCell + ' flex-col gap-4 rounded-xs border bg-card p-5'">
                     <div class="flex h-5.5 items-center">
                       <div hlmSkeleton class="h-4 w-2/5"></div>
                     </div>
@@ -359,6 +359,27 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
                   @for (book of items(); track book.id) {
                     <li [class]="cardCell">
                       <app-book-item [book]="book" (filterBy)="toggleFilter($event)" />
+                    </li>
+                  }
+                  <!--
+                    Con dos columnas, un hueco completa la última fila si queda impar;
+                    al final de la lista, avisa de que no hay más libros que cargar.
+                  -->
+                  @if (items().length % 2) {
+                    <li
+                      class="hidden flex-col items-center justify-center gap-1 rounded-xs border border-dashed border-foreground/15 p-5 text-center text-sm text-muted-foreground @2xl/main:flex"
+                    >
+                      @if (!hasMore()) {
+                        <span class="font-medium text-foreground">Has llegado al final</span>
+                        <span>
+                          {{
+                            items().length === 1
+                              ? 'Este es el único libro'
+                              : 'Estos son los ' + items().length.toLocaleString('es') + ' libros'
+                          }}
+                          de la búsqueda
+                        </span>
+                      }
                     </li>
                   }
                 </ul>

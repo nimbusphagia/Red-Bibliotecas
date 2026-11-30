@@ -17,6 +17,7 @@
   --background: oklch(0.93 0 0);
   --foreground: oklch(0.145 0 0);
   --surface: oklch(0.955 0 0);
+  --top-bar: oklch(0.943 0 0);
   --card: oklch(0.99 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(0.99 0 0);
@@ -55,6 +56,7 @@
   --background: oklch(0.201 0.004 286);
   --foreground: oklch(0.985 0 0);
   --surface: oklch(0.222 0.004 286);
+  --top-bar: oklch(0.212 0.004 286);
   --card: oklch(0.249 0.004 286);
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.269 0.004 286);
@@ -84,10 +86,12 @@
 
 /* Enlaces del menú lateral que no son la página actual: un gris algo más
    apagado que el texto del sidebar, sin transparencia. `surface`: zona de
-   contenido entre el fondo y las tarjetas (la rejilla de libros). */
+   contenido entre el fondo y las tarjetas (la rejilla de libros). `top-bar`:
+   entre el fondo (la cabecera de la página) y `surface`. */
 @theme inline {
   --color-sidebar-muted-foreground: var(--sidebar-muted-foreground);
   --color-surface: var(--surface);
+  --color-top-bar: var(--top-bar);
 }
 
 @layer base {

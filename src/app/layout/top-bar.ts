@@ -16,7 +16,7 @@ import { TopBarActionsSlot } from './top-bar-actions';
 @Component({
   selector: 'app-top-bar',
   imports: [HlmSidebarImports, NgIcon, NgTemplateOutlet, RouterLink],
-  host: { class: 'flex h-12 shrink-0 items-center gap-1.5 border-b bg-surface px-6 md:px-10' },
+  host: { class: 'flex h-12 shrink-0 items-center gap-1.5 border-b bg-top-bar px-6 md:px-10' },
   template: `
     <button hlmSidebarTrigger class="md:hidden" aria-label="Abrir menú"></button>
 

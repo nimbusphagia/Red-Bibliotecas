@@ -25,7 +25,7 @@ import { Breadcrumbs } from './breadcrumbs';
         {{ title() }}
       </h1>
       @if (description(); as description) {
-        <p class="text-sm text-muted-foreground">{{ description }}</p>
+        <p class="mt-1 text-sm text-muted-foreground">{{ description }}</p>
       }
     </div>
     <ng-content />
