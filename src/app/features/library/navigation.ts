@@ -4,21 +4,35 @@ import {
   lucideLayoutGrid,
   lucideLibraryBig,
   lucideNotebookPen,
+  lucideRows3,
+  lucideTags,
   lucideUsers,
 } from '@ng-icons/lucide';
 import { AREA_HOME } from '../../core/auth/account';
 import type { AreaNav } from '../../layout/nav';
+import { WorkingLibrary } from './working-library';
 
 export const LIBRARY_NAV: AreaNav = {
   name: 'Biblioteca',
   home: AREA_HOME.library,
   items: [
     { label: 'Inicio', href: AREA_HOME.library, icon: lucideHouse },
-    { label: 'Libros', href: '/libros', icon: lucideLibraryBig },
+    {
+      label: 'Libros',
+      href: '/libros',
+      icon: lucideLibraryBig,
+      children: [
+        { label: 'Tejuelos', href: '/libros/tejuelos', icon: lucideTags },
+        { label: 'Estantería', href: '/libros/estanteria', icon: lucideRows3 },
+      ],
+    },
     { label: 'Préstamos', href: '/prestamos', icon: lucideNotebookPen },
     { label: 'Visitantes', href: '/visitantes', icon: lucideUsers },
     { label: 'Organización', href: '/organizacion', icon: lucideLayoutGrid },
     { label: 'Inventario', href: '/inventario', icon: lucideClipboardClock },
   ],
+  place: WorkingLibrary,
+  settings: '/configuracion',
+  help: '/ayuda',
   account: '/cuenta',
 };

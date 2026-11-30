@@ -1,11 +1,11 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Session } from '../../../core/auth/session';
 import type { Option, Page } from '../../../shared/models';
 import type { Library } from '../working-library';
 import {
-  catalogName,
+  fullName,
   type BookCopy,
   type BookListItem,
   type BookListParams,
@@ -86,7 +86,7 @@ const SORT_FIELDS: Record<BookSort, string[]> = {
 /** Colaborador con el nombre como «Nombre Apellidos». */
 const toContributor = (a: AuthorResponse): Contributor => ({
   id: a.id,
-  name: [a.firstName, a.lastName].filter(Boolean).join(' '),
+  name: fullName(a),
 });
 
 const toListItem = (b: BookResponse): BookListItem => ({
@@ -182,6 +182,19 @@ export class BookService {
       }));
   }
 
+  /** El tejuelo que comparten los ejemplares del libro en la biblioteca; `null` si aún no tiene. */
+  async labelCode(bookId: number, library: Library): Promise<string | null> {
+    try {
+      const label = await firstValueFrom(
+        this.http.get<{ code: string }>(`/api/libraries/${library.id}/books/${bookId}/label`),
+      );
+      return label.code;
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 404) return null;
+      throw error;
+    }
+  }
+
   async searchAuthors(search: string): Promise<Option[]> {
     const page = await this.get<PagedModel<AuthorResponse>>(
       'authors',
@@ -189,7 +202,7 @@ export class BookService {
         .append('sort', 'lastName,asc')
         .append('sort', 'firstName,asc'),
     );
-    return page.content.map((a) => ({ id: a.id, label: catalogName(a) }));
+    return page.content.map((a) => ({ id: a.id, label: fullName(a) }));
   }
 
   async searchPublishers(search: string): Promise<Option[]> {

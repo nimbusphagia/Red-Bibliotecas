@@ -1,9 +1,9 @@
 @import 'tailwindcss';
 @import '@spartan-ng/brain/hlm-tailwind-preset.css';
 
-/* Tema neutral de shadcn (generado con `ng g @spartan-ng/cli:init --theme=neutral`) con los extremos
-   suavizados y la jerarquía invertida: el fondo es el tono menos extremo y las superficies
-   (tarjeta, popover, sidebar) se separan de él hacia el blanco o el negro. */
+/* Tema neutral de shadcn (generado con `ng g @spartan-ng/cli:init --theme=neutral`)
+   con el fondo más intenso que las superficies: en los dos temas el fondo es el tono más oscuro y
+   las tarjetas, popovers y el sidebar se despegan de él, más claros. */
 :root {
   color-scheme: light;
   --font-sans: ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
@@ -14,31 +14,32 @@
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
   --radius: 0.625rem;
-  --background: oklch(0.96 0 0);
+  --background: oklch(0.93 0 0);
   --foreground: oklch(0.145 0 0);
-  --card: oklch(0.985 0 0);
+  --card: oklch(0.99 0 0);
   --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(0.985 0 0);
+  --popover: oklch(0.99 0 0);
   --popover-foreground: oklch(0.145 0 0);
   --primary: oklch(0.205 0 0);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.94 0 0);
+  --secondary: oklch(0.92 0 0);
   --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.94 0 0);
+  --muted: oklch(0.95 0 0);
   --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.94 0 0);
+  --accent: oklch(0.91 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.9 0 0);
-  --input: oklch(0.9 0 0);
+  --border: oklch(0.88 0 0);
+  --input: oklch(0.88 0 0);
   --ring: oklch(0.708 0 0);
-  --sidebar: oklch(0.985 0 0);
+  --sidebar: oklch(0.975 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-muted-foreground: oklch(0.45 0 0);
   --sidebar-primary: oklch(0.205 0 0);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.94 0 0);
+  --sidebar-accent: oklch(0.93 0 0);
   --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.9 0 0);
+  --sidebar-border: oklch(0.88 0 0);
   --sidebar-ring: oklch(0.708 0 0);
 }
 
@@ -50,32 +51,39 @@
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.645 0.246 16.439);
-  --background: oklch(0.25 0 0);
+  --background: oklch(0.201 0.004 286);
   --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
+  --card: oklch(0.249 0.004 286);
   --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
+  --popover: oklch(0.269 0.004 286);
   --popover-foreground: oklch(0.985 0 0);
   --primary: oklch(0.922 0 0);
   --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.305 0 0);
+  --secondary: oklch(0.286 0.005 286);
   --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.305 0 0);
+  --muted: oklch(0.286 0.005 286);
   --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.305 0 0);
+  --accent: oklch(0.286 0.005 286);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
+  --border: oklch(1 0 0 / 6%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
-  --sidebar: oklch(0.205 0 0);
+  --sidebar: oklch(0.249 0.004 286);
   --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-muted-foreground: oklch(0.78 0 0);
   --sidebar-primary: oklch(0.985 0 0);
   --sidebar-primary-foreground: oklch(0.205 0 0);
-  --sidebar-accent: oklch(0.305 0 0);
+  --sidebar-accent: oklch(0.269 0.004 286);
   --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-border: oklch(1 0 0 / 6%);
   --sidebar-ring: oklch(0.556 0 0);
+}
+
+/* Enlaces del menú lateral que no son la página actual: un gris algo más
+   apagado que el texto del sidebar, sin transparencia. */
+@theme inline {
+  --color-sidebar-muted-foreground: var(--sidebar-muted-foreground);
 }
 
 @layer base {

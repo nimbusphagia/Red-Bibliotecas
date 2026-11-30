@@ -2,13 +2,14 @@ import { Component, computed, inject, input, resource } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
+  lucideArrowDown,
   lucideArrowRightLeft,
-  lucideBookUp,
+  lucideArrowUp,
   lucideFlag,
   lucidePrinter,
   lucideRefreshCw,
   lucideTag,
-  lucideUndo2,
+  lucideWrench,
 } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -17,6 +18,7 @@ import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import type { BookCopy, LabelState } from './book';
 import { BookService } from './book.service';
+import { LabelText } from './label-text';
 import { WorkingLibrary } from '../working-library';
 
 /** `shelving-unit` de Lucide, que aún no trae la versión de @ng-icons/lucide instalada. */
@@ -35,18 +37,11 @@ const LABEL_ACTIONS: Record<LabelState, { label: string; icon: string }> = {
 };
 
 /**
- * Los nombres posibles de cada botón con nombre: van todos apilados y solo se
- * ve el que toca, así el botón mide lo que el más largo y alinea entre filas.
- */
-const LABEL_TEXTS = [...new Set(Object.values(LABEL_ACTIONS).map((a) => a.label))];
-const LOAN_TEXTS = ['Prestar', 'Devolver'];
-
-/**
  * Ejemplares de un libro, en la página del libro, en una lista de alto fijo
- * con scroll: id, tejuelo, avisos, estante (enlace a su página, con la
- * biblioteca en un tooltip) y acciones. Reportar y mover son solo iconos, con
- * el nombre en un tooltip; prestar y el tejuelo llevan el nombre, del ancho del
- * más largo para que alineen entre filas (ver `LABEL_TEXTS`). Aún no hacen nada.
+ * con scroll: id, tejuelo, avisos, estante (enlace a su página) y acciones.
+ * Las acciones (reportar o reparar, mover, el tejuelo y prestar o devolver) son
+ * solo iconos, con el nombre en un tooltip; reparar, actualizar y devolver,
+ * resaltadas. Aún no hacen nada.
  */
 @Component({
   selector: 'app-book-copies',
@@ -56,6 +51,7 @@ const LOAN_TEXTS = ['Prestar', 'Devolver'];
     HlmDropdownMenuImports,
     HlmSkeletonImports,
     HlmTooltipImports,
+    LabelText,
     NgIcon,
     RouterLink,
   ],
@@ -78,7 +74,7 @@ const LOAN_TEXTS = ['Prestar', 'Devolver'];
             <div hlmSkeleton class="h-4 w-10"></div>
             <div hlmSkeleton class="h-4 w-24"></div>
             <div hlmSkeleton class="h-4 w-20"></div>
-            <div hlmSkeleton class="h-8 w-[18.75rem]"></div>
+            <div hlmSkeleton class="h-8 w-50"></div>
           </li>
         }
       </ul>
@@ -86,39 +82,23 @@ const LOAN_TEXTS = ['Prestar', 'Devolver'];
       <ul [class]="list">
         @for (c of copies.value(); track c.id) {
           <li [class]="row">
-            <span class="text-muted-foreground tabular-nums">#{{ c.id }}</span>
+            <span class="tabular-nums">#{{ c.id }}</span>
             <span class="flex min-w-0 items-center gap-2">
               <span class="min-w-0 truncate">
-                @switch (c.label.state) {
-                  @case ('NO_PATTERN') {
-                    <span class="text-muted-foreground">Sin patrón de tejuelo</span>
-                  }
-                  @case ('UNLABELLED') {
-                    <span class="font-mono">{{ c.label.text }}</span>
-                  }
-                  @case ('OUTDATED') {
-                    <span
-                      class="font-mono text-amber-600 dark:text-amber-500"
-                      [hlmTooltip]="'Debe ser ' + c.label.text"
-                    >
-                      {{ c.label.placedText }}
-                    </span>
+                @if (c.label.state === 'NO_PATTERN') {
+                  <span class="text-muted-foreground">Sin patrón de tejuelo</span>
+                } @else {
+                  <!-- Sin poner, el que toca; si no, el que tiene puesto. -->
+                  @let text = c.label.state === 'UNLABELLED' ? c.label.text : c.label.placedText;
+                  <app-label-text [text]="text" class="text-muted-foreground" />
+                  @if (c.label.state === 'OUTDATED') {
                     <span class="sr-only">(desactualizado, debe ser {{ c.label.text }})</span>
-                  }
-                  @default {
-                    <span class="font-mono">{{ c.label.placedText }}</span>
                   }
                 }
               </span>
               <span class="flex shrink-0 gap-1.5">
                 @if (c.label.state === 'UNLABELLED') {
                   <span hlmBadge variant="outline">Sin poner</span>
-                }
-                @if (c.status === 'ON_LOAN') {
-                  <span hlmBadge variant="secondary">Prestado</span>
-                }
-                @if (c.damaged) {
-                  <span hlmBadge variant="destructive">Dañado</span>
                 }
               </span>
             </span>
@@ -128,7 +108,6 @@ const LOAN_TEXTS = ['Prestar', 'Devolver'];
               size="sm"
               class="-mx-3 justify-self-start text-muted-foreground"
               [routerLink]="['/organizacion/estantes', c.shelfId]"
-              [hlmTooltip]="c.libraryName"
             >
               <ng-icon [svg]="icons.shelf" aria-hidden="true" />
               {{ c.shelfName }}
@@ -137,21 +116,35 @@ const LOAN_TEXTS = ['Prestar', 'Devolver'];
 
             <div
               role="group"
-              class="flex gap-1.5"
+              class="flex justify-end gap-2.5"
               [attr.aria-label]="'Acciones del ejemplar ' + c.id"
             >
-              <button
-                hlmBtn
-                type="button"
-                variant="outline"
-                size="icon-sm"
-                aria-label="Reportar"
-                hlmTooltip="Reportar"
-                [hlmDropdownMenuTrigger]="report"
-                align="end"
-              >
-                <ng-icon [svg]="icons.report" />
-              </button>
+              @if (c.damaged) {
+                <button
+                  hlmBtn
+                  type="button"
+                  variant="default"
+                  class="bg-destructive text-white hover:bg-destructive/80"
+                  size="icon-sm"
+                  aria-label="Reparar"
+                  hlmTooltip="Reparar"
+                >
+                  <ng-icon [svg]="icons.repair" />
+                </button>
+              } @else {
+                <button
+                  hlmBtn
+                  type="button"
+                  variant="outline"
+                  size="icon-sm"
+                  aria-label="Reportar"
+                  hlmTooltip="Reportar"
+                  [hlmDropdownMenuTrigger]="report"
+                  align="end"
+                >
+                  <ng-icon [svg]="icons.report" />
+                </button>
+              }
               <button
                 hlmBtn
                 type="button"
@@ -163,31 +156,33 @@ const LOAN_TEXTS = ['Prestar', 'Devolver'];
                 <ng-icon [svg]="icons.move" />
               </button>
               @let label = labelActions[c.label.state];
-              <button hlmBtn type="button" variant="outline" size="sm">
-                <ng-icon [svg]="label.icon" aria-hidden="true" />
-                <span class="grid">
-                  @for (t of labelTexts; track t) {
-                    <span class="col-start-1 row-start-1" [class.invisible]="t !== label.label">{{
-                      t
-                    }}</span>
-                  }
-                </span>
+              <button
+                hlmBtn
+                type="button"
+                [variant]="c.label.state === 'OUTDATED' ? 'default' : 'outline'"
+                size="icon-sm"
+                [class]="c.label.state === 'OUTDATED' ? outdatedButton : ''"
+                [attr.aria-label]="label.label"
+                [hlmTooltip]="label.label"
+              >
+                <ng-icon [svg]="label.icon" />
               </button>
               @let loan = loanAction(c);
-              <button hlmBtn type="button" variant="outline" size="sm">
-                <ng-icon [svg]="loan.icon" aria-hidden="true" />
-                <span class="grid">
-                  @for (t of loanTexts; track t) {
-                    <span class="col-start-1 row-start-1" [class.invisible]="t !== loan.label">{{
-                      t
-                    }}</span>
-                  }
-                </span>
+              <button
+                hlmBtn
+                type="button"
+                [variant]="c.status === 'ON_LOAN' ? 'default' : 'outline'"
+                size="icon-sm"
+                [class]="c.status === 'ON_LOAN' ? returnButton : ''"
+                [attr.aria-label]="loan.label"
+                [hlmTooltip]="loan.label"
+              >
+                <ng-icon [svg]="loan.icon" />
               </button>
             </div>
           </li>
         } @empty {
-          <li class="col-span-full px-6 py-3 text-sm text-muted-foreground">No hay ejemplares.</li>
+          <li class="col-span-full py-3 text-sm text-muted-foreground">No hay ejemplares.</li>
         }
       </ul>
     }
@@ -219,19 +214,24 @@ export class BookCopies {
   });
 
   /**
-   * Id, tejuelo con sus avisos (sin poner, prestado, dañado), estante y
+   * Id, tejuelo con sus avisos (sin poner), estante y
    * acciones. Las filas son subgrids de la lista, así que cada columna mide lo
    * que su dato más ancho y alinean entre filas; lo que sobra se reparte entre
-   * columnas (`justify-between`), con las acciones al final.
+   * columnas (`justify-between`), con las acciones al final. Cada fila, una
+   * tarjeta aparte.
    */
-  protected readonly list = 'grid grid-cols-[repeat(4,auto)] justify-between gap-x-8';
+  protected readonly list = 'grid grid-cols-[repeat(4,auto)] justify-between gap-x-8 gap-y-2 p-4';
   protected readonly row =
-    'col-span-full grid grid-cols-subgrid items-center border-b px-6 py-3 text-sm';
+    'col-span-full grid grid-cols-subgrid items-center rounded-md border bg-muted/40 px-4 py-3 text-sm';
+  /** Actualizar, en amarillo: cambia el color del variant `default`. */
+  protected readonly outdatedButton =
+    '[--primary:var(--color-amber-400)] [--primary-foreground:var(--color-amber-950)]';
+  /** Devolver, en blanco. */
+  protected readonly returnButton = '[--primary:white] [--primary-foreground:black]';
   protected readonly labelActions = LABEL_ACTIONS;
-  protected readonly labelTexts = LABEL_TEXTS;
-  protected readonly loanTexts = LOAN_TEXTS;
   protected readonly icons = {
     report: lucideFlag,
+    repair: lucideWrench,
     move: lucideArrowRightLeft,
     shelf: lucideShelvingUnit,
   };
@@ -243,7 +243,7 @@ export class BookCopies {
 
   protected loanAction(c: BookCopy) {
     return c.status === 'ON_LOAN'
-      ? { label: 'Devolver', icon: lucideUndo2 }
-      : { label: 'Prestar', icon: lucideBookUp };
+      ? { label: 'Devolver', icon: lucideArrowDown }
+      : { label: 'Prestar', icon: lucideArrowUp };
   }
 }
