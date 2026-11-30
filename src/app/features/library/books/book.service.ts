@@ -5,7 +5,7 @@ import { Session } from '../../../core/auth/session';
 import type { Option, Page } from '../../../shared/models';
 import type { Library } from '../working-library';
 import {
-  catalogName,
+  fullName,
   type BookCopy,
   type BookListItem,
   type BookListParams,
@@ -86,7 +86,7 @@ const SORT_FIELDS: Record<BookSort, string[]> = {
 /** Colaborador con el nombre como «Nombre Apellidos». */
 const toContributor = (a: AuthorResponse): Contributor => ({
   id: a.id,
-  name: [a.firstName, a.lastName].filter(Boolean).join(' '),
+  name: fullName(a),
 });
 
 const toListItem = (b: BookResponse): BookListItem => ({
@@ -189,7 +189,7 @@ export class BookService {
         .append('sort', 'lastName,asc')
         .append('sort', 'firstName,asc'),
     );
-    return page.content.map((a) => ({ id: a.id, label: catalogName(a) }));
+    return page.content.map((a) => ({ id: a.id, label: fullName(a) }));
   }
 
   async searchPublishers(search: string): Promise<Option[]> {

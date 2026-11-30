@@ -100,9 +100,9 @@ export interface BookListParams {
   offset: number;
 }
 
-/** Nombre como en un catálogo: «Apellidos, Nombre» (o solo el nombre si no hay apellidos). */
-export const catalogName = (p: { firstName: string; lastName: string | null }) =>
-  [p.lastName, p.firstName].filter(Boolean).join(', ');
+/** Nombre en el orden normal: «Nombre Apellidos». */
+export const fullName = (p: { firstName: string; lastName: string | null }) =>
+  [p.firstName, p.lastName].filter(Boolean).join(' ');
 
 /** Los nombres seguidos: «Ana Pérez, Luis Gil». */
 export const names = (people: Contributor[]) => people.map((p) => p.name).join(', ');

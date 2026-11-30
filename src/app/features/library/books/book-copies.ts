@@ -43,10 +43,10 @@ const LOAN_TEXTS = ['Prestar', 'Devolver'];
 
 /**
  * Ejemplares de un libro, en la página del libro, en una lista de alto fijo
- * con scroll: id, tejuelo, avisos, estante (enlace a su página, con la
- * biblioteca en un tooltip) y acciones. Reportar y mover son solo iconos, con
- * el nombre en un tooltip; prestar y el tejuelo llevan el nombre, del ancho del
- * más largo para que alineen entre filas (ver `LABEL_TEXTS`). Aún no hacen nada.
+ * con scroll: id, tejuelo, avisos, estante (enlace a su página) y acciones.
+ * Reportar y mover son solo iconos, con el nombre en un tooltip; prestar y el
+ * tejuelo llevan el nombre, del ancho del más largo para que alineen entre filas
+ * (ver `LABEL_TEXTS`). Aún no hacen nada.
  */
 @Component({
   selector: 'app-book-copies',
@@ -97,10 +97,7 @@ const LOAN_TEXTS = ['Prestar', 'Devolver'];
                     <span class="font-mono">{{ c.label.text }}</span>
                   }
                   @case ('OUTDATED') {
-                    <span
-                      class="font-mono text-amber-600 dark:text-amber-500"
-                      [hlmTooltip]="'Debe ser ' + c.label.text"
-                    >
+                    <span class="font-mono text-amber-600 dark:text-amber-500">
                       {{ c.label.placedText }}
                     </span>
                     <span class="sr-only">(desactualizado, debe ser {{ c.label.text }})</span>
@@ -128,7 +125,6 @@ const LOAN_TEXTS = ['Prestar', 'Devolver'];
               size="sm"
               class="-mx-3 justify-self-start text-muted-foreground"
               [routerLink]="['/organizacion/estantes', c.shelfId]"
-              [hlmTooltip]="c.libraryName"
             >
               <ng-icon [svg]="icons.shelf" aria-hidden="true" />
               {{ c.shelfName }}

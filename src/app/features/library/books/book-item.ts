@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
   lucideBarcode,
+  lucideBookCopy,
   lucideBrush,
   lucideBuilding2,
   lucideCalendar,
@@ -20,6 +21,9 @@ import {
 } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmItemImports } from '@spartan-ng/helm/item';
+import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
+import { type Chip, OverflowChips } from '../../../shared/ui/overflow-chips';
+import { OverflowRow } from '../../../shared/ui/overflow-row';
 import { volumeName, names, type BookListItem } from './book';
 import type { CatalogFilters } from './filters/filter-panel';
 
@@ -37,61 +41,57 @@ export const BOOK_COLUMNS = {
   copies: 'text-right tabular-nums',
 } as const;
 
-/** «1 ejemplar dañado», «3 ejemplares dañados»... */
-const copies = (n: number, one: string, many = one) =>
-  n === 1 ? `1 ejemplar ${one}` : `${n} ejemplares ${many}`;
-
 /**
- * Fila de la lista de libros con todos sus datos; el título lleva a la página
- * del libro. Arriba el título con las etiquetas y los avisos; debajo, los
- * colaboradores y demás datos con iconos, la descripción y, tras una línea,
- * la categoría y los datos de la edición.
+ * Tarjeta de la lista de libros, siempre de tres líneas; el título lleva a la
+ * página del libro. Arriba el título (truncado si no cabe), los ejemplares y
+ * las etiquetas y los avisos; debajo, los colaboradores y demás datos con
+ * iconos y, tras una línea, la categoría y los datos de la edición. Lo que no
+ * cabe en cada línea se cuenta en un `+n`.
  */
 @Component({
   selector: 'app-book-item',
-  imports: [HlmBadgeImports, HlmItemImports, NgIcon, RouterLink],
+  imports: [
+    HlmBadgeImports,
+    HlmItemImports,
+    HlmTooltipImports,
+    NgIcon,
+    OverflowChips,
+    OverflowRow,
+    RouterLink,
+  ],
   host: { class: 'contents' },
   template: `
     @let b = book();
-    <div hlmItem variant="outline" class="relative bg-card px-4 py-4">
-      <div hlmItemContent class="min-w-0 gap-3">
-        <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+    <div hlmItem variant="outline" class="relative items-stretch bg-card p-5">
+      <div hlmItemContent class="min-w-0 gap-4">
+        <!-- El título se encoge a la par que los chips; el de ejemplares no. -->
+        <div class="flex min-w-0 items-center gap-1.5">
           <a
-            hlmItemTitle
-            class="flex w-auto max-w-full min-w-0 gap-1 rounded-sm text-start text-base font-semibold outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            class="min-w-0 truncate rounded-sm text-base leading-snug font-medium outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            [title]="b.title"
             [routerLink]="['/libros', b.id]"
           >
-            <span class="truncate">{{ b.title }}</span>
-            <!-- Fuera del recorte para que el título largo no lo oculte. -->
-            @if (b.copies !== null) {
-              <span class="shrink-0 tabular-nums">
-                <span aria-hidden="true">({{ b.copies }})</span>
-                <span class="sr-only">, {{ copiesLabel() }}</span>
-              </span>
-            }
+            {{ b.title }}
           </a>
-          @for (t of b.tags; track t) {
-            <span hlmBadge variant="secondary">{{ t }}</span>
-          }
-          @if (b.damagedCopies) {
-            <span hlmBadge variant="destructive">
-              <ng-icon [svg]="icons.damaged" aria-hidden="true" />
-              {{ damaged() }}
-            </span>
-          }
-          @if (b.outdatedLabels) {
+          @if (b.copies !== null) {
             <span
               hlmBadge
               variant="outline"
-              class="border-amber-600/30 bg-amber-500/10 text-amber-700 dark:text-amber-500"
+              class="tabular-nums"
+              tabindex="0"
+              [hlmTooltip]="copiesLabel()"
             >
-              <ng-icon [svg]="icons.outdated" aria-hidden="true" />
-              {{ outdated() }}
+              <ng-icon [svg]="icons.copies" aria-hidden="true" />
+              <span aria-hidden="true">{{ b.copies }}</span>
+              <span class="sr-only">{{ copiesLabel() }}</span>
             </span>
+          }
+          @if (chips().length) {
+            <app-overflow-chips [chips]="chips()" />
           }
         </div>
 
-        <ul class="flex min-w-0 flex-wrap gap-x-5 gap-y-1.5 text-sm text-muted-foreground">
+        <ul appOverflowRow class="gap-x-5 text-sm text-muted-foreground">
           @if (b.writers.length) {
             <li class="flex max-w-full min-w-0 items-center gap-1.5" [title]="writers()">
               <ng-icon [svg]="icons.author" class="shrink-0" aria-hidden="true" />
@@ -155,28 +155,25 @@ const copies = (n: number, one: string, many = one) =>
           }
         </ul>
 
-        @if (b.description) {
-          <p class="line-clamp-2 text-sm text-muted-foreground" [title]="b.description">
-            {{ b.description }}
-          </p>
-        }
         @if (specs().length) {
-          <ul class="flex flex-wrap gap-2 border-t pt-3">
-            @for (s of specs(); track s.label) {
-              <li>
-                <span
-                  hlmBadge
-                  variant="outline"
-                  class="h-7 rounded-full px-3 font-normal tabular-nums"
-                  [title]="s.label"
-                >
-                  <ng-icon [svg]="s.icon" aria-hidden="true" />
-                  <span class="sr-only">{{ s.label }}:</span>
-                  {{ s.value }}
-                </span>
-              </li>
-            }
-          </ul>
+          <div class="mt-auto border-t pt-4">
+            <ul appOverflowRow class="gap-2">
+              @for (s of specs(); track s.label) {
+                <li class="flex min-w-0">
+                  <span
+                    hlmBadge
+                    variant="outline"
+                    class="h-7 min-w-0 shrink rounded-full px-3 font-normal text-muted-foreground tabular-nums"
+                    [title]="s.label"
+                  >
+                    <ng-icon [svg]="s.icon" aria-hidden="true" />
+                    <span class="sr-only">{{ s.label }}:</span>
+                    <span class="truncate">{{ s.value }}</span>
+                  </span>
+                </li>
+              }
+            </ul>
+          </div>
         }
       </div>
     </div>
@@ -191,9 +188,8 @@ export class BookItem {
     'rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50';
 
   protected readonly icons = {
-    damaged: lucideWrench,
-    outdated: lucideTag,
     author: lucideUserPen,
+    copies: lucideBookCopy,
     publisher: lucideBuilding2,
     series: lucideLibrary,
     collection: lucideLayers,
@@ -236,11 +232,27 @@ export class BookItem {
     const s = this.book().series;
     return s ? volumeName(s) : '';
   });
-  protected readonly damaged = computed(() =>
-    copies(this.book().damagedCopies, 'dañado', 'dañados'),
-  );
-  protected readonly outdated = computed(() => {
-    const n = this.book().outdatedLabels;
-    return n === 1 ? '1 tejuelo desactualizado' : `${n} tejuelos desactualizados`;
+  /** Junto al título: primero los avisos y después las etiquetas. */
+  protected readonly chips = computed(() => {
+    const b = this.book();
+    const chips: Chip[] = [];
+    if (b.damagedCopies) {
+      chips.push({
+        label: b.damagedCopies === 1 ? '1 dañado' : `${b.damagedCopies} dañados`,
+        short: `${b.damagedCopies}`,
+        variant: 'destructive',
+        icon: lucideWrench,
+      });
+    }
+    if (b.outdatedLabels) {
+      chips.push({
+        label: b.outdatedLabels === 1 ? '1 desactualizado' : `${b.outdatedLabels} desactualizados`,
+        short: `${b.outdatedLabels}`,
+        variant: 'outline',
+        icon: lucideTag,
+        class: 'border-amber-600/30 bg-amber-500/10 text-amber-700 dark:text-amber-500',
+      });
+    }
+    return [...chips, ...b.tags.map((label) => ({ label }))];
   });
 }

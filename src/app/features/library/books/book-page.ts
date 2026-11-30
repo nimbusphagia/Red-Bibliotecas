@@ -1,11 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, resource } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
-  lucideChevronRight,
+  lucideBook,
   lucideCircleAlert,
+  lucideLibraryBig,
   lucideSearchX,
   lucideTag,
   lucideWrench,
@@ -14,6 +15,7 @@ import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmEmptyImports } from '@spartan-ng/helm/empty';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
+import { setBreadcrumbs } from '../../../layout/breadcrumbs';
 import { PageHeader } from '../../../layout/page-header';
 import { names } from './book';
 import { BookCopies } from './book-copies';
@@ -21,8 +23,8 @@ import { BookDetails } from './book-details';
 import { BookService } from './book.service';
 
 /**
- * Página de un libro (`libros/:id`). En la cabecera, las migas de vuelta a la
- * lista, el título con los autores y los avisos (si hay);
+ * Página de un libro (`libros/:id`). Arriba, las migas de vuelta a la lista; en
+ * la cabecera, el título con los autores y los avisos (si hay);
  * debajo, en una fila, la ficha (clasificación y detalles) y la tabla de
  * ejemplares.
  */
@@ -37,7 +39,6 @@ import { BookService } from './book.service';
     HlmSkeletonImports,
     NgIcon,
     PageHeader,
-    RouterLink,
   ],
   // En fila ocupa el alto que queda (sobre el padding del layout, que se
   // mantiene): la ficha se ajusta a ese alto y los ejemplares hacen scroll
@@ -45,17 +46,6 @@ import { BookService } from './book.service';
   host: { class: 'flex flex-1 flex-col gap-6 @4xl/main:min-h-0' },
   template: `
     <header class="flex flex-col gap-3">
-      <nav aria-label="Migas de pan">
-        <ol class="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
-          <li>
-            <a routerLink="/libros" class="transition-colors hover:text-foreground">Libros</a>
-          </li>
-          <li aria-hidden="true" class="flex"><ng-icon [svg]="icons.separator" /></li>
-          <li class="min-w-0 truncate text-foreground" aria-current="page">
-            {{ book.value()?.title ?? 'Libro' }}
-          </li>
-        </ol>
-      </nav>
       <app-page-header [title]="book.value()?.title ?? 'Libro'" [description]="writers()" />
 
       @let loaded = book.value();
@@ -142,6 +132,13 @@ export class BookPage {
     params: () => this.id(),
     loader: ({ params }) => this.service.detail(params),
   });
+
+  constructor() {
+    setBreadcrumbs(() => [
+      { label: 'Libros', link: '/libros', icon: lucideLibraryBig },
+      { label: this.book.value()?.title ?? 'Libro', icon: lucideBook },
+    ]);
+  }
   protected readonly notFound = computed(() => {
     const error = this.book.error();
     return this.id() === undefined || (error instanceof HttpErrorResponse && error.status === 404);
@@ -164,7 +161,6 @@ export class BookPage {
   protected readonly columns =
     'grid gap-6 @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:grid-cols-[32rem_minmax(0,1fr)]';
   protected readonly icons = {
-    separator: lucideChevronRight,
     damaged: lucideWrench,
     outdated: lucideTag,
     error: lucideCircleAlert,

@@ -11,8 +11,14 @@ import { SidebarNav } from './sidebar-nav';
   template: `
     <hlm-sidebar collapsible="icon">
       <app-sidebar-brand class="p-3" [nav]="nav()" />
+      <hlm-sidebar-separator />
       <app-sidebar-nav [items]="nav().items" />
-      <app-sidebar-account class="p-3" [href]="nav().account" />
+      <app-sidebar-account
+        class="p-3"
+        [href]="nav().account"
+        [settings]="nav().settings"
+        [help]="nav().help"
+      />
       <!-- Clic en el borde del menú para contraerlo/expandirlo. -->
       <button hlmSidebarRail aria-label="Contraer o expandir el menú"></button>
     </hlm-sidebar>

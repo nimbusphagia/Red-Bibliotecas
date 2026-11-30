@@ -1,6 +1,14 @@
 /** Roles de SpringLMS, de mayor a menor: OWNER > ADMIN > LIBRARIAN > STAFF. */
 export type Role = 'OWNER' | 'ADMIN' | 'LIBRARIAN' | 'STAFF';
 
+/** Cómo se muestra cada rol. */
+export const ROLE_LABEL: Record<Role, string> = {
+  OWNER: 'Propietario',
+  ADMIN: 'Administrador',
+  LIBRARIAN: 'Bibliotecario',
+  STAFF: 'Personal',
+};
+
 /** La cuenta con sesión abierta (`GET /api/auth/me`). */
 export interface Account {
   id: number;
