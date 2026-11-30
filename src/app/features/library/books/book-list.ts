@@ -363,23 +363,14 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
                   }
                   <!--
                     Con dos columnas, un hueco completa la última fila si queda impar;
-                    al final de la lista, avisa de que no hay más libros que cargar.
+                    muestra cuántos libros van cargados de los que hay.
                   -->
                   @if (items().length % 2) {
                     <li
-                      class="hidden flex-col items-center justify-center gap-1 rounded-xs border border-dashed border-foreground/15 p-5 text-center text-sm text-muted-foreground @2xl/main:flex"
+                      class="hidden items-center justify-center rounded-xs border border-dashed border-foreground/15 p-5 text-center text-sm text-muted-foreground @2xl/main:flex"
                     >
-                      @if (!hasMore()) {
-                        <span class="font-medium text-foreground">Has llegado al final</span>
-                        <span>
-                          {{
-                            items().length === 1
-                              ? 'Este es el único libro'
-                              : 'Estos son los ' + items().length.toLocaleString('es') + ' libros'
-                          }}
-                          de la búsqueda
-                        </span>
-                      }
+                      {{ items().length.toLocaleString('es') }}/{{ total().toLocaleString('es') }}
+                      libros
                     </li>
                   }
                 </ul>
@@ -602,7 +593,8 @@ export class BookList {
   protected readonly showList = computed(
     () => !this.books.error() && (this.skeleton() || this.items().length > 0),
   );
-  protected readonly hasMore = computed(() => this.items().length < (this.page()?.total ?? 0));
+  protected readonly total = computed(() => this.page()?.total ?? 0);
+  protected readonly hasMore = computed(() => this.items().length < this.total());
 
   /** Fila del final de la lista (con su loader o botón), mientras haya más páginas. */
   private readonly end = viewChild<ElementRef<HTMLElement>>('end');
