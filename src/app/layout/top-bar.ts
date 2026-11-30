@@ -27,11 +27,10 @@ import { TopBarActionsSlot } from './top-bar-actions';
           <li class="flex shrink-0">
             <a
               [routerLink]="home()"
-              class="flex transition-colors hover:text-foreground"
-              aria-label="Inicio"
-              title="Inicio"
+              class="flex items-center gap-1.5 transition-colors hover:text-foreground"
             >
-              <ng-icon [svg]="icons.home" />
+              <ng-icon [svg]="icons.home" aria-hidden="true" />
+              Inicio
             </a>
           </li>
           <li aria-hidden="true" class="flex shrink-0">
