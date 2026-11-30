@@ -35,9 +35,9 @@ import { HlmEmptyImports } from '@spartan-ng/helm/empty';
 import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
 import { HlmItemImports } from '@spartan-ng/helm/item';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
+import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { setBreadcrumbs } from '../../../layout/breadcrumbs';
 import { PageHeader } from '../../../layout/page-header';
-import { TopBarActions } from '../../../layout/top-bar-actions';
 import type { Option, Sort, SortOption } from '../../../shared/models';
 import { debounced } from '../../../shared/utils/debounced';
 import type { BookListItem, BookSort, CatalogStats } from './book';
@@ -98,11 +98,11 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
     HlmInputGroupImports,
     HlmItemImports,
     HlmSkeletonImports,
+    HlmTooltipImports,
     NgIcon,
     PageHeader,
     QuickFilter,
     RouterLink,
-    TopBarActions,
   ],
   // Con libros, sin el padding inferior del layout: la lista llega al borde de
   // la pantalla. Sin libros (o con error) se queda, para que el aviso respire.
@@ -112,23 +112,29 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
     '[class.md:-mb-10]': 'showList()',
   },
   template: `
-    <!--
-      Cifras de la biblioteca en la barra superior, sin filtros: icono y número
-      (el nombre, al pasar el ratón); si fallan, no se muestran.
-    -->
-    <ng-template appTopBarActions>
+    <!-- Con el padding del layout, 24px arriba: los mismos que bajo el buscador. -->
+    <app-page-header
+      #header
+      class="pt-4 md:pt-3"
+      title="Libros"
+      [icon]="icons.books"
+      description="Busca en el catálogo de la biblioteca y consulta los ejemplares de cada libro."
+    >
+      <!--
+        Cifras de la biblioteca, sin filtros, a la izquierda del botón de registrar:
+        icono y número (el nombre, en un tooltip); si fallan, no se muestran.
+      -->
       @if (!stats.error()) {
-        <div class="me-4 h-6 w-px bg-border" aria-hidden="true"></div>
-        <dl class="flex gap-x-5" aria-label="Resumen de la biblioteca">
+        <dl class="ms-auto flex gap-x-5" aria-label="Resumen de la biblioteca">
           @for (s of statCards; track s.key) {
-            <div class="flex items-center gap-2" [title]="s.label">
+            <div class="flex items-center gap-2 text-muted-foreground" [hlmTooltip]="s.label">
               <span
                 class="flex size-7 shrink-0 items-center justify-center rounded-full border"
                 aria-hidden="true"
               >
                 <ng-icon [svg]="s.icon" class="text-sm" />
               </span>
-              <!-- El nombre, solo para lectores de pantalla y al pasar el ratón. -->
+              <!-- El nombre, para lectores de pantalla; a la vista, en el tooltip. -->
               <dt class="sr-only">{{ s.label }}</dt>
               <dd class="text-sm tabular-nums">
                 @if (stats.value(); as value) {
@@ -140,20 +146,13 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
             </div>
           }
         </dl>
+        <div class="h-6 w-px bg-border" aria-hidden="true"></div>
       }
-    </ng-template>
-
-    <!-- Con el padding del layout, 24px arriba: los mismos que bajo el buscador. -->
-    <app-page-header
-      #header
-      class="pt-4 md:pt-3"
-      title="Libros"
-      description="Busca en el catálogo de la biblioteca y consulta los ejemplares de cada libro."
-    >
       <a
         hlmBtn
         size="icon"
-        class="ms-auto shrink-0"
+        class="shrink-0"
+        [class.ms-auto]="stats.error()"
         routerLink="nuevo"
         aria-label="Registrar libro"
         title="Registrar libro"
@@ -321,7 +320,7 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
               <ul
                 role="status"
                 aria-label="Cargando"
-                class="relative grid grid-cols-1 content-start gap-8 pb-6 md:pb-10 @2xl/main:grid-cols-2"
+                class="relative grid grid-cols-1 content-start gap-8 pb-6 md:pt-4 md:pb-10 @2xl/main:grid-cols-2"
               >
                 @for (i of placeholders; track i) {
                   <!-- Las tres líneas de la tarjeta, con sus mismas medidas. -->
@@ -343,8 +342,11 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
                 }
               </ul>
             } @else {
-              <!-- Las filas de la rejilla miden lo que la tarjeta más alta. -->
-              <div class="relative flex flex-col gap-y-8 pb-6 md:pb-10">
+              <!--
+                Las filas de la rejilla miden lo que la tarjeta más alta. Arriba (con el
+                hueco bajo el buscador) y abajo, lo mismo que a los lados: 24px / md:40px.
+              -->
+              <div class="relative flex flex-col gap-y-8 pb-6 md:pt-4 md:pb-10">
                 <ul hlmItemGroup class="grid auto-rows-fr grid-cols-1 gap-8 @2xl/main:grid-cols-2">
                   @for (book of items(); track book.id) {
                     <li [class]="cardCell">
@@ -444,6 +446,7 @@ export class BookList {
   /** Cabecera con el orden; oculta mientras se prueban las filas como tarjetas. */
   protected readonly showHeader = false;
   protected readonly icons = {
+    books: lucideLibraryBig,
     add: lucidePlus,
     search: lucideSearch,
     asc: lucideArrowUp,

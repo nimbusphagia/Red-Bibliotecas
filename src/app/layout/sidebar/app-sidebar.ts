@@ -11,7 +11,8 @@ import { SidebarNav } from './sidebar-nav';
   template: `
     <hlm-sidebar collapsible="icon">
       <app-sidebar-brand class="p-3" [nav]="nav()" />
-      <hlm-sidebar-separator />
+      <!-- Contraído, sin separador: el logo queda junto a los iconos del menú. -->
+      <hlm-sidebar-separator class="group-data-[collapsible=icon]:hidden" />
       <app-sidebar-nav [items]="nav().items" />
       <app-sidebar-account
         class="p-3"

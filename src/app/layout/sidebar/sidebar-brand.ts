@@ -22,6 +22,12 @@ import type { AreaNav } from '../nav';
   selector: 'app-sidebar-brand',
   imports: [HlmDropdownMenuImports, NgIcon],
   hostDirectives: [HlmSidebarHeader],
+  // Más alto que la barra superior, con el contenido en medio; contraído, tan
+  // alto como ella (h-12), para que el logo quede a su altura.
+  host: {
+    class:
+      'h-20 shrink-0 justify-center transition-[height,padding] group-data-[collapsible=icon]:h-12 group-data-[collapsible=icon]:py-0',
+  },
   template: `
     <div
       class="relative flex h-12 w-full items-center gap-2 overflow-hidden p-2 text-sm transition-[width,height,padding] group-data-[collapsible=icon]:w-8! group-data-[collapsible=icon]:p-0!"

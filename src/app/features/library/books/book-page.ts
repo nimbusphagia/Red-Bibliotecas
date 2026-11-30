@@ -50,8 +50,14 @@ import { WorkingLibrary } from '../working-library';
   ],
   // En fila ocupa el alto que queda (sobre el padding del layout, que se
   // mantiene): la ficha se ajusta a ese alto y los ejemplares hacen scroll
-  // por dentro. Apilado, la página crece.
-  host: { class: 'flex flex-1 flex-col gap-6 @4xl/main:min-h-0' },
+  // por dentro. Apilado, la página crece. El fondo, el de la zona de tarjetas
+  // de la lista (surface), de borde a borde: los márgenes negativos cubren el
+  // padding del layout y el padding propio lo repone (arriba, 24px: como la
+  // cabecera de la lista).
+  host: {
+    class:
+      'flex flex-1 flex-col gap-6 bg-surface -mx-6 -mt-2 -mb-6 px-6 pt-6 pb-6 md:-mx-10 md:-mt-3 md:-mb-10 md:px-10 md:pt-6 md:pb-10 @4xl/main:min-h-0',
+  },
   template: `
     <header class="flex flex-col gap-3">
       <app-page-header [title]="book.value()?.title ?? 'Libro'" [description]="writers()">
