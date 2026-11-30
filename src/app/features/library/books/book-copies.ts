@@ -115,7 +115,7 @@ const LOAN_TEXTS = ['Prestar', 'Devolver'];
                   <span hlmBadge variant="secondary">Prestado</span>
                 }
                 @if (c.damaged) {
-                  <span hlmBadge variant="destructive">Dañado</span>
+                  <span hlmBadge variant="outline" class="text-destructive">Dañado</span>
                 }
               </span>
             </span>

@@ -53,7 +53,7 @@ import { BookService } from './book.service';
         <ul class="flex flex-wrap gap-1.5" aria-label="Avisos">
           @if (loaded.damagedCopies) {
             <li>
-              <span hlmBadge variant="destructive">
+              <span hlmBadge variant="outline" class="text-destructive">
                 <ng-icon [svg]="icons.damaged" aria-hidden="true" />
                 {{ damaged() }}
               </span>
@@ -61,11 +61,7 @@ import { BookService } from './book.service';
           }
           @if (loaded.outdatedLabels) {
             <li>
-              <span
-                hlmBadge
-                variant="outline"
-                class="border-amber-600/30 bg-amber-500/10 text-amber-700 dark:text-amber-500"
-              >
+              <span hlmBadge variant="outline" class="text-amber-700 dark:text-amber-500">
                 <ng-icon [svg]="icons.outdated" aria-hidden="true" />
                 {{ outdated() }}
               </span>

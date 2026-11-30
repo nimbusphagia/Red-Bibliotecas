@@ -240,7 +240,8 @@ export class BookItem {
       chips.push({
         label: b.damagedCopies === 1 ? '1 dañado' : `${b.damagedCopies} dañados`,
         short: `${b.damagedCopies}`,
-        variant: 'destructive',
+        variant: 'outline',
+        class: 'text-destructive',
         icon: lucideWrench,
       });
     }
@@ -250,9 +251,13 @@ export class BookItem {
         short: `${b.outdatedLabels}`,
         variant: 'outline',
         icon: lucideTag,
-        class: 'border-amber-600/30 bg-amber-500/10 text-amber-700 dark:text-amber-500',
+        class: 'text-amber-700 dark:text-amber-500',
       });
     }
-    return [...chips, ...b.tags.map((label) => ({ label }))];
+    const tag = {
+      variant: 'outline',
+      class: 'border-indigo-600/20 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300',
+    } as const;
+    return [...chips, ...b.tags.map((label) => ({ label, ...tag }))];
   });
 }

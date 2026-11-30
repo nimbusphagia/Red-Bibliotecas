@@ -9,28 +9,29 @@ import { Breadcrumbs } from './breadcrumbs';
 import { TopBarActionsSlot } from './top-bar-actions';
 
 /**
- * Franja de arriba del contenido: botón para volver, las migas de la página y,
+ * Franja de arriba del contenido: botón para volver (si hay adónde), separador, las migas de la página y,
  * a la derecha, sus acciones (`appTopBarActions`).
  * En móvil lleva también el botón que abre el menú.
  */
 @Component({
   selector: 'app-top-bar',
   imports: [HlmButtonImports, HlmSidebarImports, NgIcon, NgTemplateOutlet, RouterLink],
-  host: { class: 'flex h-14 shrink-0 items-center gap-2 border-b px-2 md:px-4' },
+  host: { class: 'flex h-14 shrink-0 items-center gap-2 border-b px-3 md:px-6' },
   template: `
     <button hlmSidebarTrigger class="md:hidden" aria-label="Abrir menú"></button>
-    <button
-      hlmBtn
-      type="button"
-      variant="ghost"
-      size="icon-sm"
-      aria-label="Volver"
-      title="Volver"
-      [disabled]="!canGoBack()"
-      (click)="back()"
-    >
-      <ng-icon [svg]="icons.back" />
-    </button>
+    @if (canGoBack()) {
+      <button
+        hlmBtn
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        aria-label="Volver"
+        title="Volver"
+        (click)="back()"
+      >
+        <ng-icon [svg]="icons.back" />
+      </button>
+    }
     <div class="h-4 w-px bg-border" aria-hidden="true"></div>
 
     <nav aria-label="Migas de pan" class="min-w-0 ps-1">
@@ -45,7 +46,12 @@ import { TopBarActionsSlot } from './top-bar-actions';
                 {{ crumb.label }}
               </a>
             } @else {
-              <span class="truncate font-medium text-foreground" aria-current="page">
+              <!-- En las páginas de las que no se vuelve, sin destacar. -->
+              <span
+                class="truncate"
+                [class]="canGoBack() ? 'font-medium text-foreground' : ''"
+                aria-current="page"
+              >
                 {{ crumb.label }}
               </span>
             }
