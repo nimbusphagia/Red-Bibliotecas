@@ -10,6 +10,7 @@ import {
   type BookListItem,
   type BookListParams,
   type BookSort,
+  type CatalogStats,
   type Contributor,
   type CopyStatus,
   type LabelState,
@@ -44,8 +45,21 @@ interface BookResponse {
   deweyNumber: string | null;
   tags: Named[];
   /** Solo en la lista del catálogo de una institución. */
-  copies: { total: number; available: number; damaged: number; outdatedLabels: number } | null;
+  copies: CopyCount | null;
   active: boolean;
+}
+
+interface CopyCount {
+  total: number;
+  available: number;
+  damaged: number;
+  outdatedLabels: number;
+}
+
+/** Existencias de todo el catálogo (o de una biblioteca), no de una página. */
+interface StockSummary {
+  books: number;
+  copies: CopyCount;
 }
 
 interface Named {
@@ -180,6 +194,15 @@ export class BookService {
         damaged: c.damagedAt !== null,
         label: { state: c.label.state, text: c.label.text, placedText: c.label.placedText },
       }));
+  }
+
+  /** Cifras del catálogo en la biblioteca. */
+  async stats(library: Library): Promise<CatalogStats> {
+    const {
+      books,
+      copies: { total, ...copies },
+    } = await this.get<StockSummary>('books/stock', this.query({ libraryId: library.id }));
+    return { books, copies: total, ...copies };
   }
 
   /** El tejuelo que comparten los ejemplares del libro en la biblioteca; `null` si aún no tiene. */

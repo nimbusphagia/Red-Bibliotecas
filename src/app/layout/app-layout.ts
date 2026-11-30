@@ -24,10 +24,10 @@ import { TopBar } from './top-bar';
 
       <main hlmSidebarInset class="min-h-0 min-w-0">
         @if (crumbs().length) {
-          <app-top-bar />
+          <app-top-bar [home]="nav.home" />
         }
         <div
-          class="@container/main flex min-h-0 flex-1 flex-col overflow-y-auto p-5 pt-4 md:p-8 md:pt-4"
+          class="@container/main flex min-h-0 flex-1 flex-col overflow-y-auto p-6 pt-2 md:p-10 md:pt-3"
         >
           <router-outlet />
         </div>

@@ -106,3 +106,17 @@ export const fullName = (p: { firstName: string; lastName: string | null }) =>
 
 /** Los nombres seguidos: «Ana Pérez, Luis Gil». */
 export const names = (people: Contributor[]) => people.map((p) => p.name).join(', ');
+
+/** Cifras del catálogo en la biblioteca de trabajo. */
+export interface CatalogStats {
+  /** Libros con ejemplares en ella. */
+  books: number;
+  /** Todos sus ejemplares. */
+  copies: number;
+  /** Los que se pueden prestar. */
+  available: number;
+  /** Ejemplares dañados. */
+  damaged: number;
+  /** Ejemplares con el tejuelo desactualizado. */
+  outdatedLabels: number;
+}

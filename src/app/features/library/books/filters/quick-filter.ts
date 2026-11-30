@@ -37,7 +37,7 @@ import { debounced } from '../../../../shared/utils/debounced';
           hlmBadge
           type="button"
           variant="outline"
-          class="h-7 border-dashed px-3 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+          class="h-7 border-dashed border-foreground/35 px-3 text-sm text-foreground/80 hover:bg-accent hover:text-accent-foreground"
         >
           <ng-icon [svg]="icons.add" aria-hidden="true" />
           {{ name() }}

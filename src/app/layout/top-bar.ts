@@ -1,22 +1,23 @@
 import { Location, NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { lucideArrowLeft, lucideChevronRight } from '@ng-icons/lucide';
+import { lucideArrowLeft, lucideChevronRight, lucideHouse } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmSidebarImports } from '@spartan-ng/helm/sidebar';
 import { Breadcrumbs } from './breadcrumbs';
 import { TopBarActionsSlot } from './top-bar-actions';
 
 /**
- * Franja de arriba del contenido: botón para volver (si hay adónde), separador, las migas de la página y,
- * a la derecha, sus acciones (`appTopBarActions`).
+ * Franja de arriba del contenido: botón para volver y separador (si hay adónde;
+ * si no, el inicio del área como miga padre), las migas de la página y, a la
+ * derecha, sus acciones (`appTopBarActions`).
  * En móvil lleva también el botón que abre el menú.
  */
 @Component({
   selector: 'app-top-bar',
   imports: [HlmButtonImports, HlmSidebarImports, NgIcon, NgTemplateOutlet, RouterLink],
-  host: { class: 'flex h-14 shrink-0 items-center gap-1.5 border-b px-3 md:px-6' },
+  host: { class: 'flex h-14 shrink-0 items-center gap-1.5 border-b bg-surface px-6 md:px-10' },
   template: `
     <button hlmSidebarTrigger class="md:hidden" aria-label="Abrir menú"></button>
     @if (canGoBack()) {
@@ -31,11 +32,27 @@ import { TopBarActionsSlot } from './top-bar-actions';
       >
         <ng-icon [svg]="icons.back" />
       </button>
+      <div class="-ms-1 h-4 w-px bg-border" aria-hidden="true"></div>
     }
-    <div class="-ms-1 h-4 w-px bg-border" aria-hidden="true"></div>
 
     <nav aria-label="Migas de pan" class="min-w-0 ps-1">
       <ol class="flex min-w-0 items-center gap-2.5 text-sm text-muted-foreground">
+        <!-- Sin adónde volver, el inicio del área hace de miga padre. -->
+        @if (!canGoBack()) {
+          <li class="flex shrink-0">
+            <a
+              [routerLink]="home()"
+              class="flex transition-colors hover:text-foreground"
+              aria-label="Inicio"
+              title="Inicio"
+            >
+              <ng-icon [svg]="icons.home" />
+            </a>
+          </li>
+          <li aria-hidden="true" class="flex shrink-0">
+            <ng-icon [svg]="icons.separator" />
+          </li>
+        }
         @for (crumb of crumbs(); track $index; let last = $last) {
           <li class="flex min-w-0 items-center gap-1.5" [class.shrink-0]="!last">
             @if (crumb.icon) {
@@ -46,10 +63,10 @@ import { TopBarActionsSlot } from './top-bar-actions';
                 {{ crumb.label }}
               </a>
             } @else {
-              <!-- En las páginas de las que no se vuelve, sin destacar. -->
+              <!-- En las páginas de las que no se vuelve, solo el icono (el nombre, para lectores de pantalla). -->
               <span
                 class="truncate"
-                [class]="canGoBack() ? 'font-medium text-foreground' : ''"
+                [class]="canGoBack() ? 'font-medium text-foreground' : 'sr-only'"
                 aria-current="page"
               >
                 {{ crumb.label }}
@@ -73,6 +90,9 @@ import { TopBarActionsSlot } from './top-bar-actions';
   `,
 })
 export class TopBar {
+  /** Inicio del área: la miga padre cuando no hay adónde volver. */
+  readonly home = input.required<string>();
+
   private readonly router = inject(Router);
   private readonly location = inject(Location);
   protected readonly crumbs = inject(Breadcrumbs).items;
@@ -98,5 +118,9 @@ export class TopBar {
     else this.router.navigateByUrl(this.parent()!);
   }
 
-  protected readonly icons = { back: lucideArrowLeft, separator: lucideChevronRight };
+  protected readonly icons = {
+    back: lucideArrowLeft,
+    home: lucideHouse,
+    separator: lucideChevronRight,
+  };
 }
