@@ -11,7 +11,6 @@ import {
   lucideTag,
   lucideWrench,
 } from '@ng-icons/lucide';
-import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
@@ -38,15 +37,14 @@ const LABEL_ACTIONS: Record<LabelState, { label: string; icon: string }> = {
 
 /**
  * Ejemplares de un libro, en la página del libro, en una lista de alto fijo
- * con scroll: id, tejuelo, avisos, estante (enlace a su página) y acciones.
+ * con scroll: id, tejuelo, estante (enlace a su página) y acciones.
  * Las acciones (reportar o reparar, mover, el tejuelo y prestar o devolver) son
- * solo iconos, con el nombre en un tooltip; reparar, actualizar y devolver,
- * resaltadas. Aún no hacen nada.
+ * solo iconos, con el nombre en un tooltip; reparar, etiquetar, actualizar y
+ * devolver, resaltadas. Aún no hacen nada.
  */
 @Component({
   selector: 'app-book-copies',
   imports: [
-    HlmBadgeImports,
     HlmButtonImports,
     HlmDropdownMenuImports,
     HlmSkeletonImports,
@@ -94,11 +92,6 @@ const LABEL_ACTIONS: Record<LabelState, { label: string; icon: string }> = {
                   @if (c.label.state === 'OUTDATED') {
                     <span class="sr-only">(desactualizado, debe ser {{ c.label.text }})</span>
                   }
-                }
-              </span>
-              <span class="flex shrink-0 gap-1.5">
-                @if (c.label.state === 'UNLABELLED') {
-                  <span hlmBadge variant="outline">Sin poner</span>
                 }
               </span>
             </span>
@@ -159,7 +152,7 @@ const LABEL_ACTIONS: Record<LabelState, { label: string; icon: string }> = {
               <button
                 hlmBtn
                 type="button"
-                [variant]="c.label.state === 'OUTDATED' ? 'default' : 'outline'"
+                [variant]="c.label.state === 'LABELLED' ? 'outline' : 'default'"
                 size="icon-sm"
                 [class]="c.label.state === 'OUTDATED' ? outdatedButton : ''"
                 [attr.aria-label]="label.label"
@@ -214,7 +207,7 @@ export class BookCopies {
   });
 
   /**
-   * Id, tejuelo con sus avisos (sin poner), estante y
+   * Id, tejuelo, estante y
    * acciones. Las filas son subgrids de la lista, así que cada columna mide lo
    * que su dato más ancho y alinean entre filas; lo que sobra se reparte entre
    * columnas (`justify-between`), con las acciones al final. Cada fila, una
@@ -235,6 +228,11 @@ export class BookCopies {
     move: lucideArrowRightLeft,
     shelf: lucideShelvingUnit,
   };
+
+  /** Vuelve a pedirlos, p. ej. tras agregar ejemplares. */
+  reload() {
+    this.copies.reload();
+  }
 
   protected readonly placeholders = computed(() => {
     const n = Math.min(Math.max(this.count() ?? 1, 1), MAX_PLACEHOLDERS);

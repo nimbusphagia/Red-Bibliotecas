@@ -79,6 +79,23 @@ export interface BookCopy {
   };
 }
 
+export interface Shelf {
+  id: number;
+  name: string;
+  /** El general de la biblioteca. */
+  default: boolean;
+}
+
+/** Motivos de un ingreso de ejemplares. */
+export type EntryReason = 'PURCHASE' | 'DONATION' | 'OTHER';
+
+/** Ingreso de ejemplares de un libro. */
+export interface CopyEntry {
+  quantity: number;
+  reason: EntryReason;
+  shelfId: number;
+}
+
 /** El nombre y el número en romanos detrás, si lo tiene: `Serie III`. */
 export const volumeName = (v: Volume) =>
   v.volume == null ? v.name : `${v.name} ${roman(v.volume)}`;

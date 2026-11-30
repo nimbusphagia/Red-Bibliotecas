@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, resource, signal } from '@angular/core';
+import { Component, computed, inject, resource, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
@@ -16,6 +16,7 @@ import {
 } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmDialogService } from '@spartan-ng/helm/dialog';
 import { HlmEmptyImports } from '@spartan-ng/helm/empty';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { setBreadcrumbs } from '../../../layout/breadcrumbs';
@@ -26,6 +27,7 @@ import { BookCopies } from './book-copies';
 import { BookDetails } from './book-details';
 import { BookService } from './book.service';
 import { LabelText } from './label-text';
+import { NewCopiesDialog, type NewCopiesData } from './new-copies-dialog';
 import { WorkingLibrary } from '../working-library';
 
 /**
@@ -142,7 +144,14 @@ import { WorkingLibrary } from '../working-library';
                   >
                 }
               </h2>
-              <button hlmBtn type="button" size="xs" class="-my-0.5 h-7 px-3">
+              <button
+                hlmBtn
+                type="button"
+                size="xs"
+                class="-my-0.5 h-7 px-3"
+                [disabled]="!library.current()"
+                (click)="addCopies(b.id)"
+              >
                 <ng-icon [svg]="icons.add" strokeWidth="2.75" />
                 Nuevo
               </button>
@@ -219,7 +228,8 @@ import { WorkingLibrary } from '../working-library';
 })
 export class BookPage {
   private readonly service = inject(BookService);
-  private readonly library = inject(WorkingLibrary);
+  protected readonly library = inject(WorkingLibrary);
+  private readonly dialog = inject(HlmDialogService);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
 
   /** `undefined` si el id de la URL no es válido: así no se pide nada. */
@@ -280,6 +290,22 @@ export class BookPage {
   );
   /** Si los descriptores están abiertos, con todos a la vista. */
   protected readonly tagsOpen = signal(false);
+  private readonly copies = viewChild(BookCopies);
+
+  /** Pide cuántos ejemplares agregar y, si se agregaron, recarga la lista. */
+  protected addCopies(bookId: number) {
+    const library = this.library.current();
+    if (!library) return;
+    this.dialog
+      .open(NewCopiesDialog, {
+        closeLabel: 'Cerrar',
+        context: { bookId, library } satisfies NewCopiesData,
+      })
+      .closed$.subscribe((added) => {
+        if (added) this.copies()?.reload();
+      });
+  }
+
   protected readonly icons = {
     add: lucidePlus,
     edit: lucidePencil,

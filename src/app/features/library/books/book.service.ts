@@ -12,8 +12,10 @@ import {
   type BookSort,
   type CatalogStats,
   type Contributor,
+  type CopyEntry,
   type CopyStatus,
   type LabelState,
+  type Shelf,
 } from './book';
 
 /** Página de Spring Data (`PagedModel`). */
@@ -81,6 +83,12 @@ interface CopyResponse {
   status: CopyStatus;
   damagedAt: string | null;
   label: { state: LabelState; text: string | null; placedText: string | null };
+}
+
+interface ShelfResponse {
+  id: number;
+  name: string;
+  defaultShelf: boolean;
 }
 
 /** Los que cuenta `copies` en la lista: los que conservan su número. */
@@ -194,6 +202,28 @@ export class BookService {
         damaged: c.damagedAt !== null,
         label: { state: c.label.state, text: c.label.text, placedText: c.label.placedText },
       }));
+  }
+
+  /** Estantes de la biblioteca; `default`, donde van los ejemplares si no se dice otro. */
+  async shelves(library: Library): Promise<Shelf[]> {
+    const shelves = await firstValueFrom(
+      this.http.get<ShelfResponse[]>(`/api/libraries/${library.id}/shelves`),
+    );
+    return shelves.map((s) => ({ id: s.id, name: s.name, default: s.defaultShelf }));
+  }
+
+  /**
+   * Da de alta ejemplares del libro en la biblioteca, como un ingreso de stock.
+   * Con `labelParts` vacío usan el patrón de tejuelo del libro en la biblioteca
+   * y, si aún no tiene, SpringLMS lo crea según el esquema de la biblioteca.
+   */
+  async addCopies(bookId: number, entry: CopyEntry, library: Library): Promise<void> {
+    await firstValueFrom(
+      this.http.post(`/api/libraries/${library.id}/stock-entries`, {
+        reason: entry.reason,
+        items: [{ bookId, quantity: entry.quantity, shelfId: entry.shelfId, labelParts: {} }],
+      }),
+    );
   }
 
   /** Cifras del catálogo en la biblioteca. */
