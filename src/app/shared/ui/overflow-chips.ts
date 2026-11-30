@@ -3,9 +3,11 @@ import {
   DestroyRef,
   ElementRef,
   afterRenderEffect,
+  booleanAttribute,
   computed,
   inject,
   input,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
@@ -78,16 +80,30 @@ const GAP = 6;
       }
       @if (hidden().length) {
         <li class="flex">
-          <span
-            hlmBadge
-            variant="secondary"
-            tabindex="0"
-            [class]="counterClass"
-            [hlmTooltip]="hiddenLabel()"
-          >
-            <span aria-hidden="true">+{{ hidden().length }}</span>
-            <span class="sr-only">y además: {{ hiddenLabel() }}</span>
-          </span>
+          @if (expandable()) {
+            <button
+              type="button"
+              hlmBadge
+              variant="secondary"
+              [class]="counterClass + ' cursor-pointer hover:bg-secondary/80'"
+              [hlmTooltip]="hiddenLabel()"
+              (click)="expand.emit()"
+            >
+              <span aria-hidden="true">+{{ hidden().length }}</span>
+              <span class="sr-only">Ver todos; además: {{ hiddenLabel() }}</span>
+            </button>
+          } @else {
+            <span
+              hlmBadge
+              variant="secondary"
+              tabindex="0"
+              [class]="counterClass"
+              [hlmTooltip]="hiddenLabel()"
+            >
+              <span aria-hidden="true">+{{ hidden().length }}</span>
+              <span class="sr-only">y además: {{ hiddenLabel() }}</span>
+            </span>
+          }
         </li>
       }
     </ul>
@@ -120,6 +136,9 @@ const GAP = 6;
 })
 export class OverflowChips {
   readonly chips = input.required<Chip[]>();
+  /** Si el contador es un botón que avisa con `expand` (p. ej. para mostrarlos todos). */
+  readonly expandable = input(false, { transform: booleanAttribute });
+  readonly expand = output<void>();
 
   protected readonly counterClass = 'min-w-5 rounded-full px-1.5 tabular-nums';
 

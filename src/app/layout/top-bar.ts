@@ -16,7 +16,7 @@ import { TopBarActionsSlot } from './top-bar-actions';
 @Component({
   selector: 'app-top-bar',
   imports: [HlmButtonImports, HlmSidebarImports, NgIcon, NgTemplateOutlet, RouterLink],
-  host: { class: 'flex h-14 shrink-0 items-center gap-2 border-b px-3 md:px-6' },
+  host: { class: 'flex h-14 shrink-0 items-center gap-1.5 border-b px-3 md:px-6' },
   template: `
     <button hlmSidebarTrigger class="md:hidden" aria-label="Abrir menú"></button>
     @if (canGoBack()) {
@@ -32,10 +32,10 @@ import { TopBarActionsSlot } from './top-bar-actions';
         <ng-icon [svg]="icons.back" />
       </button>
     }
-    <div class="h-4 w-px bg-border" aria-hidden="true"></div>
+    <div class="-ms-1 h-4 w-px bg-border" aria-hidden="true"></div>
 
     <nav aria-label="Migas de pan" class="min-w-0 ps-1">
-      <ol class="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
+      <ol class="flex min-w-0 items-center gap-2.5 text-sm text-muted-foreground">
         @for (crumb of crumbs(); track $index; let last = $last) {
           <li class="flex min-w-0 items-center gap-1.5" [class.shrink-0]="!last">
             @if (crumb.icon) {

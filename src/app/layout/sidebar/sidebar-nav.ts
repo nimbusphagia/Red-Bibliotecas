@@ -29,7 +29,6 @@ import type { NavItem } from '../nav';
               [routerLink]="item.href"
               [attr.aria-current]="active ? 'page' : null"
               [isActive]="active"
-              [variant]="active ? 'outline' : 'default'"
               [tooltip]="item.label"
             >
               <ng-icon [svg]="item.icon" />

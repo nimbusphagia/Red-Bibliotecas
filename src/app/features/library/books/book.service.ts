@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Session } from '../../../core/auth/session';
@@ -180,6 +180,19 @@ export class BookService {
         damaged: c.damagedAt !== null,
         label: { state: c.label.state, text: c.label.text, placedText: c.label.placedText },
       }));
+  }
+
+  /** El tejuelo que comparten los ejemplares del libro en la biblioteca; `null` si aún no tiene. */
+  async labelCode(bookId: number, library: Library): Promise<string | null> {
+    try {
+      const label = await firstValueFrom(
+        this.http.get<{ code: string }>(`/api/libraries/${library.id}/books/${bookId}/label`),
+      );
+      return label.code;
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 404) return null;
+      throw error;
+    }
   }
 
   async searchAuthors(search: string): Promise<Option[]> {

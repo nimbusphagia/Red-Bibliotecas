@@ -1,12 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, resource } from '@angular/core';
+import { Component, computed, inject, resource, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
   lucideBook,
+  lucideChevronUp,
   lucideCircleAlert,
+  lucidePencil,
   lucideLibraryBig,
+  lucidePlus,
   lucideSearchX,
   lucideTag,
   lucideWrench,
@@ -17,16 +20,19 @@ import { HlmEmptyImports } from '@spartan-ng/helm/empty';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { setBreadcrumbs } from '../../../layout/breadcrumbs';
 import { PageHeader } from '../../../layout/page-header';
+import { type Chip, OverflowChips } from '../../../shared/ui/overflow-chips';
 import { names } from './book';
 import { BookCopies } from './book-copies';
 import { BookDetails } from './book-details';
 import { BookService } from './book.service';
+import { LabelText } from './label-text';
+import { WorkingLibrary } from '../working-library';
 
 /**
  * Página de un libro (`libros/:id`). Arriba, las migas de vuelta a la lista; en
- * la cabecera, el título con los autores y los avisos (si hay);
- * debajo, en una fila, la ficha (clasificación y detalles) y la tabla de
- * ejemplares.
+ * la cabecera, el título con los autores, a la derecha el tejuelo (si tiene) y
+ * editar, y los avisos (si hay); debajo, en una fila, la ficha (clasificación y
+ * detalles) y la tabla de ejemplares.
  */
 @Component({
   selector: 'app-book-page',
@@ -37,7 +43,9 @@ import { BookService } from './book.service';
     HlmButtonImports,
     HlmEmptyImports,
     HlmSkeletonImports,
+    LabelText,
     NgIcon,
+    OverflowChips,
     PageHeader,
   ],
   // En fila ocupa el alto que queda (sobre el padding del layout, que se
@@ -46,7 +54,26 @@ import { BookService } from './book.service';
   host: { class: 'flex flex-1 flex-col gap-6 @4xl/main:min-h-0' },
   template: `
     <header class="flex flex-col gap-3">
-      <app-page-header [title]="book.value()?.title ?? 'Libro'" [description]="writers()" />
+      <app-page-header [title]="book.value()?.title ?? 'Libro'" [description]="writers()">
+        <div class="ms-auto flex items-center gap-3">
+          @if (label.value(); as code) {
+            <span
+              hlmBadge
+              variant="outline"
+              class="h-auto gap-2 bg-muted px-3 py-1 text-sm"
+              title="Tejuelo del libro"
+            >
+              <span class="sr-only">Tejuelo:</span>
+              <app-label-text [text]="code" />
+            </span>
+            <div class="h-4 w-px bg-border" aria-hidden="true"></div>
+          }
+          <button hlmBtn type="button" variant="outline" size="sm">
+            <ng-icon [svg]="icons.edit" />
+            Editar
+          </button>
+        </div>
+      </app-page-header>
 
       @let loaded = book.value();
       @if (loaded && (loaded.damagedCopies || loaded.outdatedLabels)) {
@@ -94,29 +121,99 @@ import { BookService } from './book.service';
       <div [class]="columns">
         <app-book-details [book]="b" />
 
-        <section
-          aria-labelledby="copies-heading"
-          class="flex min-h-0 flex-col overflow-hidden rounded-md border bg-card"
-        >
-          <h2 id="copies-heading" class="border-b px-4 py-2.5 text-base font-semibold">
-            Ejemplares
-            @if (b.copies !== null) {
-              <span class="font-normal text-muted-foreground tabular-nums">({{ b.copies }})</span>
+        <!-- Ejemplares, que ocupan lo que queda, y debajo los descriptores. -->
+        <div class="flex min-h-0 flex-col gap-8">
+          <section
+            aria-labelledby="copies-heading"
+            class="flex min-h-0 flex-col overflow-hidden rounded-md border bg-card @4xl/main:flex-1"
+          >
+            <div class="flex items-center justify-between gap-4 px-4 py-3.5">
+              <h2 id="copies-heading" class="text-base font-medium">
+                Ejemplares
+                @if (b.copies !== null) {
+                  <span class="font-normal text-muted-foreground tabular-nums"
+                    >({{ b.copies }})</span
+                  >
+                }
+              </h2>
+              <button hlmBtn type="button" size="xs" class="-my-0.5 h-7 px-3">
+                <ng-icon [svg]="icons.add" strokeWidth="2.75" />
+                Nuevo
+              </button>
+            </div>
+            <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
+            <app-book-copies [bookId]="b.id" [count]="b.copies" />
+          </section>
+
+          <!--
+            Cerrada, una fila con los que caben y +n; al pulsarlo se abre hacia
+            abajo, quitándole alto a los ejemplares, con todos debajo del título.
+          -->
+          <section
+            aria-labelledby="tags-heading"
+            class="flex flex-col rounded-md border bg-card"
+            [class]="tagsOpen() ? 'min-h-0 overflow-hidden' : 'shrink-0'"
+          >
+            @if (tagsOpen()) {
+              <div class="flex items-center justify-between gap-4 px-4 py-3.5">
+                <h2 id="tags-heading" class="text-base font-medium">Descriptores</h2>
+                <button
+                  hlmBtn
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  class="-my-1"
+                  aria-label="Contraer"
+                  title="Contraer"
+                  (click)="tagsOpen.set(false)"
+                >
+                  <ng-icon [svg]="icons.collapse" />
+                </button>
+              </div>
+              <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
+              <ul class="flex min-h-0 flex-wrap content-start gap-1.5 overflow-y-auto p-4">
+                @for (tag of b.tags; track tag) {
+                  <li>
+                    <span hlmBadge variant="outline" [class]="tagChip">{{ tag }}</span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <div class="flex items-center gap-4 px-4 py-3">
+                <h2 id="tags-heading" class="shrink-0 text-base font-medium">Descriptores</h2>
+                <div class="h-4 w-px shrink-0 bg-border" aria-hidden="true"></div>
+                @if (b.tags.length) {
+                  <app-overflow-chips
+                    class="min-w-0"
+                    [chips]="tagChips()"
+                    expandable
+                    (expand)="tagsOpen.set(true)"
+                  />
+                } @else {
+                  <span class="text-sm text-muted-foreground">Sin descriptores</span>
+                }
+              </div>
             }
-          </h2>
-          <app-book-copies [bookId]="b.id" [count]="b.copies" />
-        </section>
+          </section>
+        </div>
       </div>
     } @else {
       <div role="status" aria-label="Cargando" [class]="columns">
-        <div hlmSkeleton class="h-[34rem] w-full @4xl/main:h-auto"></div>
-        <div hlmSkeleton class="h-[31rem] w-full @4xl/main:h-auto"></div>
+        <div class="flex flex-col gap-8">
+          <div hlmSkeleton class="h-[25rem] w-full @4xl/main:h-auto @4xl/main:flex-1"></div>
+          <div hlmSkeleton class="h-52 w-full @4xl/main:h-auto @4xl/main:flex-1"></div>
+        </div>
+        <div class="flex flex-col gap-8">
+          <div hlmSkeleton class="h-[31rem] w-full @4xl/main:h-auto @4xl/main:flex-1"></div>
+          <div hlmSkeleton class="h-14 w-full"></div>
+        </div>
       </div>
     }
   `,
 })
 export class BookPage {
   private readonly service = inject(BookService);
+  private readonly library = inject(WorkingLibrary);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
 
   /** `undefined` si el id de la URL no es válido: así no se pide nada. */
@@ -127,6 +224,15 @@ export class BookPage {
   protected readonly book = resource({
     params: () => this.id(),
     loader: ({ params }) => this.service.detail(params),
+  });
+  /** El tejuelo del libro en la biblioteca de trabajo, en la cabecera; sin él no sale. */
+  protected readonly label = resource({
+    params: () => {
+      const id = this.id();
+      const library = this.library.current();
+      return id && library ? { id, library } : undefined;
+    },
+    loader: ({ params }) => this.service.labelCode(params.id, params.library),
   });
 
   constructor() {
@@ -140,11 +246,6 @@ export class BookPage {
     return this.id() === undefined || (error instanceof HttpErrorResponse && error.status === 404);
   });
 
-  /** Bajo el título; los demás colaboradores van en la ficha. */
-  protected readonly writers = computed(() => {
-    const writers = this.book.value()?.writers ?? [];
-    return writers.length ? names(writers) : undefined;
-  });
   protected readonly damaged = computed(() => {
     const n = this.book.value()?.damagedCopies ?? 0;
     return n === 1 ? '1 ejemplar dañado' : `${n} ejemplares dañados`;
@@ -153,10 +254,30 @@ export class BookPage {
     const n = this.book.value()?.outdatedLabels ?? 0;
     return n === 1 ? '1 tejuelo desactualizado' : `${n} tejuelos desactualizados`;
   });
+  /** Bajo el título; los demás colaboradores van en la ficha. */
+  protected readonly writers = computed(() => {
+    const writers = this.book.value()?.writers ?? [];
+    return writers.length ? names(writers) : undefined;
+  });
   /** Detalles y ejemplares en una fila hasta abajo (apilados si no caben); la tabla, más ancha. */
   protected readonly columns =
-    'grid gap-6 @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:grid-cols-[32rem_minmax(0,1fr)]';
+    'grid gap-8 @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:grid-cols-[30rem_minmax(0,1fr)]';
+  /** Como las etiquetas de la lista de libros. */
+  protected readonly tagChip =
+    'border-indigo-600/20 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300';
+  protected readonly tagChips = computed(() =>
+    (this.book.value()?.tags ?? []).map((label): Chip => ({
+      label,
+      variant: 'outline',
+      class: this.tagChip,
+    })),
+  );
+  /** Si los descriptores están abiertos, con todos a la vista. */
+  protected readonly tagsOpen = signal(false);
   protected readonly icons = {
+    add: lucidePlus,
+    edit: lucidePencil,
+    collapse: lucideChevronUp,
     damaged: lucideWrench,
     outdated: lucideTag,
     error: lucideCircleAlert,
