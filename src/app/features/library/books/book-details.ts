@@ -1,5 +1,8 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
+import { injectBrnDialogContext } from '@spartan-ng/brain/dialog';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmDialogImports, HlmDialogService } from '@spartan-ng/helm/dialog';
 import {
   lucideBarcode,
   lucideBookOpen,
@@ -12,23 +15,37 @@ import {
   lucideLanguages,
   lucideLayers,
   lucideLibrary,
+  lucideArrowUpRight,
   lucideNotebookPen,
   lucidePalette,
   lucidePenLine,
 } from '@ng-icons/lucide';
-import { volumeName, names, type BookListItem } from './book';
+import { volumeName, names, type BookListItem, type Contributor } from './book';
+import { PeopleField } from './people-field';
 
 interface Field {
   label: string;
   value: string;
   icon: string;
+  /** Si son personas, sus nombres: en la tarjeta, los que caben y cuántos faltan (ver `PeopleField`). */
+  names?: string[];
 }
+
+/** Un tipo de colaborador, en singular o plural según cuántos haya. */
+const people = (list: Contributor[], one: string, many: string, icon: string): Field => ({
+  label: list.length > 1 ? many : one,
+  value: names(list),
+  icon,
+  names: list.map((p) => p.name),
+});
 
 interface Group {
   title: string;
   fields: Field[];
   /** Sus datos van por columnas, de 5 en 5; si no, por filas. */
   fill: boolean;
+  /** Los valores se cortan en una línea y se ven enteros en un diálogo. */
+  truncate: boolean;
 }
 
 /**
@@ -43,27 +60,12 @@ const groups = (b: BookListItem): Group[] => [
   {
     title: 'Detalles',
     fill: true,
+    truncate: true,
     fields: [
-      {
-        label: b.writers.length > 1 ? 'Escritores' : 'Escritor',
-        value: names(b.writers),
-        icon: lucidePenLine,
-      },
-      {
-        label: b.illustrators.length > 1 ? 'Ilustradores' : 'Ilustrador',
-        value: names(b.illustrators),
-        icon: lucidePalette,
-      },
-      {
-        label: b.translators.length > 1 ? 'Traductores' : 'Traductor',
-        value: names(b.translators),
-        icon: lucideLanguages,
-      },
-      {
-        label: b.editors.length > 1 ? 'Editores' : 'Editor',
-        value: names(b.editors),
-        icon: lucideNotebookPen,
-      },
+      people(b.writers, 'Escritor', 'Escritores', lucidePenLine),
+      people(b.illustrators, 'Ilustrador', 'Ilustradores', lucidePalette),
+      people(b.translators, 'Traductor', 'Traductores', lucideLanguages),
+      people(b.editors, 'Editor', 'Editores', lucideNotebookPen),
       { label: 'Editorial', value: b.publisherName ?? '', icon: lucideBuilding2 },
       {
         label: 'Colección',
@@ -79,6 +81,7 @@ const groups = (b: BookListItem): Group[] => [
   {
     title: 'Clasificación',
     fill: false,
+    truncate: false,
     fields: [
       { label: 'Categoría', value: b.category ?? '', icon: lucideFolder },
       { label: 'Subcategoría', value: b.subcategory ?? '', icon: lucideFolderTree },
@@ -92,11 +95,13 @@ const groups = (b: BookListItem): Group[] => [
  * Ficha del libro, junto a los ejemplares en su página: detalles y, debajo,
  * clasificación, cada una en una tarjeta con sus datos en dos columnas del
  * mismo ancho (ver `BY_COLUMNS`). Cada dato lleva su icono, el nombre encima
- * y el valor debajo. Sale todo aunque esté vacío, con «---».
+ * y el valor debajo. Sale todo aunque esté vacío, con «---». En los detalles
+ * los valores se cortan en una línea; el botón de la cabecera los abre enteros
+ * en un diálogo.
  */
 @Component({
   selector: 'app-book-details',
-  imports: [NgIcon],
+  imports: [HlmButtonImports, NgIcon, PeopleField],
   host: { class: 'flex min-h-0 flex-col gap-8' },
   template: `
     @for (g of groups(); track g.title; let i = $index) {
@@ -104,13 +109,27 @@ const groups = (b: BookListItem): Group[] => [
         class="flex shrink-0 flex-col rounded-md border bg-card @4xl/main:flex-1"
         [attr.aria-labelledby]="'details-' + i"
       >
-        <h2 class="px-4 py-3.5 text-base font-medium" [id]="'details-' + i">
-          {{ g.title }}
-        </h2>
+        <div class="flex items-center justify-between gap-4 px-4 py-3.5">
+          <h2 class="text-base font-medium" [id]="'details-' + i">{{ g.title }}</h2>
+          @if (g.truncate) {
+            <button
+              hlmBtn
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              class="-my-1 text-muted-foreground"
+              aria-label="Ver completos"
+              title="Ver completos"
+              (click)="open(g)"
+            >
+              <ng-icon [svg]="icons.expand" />
+            </button>
+          }
+        </div>
         <div class="mx-4 h-px bg-border" aria-hidden="true"></div>
         <dl class="gap-x-8 px-4 pt-4" [class]="g.fill ? byColumns : byRows">
           @for (f of g.fields; track f.label) {
-            <div class="mb-4 flex items-center gap-3">
+            <div class="mb-4 flex min-w-0 items-center gap-3">
               <span
                 class="flex size-9 shrink-0 items-center justify-center rounded-full border"
                 [class.text-muted-foreground]="!f.value"
@@ -118,12 +137,20 @@ const groups = (b: BookListItem): Group[] => [
               >
                 <ng-icon [svg]="f.icon" />
               </span>
-              <div class="min-w-0 text-sm">
-                <dt class="text-xs text-muted-foreground">{{ f.label }}</dt>
-                <dd class="break-words" [class.text-muted-foreground]="!f.value">
-                  {{ f.value || '---' }}
-                </dd>
-              </div>
+              @if (g.truncate && f.names) {
+                <div appPeopleField [label]="f.label" [names]="f.names"></div>
+              } @else {
+                <div class="min-w-0 text-sm">
+                  <dt class="text-xs text-muted-foreground">{{ f.label }}</dt>
+                  <dd
+                    [class]="g.truncate ? 'truncate' : 'break-words'"
+                    [class.text-muted-foreground]="!f.value"
+                    [attr.title]="g.truncate && f.value ? f.value : null"
+                  >
+                    {{ f.value || '---' }}
+                  </dd>
+                </div>
+              }
             </div>
           }
         </dl>
@@ -137,4 +164,49 @@ export class BookDetails {
   protected readonly groups = computed(() => groups(this.book()));
   protected readonly byColumns = BY_COLUMNS;
   protected readonly byRows = BY_ROWS;
+  protected readonly icons = { expand: lucideArrowUpRight };
+  private readonly dialog = inject(HlmDialogService);
+
+  /** Abre los datos de la tarjeta, enteros, en un diálogo. */
+  protected open(group: Group) {
+    this.dialog.open(DetailsDialog, {
+      closeLabel: 'Cerrar',
+      contentClass: 'sm:max-w-2xl',
+      context: group,
+    });
+  }
+}
+
+/** Los datos de una tarjeta de la ficha, sin cortar. */
+@Component({
+  selector: 'app-details-dialog',
+  imports: [HlmDialogImports, NgIcon],
+  host: { class: 'flex flex-col gap-6' },
+  template: `
+    <div hlmDialogHeader>
+      <h2 hlmDialogTitle class="text-lg">{{ group.title }}</h2>
+    </div>
+    <dl class="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+      @for (f of group.fields; track f.label) {
+        <div class="flex items-start gap-3">
+          <span
+            class="flex size-9 shrink-0 items-center justify-center rounded-full border"
+            [class.text-muted-foreground]="!f.value"
+            aria-hidden="true"
+          >
+            <ng-icon [svg]="f.icon" />
+          </span>
+          <div class="min-w-0 text-sm">
+            <dt class="text-xs text-muted-foreground">{{ f.label }}</dt>
+            <dd class="break-words" [class.text-muted-foreground]="!f.value">
+              {{ f.value || '---' }}
+            </dd>
+          </div>
+        </div>
+      }
+    </dl>
+  `,
+})
+class DetailsDialog {
+  protected readonly group = injectBrnDialogContext<Group>();
 }

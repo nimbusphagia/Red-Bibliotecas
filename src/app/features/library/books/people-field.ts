@@ -1,0 +1,95 @@
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterRenderEffect,
+  computed,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
+
+/**
+ * Nombre y valor de un dato con varias personas (escritores, ilustradores…),
+ * en una línea: los nombres que caben enteros, separados por comas, y junto al
+ * nombre del dato, entre paréntesis, cuántos no se ven, que los lista en un
+ * tooltip. Si no cabe ni el primero, se corta con «…». Para saber cuántos
+ * caben los pinta en una capa invisible y la mide cada vez que cambia el ancho
+ * o los nombres.
+ *
+ * Va en un `<div>` dentro de un `<dl>`: `<div appPeopleField label="…" [names]="…">`.
+ */
+@Component({
+  // Un <div> y no un elemento propio: dentro de un <dl> solo valen <div>, <dt> y <dd>.
+  // eslint-disable-next-line @angular-eslint/component-selector
+  selector: 'div[appPeopleField]',
+  imports: [HlmTooltipImports],
+  host: { class: 'relative min-w-0 flex-1 text-sm' },
+  template: `
+    <div
+      #measure
+      aria-hidden="true"
+      class="pointer-events-none invisible absolute top-0 left-0 whitespace-nowrap"
+    >
+      @for (name of names(); track $index) {
+        <span>{{ $index ? ', ' : '' }}{{ name }}</span>
+      }
+    </div>
+
+    <dt class="flex items-center gap-1.5 text-xs text-muted-foreground">
+      {{ label() }}
+      @if (hidden().length) {
+        <span tabindex="0" class="tabular-nums" [hlmTooltip]="hiddenLabel()">
+          <span aria-hidden="true">({{ hidden().length }})</span>
+          <span class="sr-only">y además: {{ hiddenLabel() }}</span>
+        </span>
+      }
+    </dt>
+    <dd #value class="truncate" [class.text-muted-foreground]="!names().length" [title]="all()">
+      @if (names().length) {
+        {{ shown().join(', ') }}
+      } @else {
+        ---
+      }
+    </dd>
+  `,
+})
+export class PeopleField {
+  readonly label = input.required<string>();
+  readonly names = input.required<string[]>();
+
+  private readonly measure = viewChild.required<ElementRef<HTMLElement>>('measure');
+  private readonly value = viewChild.required<ElementRef<HTMLElement>>('value');
+  private readonly width = signal(0);
+  private readonly fitting = signal(Infinity);
+
+  protected readonly shown = computed(() => this.names().slice(0, this.fitting()));
+  protected readonly hidden = computed(() => this.names().slice(this.fitting()));
+  protected readonly hiddenLabel = computed(() => this.hidden().join(', '));
+  protected readonly all = computed(() => this.names().join(', '));
+
+  constructor() {
+    const observer = new ResizeObserver(() =>
+      this.width.set(this.value().nativeElement.clientWidth),
+    );
+    afterRenderEffect(() => observer.observe(this.value().nativeElement));
+    inject(DestroyRef).onDestroy(() => observer.disconnect());
+
+    afterRenderEffect(() => {
+      this.names();
+      const width = this.width();
+      const items = Array.from(this.measure().nativeElement.children) as HTMLElement[];
+      const end = (i: number) => items[i].offsetLeft + items[i].offsetWidth;
+      if (!items.length || end(items.length - 1) <= width) {
+        this.fitting.set(items.length);
+        return;
+      }
+      // Siempre al menos uno, aunque se corte.
+      let n = 1;
+      while (n < items.length - 1 && end(n) <= width) n++;
+      this.fitting.set(n);
+    });
+  }
+}
