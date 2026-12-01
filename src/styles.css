@@ -16,6 +16,8 @@
   --radius: 0.625rem;
   --background: oklch(0.93 0 0);
   --foreground: oklch(0.145 0 0);
+  --surface: oklch(0.955 0 0);
+  --top-bar: oklch(0.943 0 0);
   --card: oklch(0.99 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(0.99 0 0);
@@ -29,6 +31,8 @@
   --accent: oklch(0.91 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
+  --damaged: oklch(0.6 0.17 20);
+  --outdated: oklch(0.66 0.11 70);
   --border: oklch(0.88 0 0);
   --input: oklch(0.88 0 0);
   --ring: oklch(0.708 0 0);
@@ -53,6 +57,8 @@
   --chart-5: oklch(0.645 0.246 16.439);
   --background: oklch(0.201 0.004 286);
   --foreground: oklch(0.985 0 0);
+  --surface: oklch(0.222 0.004 286);
+  --top-bar: oklch(0.212 0.004 286);
   --card: oklch(0.249 0.004 286);
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.269 0.004 286);
@@ -66,6 +72,8 @@
   --accent: oklch(0.286 0.005 286);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
+  --damaged: oklch(0.73 0.15 22);
+  --outdated: oklch(0.8 0.1 75);
   --border: oklch(1 0 0 / 6%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
@@ -81,9 +89,16 @@
 }
 
 /* Enlaces del menú lateral que no son la página actual: un gris algo más
-   apagado que el texto del sidebar, sin transparencia. */
+   apagado que el texto del sidebar, sin transparencia. `surface`: zona de
+   contenido entre el fondo y las tarjetas (la rejilla de libros). `top-bar`:
+   entre el fondo (la cabecera de la página) y `surface`. `damaged` y `outdated`:
+   tonos pastel apagados para los ejemplares dañados y los tejuelos desactualizados. */
 @theme inline {
   --color-sidebar-muted-foreground: var(--sidebar-muted-foreground);
+  --color-surface: var(--surface);
+  --color-top-bar: var(--top-bar);
+  --color-damaged: var(--damaged);
+  --color-outdated: var(--outdated);
 }
 
 @layer base {

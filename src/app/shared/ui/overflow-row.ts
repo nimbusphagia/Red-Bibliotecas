@@ -37,7 +37,7 @@ interface Overflow {
       <span
         hlmBadge
         variant="secondary"
-        class="min-w-5 rounded-full px-1.5 tabular-nums"
+        class="min-w-5 rounded-full px-1.5 text-muted-foreground tabular-nums"
         [attr.tabindex]="overflow() ? 0 : null"
         [hlmTooltip]="overflow()?.label ?? ''"
       >

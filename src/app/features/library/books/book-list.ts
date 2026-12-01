@@ -1,9 +1,22 @@
-import { Component, computed, inject, linkedSignal, resource, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  resource,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
   lucideArrowDown,
   lucideArrowUp,
+  lucideBookCopy,
   lucideCircleAlert,
   lucideLibraryBig,
   lucideLoaderCircle,
@@ -20,12 +33,12 @@ import { HlmEmptyImports } from '@spartan-ng/helm/empty';
 import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
 import { HlmItemImports } from '@spartan-ng/helm/item';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
+import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { setBreadcrumbs } from '../../../layout/breadcrumbs';
 import { PageHeader } from '../../../layout/page-header';
-import { TopBarActions } from '../../../layout/top-bar-actions';
-import type { Option, Sort, SortOption } from '../../../shared/models';
+import type { Option, Page, Sort, SortOption } from '../../../shared/models';
 import { debounced } from '../../../shared/utils/debounced';
-import type { BookListItem, BookSort } from './book';
+import type { BookListItem, BookSort, CatalogStats } from './book';
 import { BOOK_COLUMNS, BookItem } from './book-item';
 import { BookService } from './book.service';
 import { WorkingLibrary } from '../working-library';
@@ -38,8 +51,6 @@ import {
 import { QuickFilter } from './filters/quick-filter';
 
 const PAGE_SIZE = 20;
-/** Distancia al final de la lista (px) a la que se pide la siguiente página. */
-const END_THRESHOLD = 80;
 /** Espera antes de pedirla: muestra el loader y espacia las llamadas al hacer scroll. */
 const MORE_DELAY = 500;
 
@@ -85,116 +96,166 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
     HlmInputGroupImports,
     HlmItemImports,
     HlmSkeletonImports,
+    HlmTooltipImports,
     NgIcon,
     PageHeader,
     QuickFilter,
     RouterLink,
-    TopBarActions,
   ],
   // Con libros, sin el padding inferior del layout: la lista llega al borde de
   // la pantalla. Sin libros (o con error) se queda, para que el aviso respire.
   host: {
-    class: 'flex min-h-0 flex-1 flex-col gap-6',
-    '[class.-mb-5]': 'showList()',
-    '[class.md:-mb-8]': 'showList()',
+    class: 'flex flex-1 flex-col gap-6',
+    '[class.-mb-6]': 'showList()',
+    '[class.md:-mb-10]': 'showList()',
   },
   template: `
-    <!-- Cabecera y filtros aplicados, juntos; el resto de secciones, más separadas. -->
-    <div class="flex flex-col gap-5">
-      <app-page-header
-        title="Libros"
-        description="Busca en el catálogo de la biblioteca y consulta los ejemplares de cada libro."
-      >
-        <!-- Buscador y filtro a la derecha del título; en pantallas estrechas bajan a su propia fila. -->
-        <div class="flex w-full items-center gap-3 self-end @2xl/main:ms-auto @2xl/main:w-auto">
-          <div hlmInputGroup class="min-w-0 flex-1 @2xl/main:w-96 @2xl/main:flex-none">
-            <input
-              #searchBox
-              hlmInputGroupInput
-              type="search"
-              aria-label="Buscar libros"
-              placeholder="Buscar por título, autor, editorial, serie..."
-              [value]="search()"
-              (input)="search.set(searchBox.value)"
-            />
-            <div hlmInputGroupAddon>
-              <ng-icon [svg]="icons.search" />
-            </div>
-          </div>
-
-          <button
-            hlmBtn
-            type="button"
-            variant="outline"
-            size="icon"
-            class="relative shrink-0"
-            [attr.aria-label]="
-              activeFilters() > 0 ? 'Filtros (' + activeFilters() + ' activos)' : 'Filtros'
-            "
-            title="Filtros"
-            (click)="openFilters()"
-          >
-            <ng-icon [svg]="icons.filters" />
-            @if (activeFilters() > 0) {
-              <span
-                hlmBadge
-                aria-hidden="true"
-                class="absolute -end-1.5 -top-1.5 h-4 min-w-4 px-1 tabular-nums"
-              >
-                {{ activeFilters() }}
-              </span>
-            }
-          </button>
-        </div>
-      </app-page-header>
-
-      <ng-template appTopBarActions>
-        <a hlmBtn size="sm" routerLink="nuevo">
-          <ng-icon [svg]="icons.add" />
-          Registrar
-        </a>
-      </ng-template>
-
+    <!-- Con el padding del layout, 24px arriba: los mismos que bajo el buscador. -->
+    <app-page-header
+      #header
+      class="pt-4 md:pt-3"
+      title="Libros"
+      [icon]="icons.books"
+      description="Busca en el catálogo de la biblioteca y consulta los ejemplares de cada libro."
+    >
       <!--
-        Filtros rápidos, cada uno en su sitio esté puesto o no, y tras ellos el
-        resto de los aplicados (clic en uno lo quita).
+        Cifras de la biblioteca, sin filtros, a la izquierda del botón de registrar:
+        icono y número (el nombre, en un tooltip); si fallan, no se muestran.
       -->
-      <ul class="flex flex-wrap gap-2" aria-label="Filtros">
-        @for (q of quickFilters; track q.key) {
-          <li class="flex max-w-full">
-            <app-quick-filter
-              [name]="q.name"
-              [value]="filters()[q.key]"
-              [fetchOptions]="q.fetch"
-              [emptyText]="
-                q.key === 'subcategory' && !filters().category
-                  ? 'Elige antes una categoría.'
-                  : undefined
-              "
-              (picked)="setFilter(q.key, $event)"
-              (cleared)="removeFilter(q.key)"
-            />
-          </li>
-        }
-        @for (chip of chips(); track chip.key) {
-          @if (!isQuick(chip.key)) {
-            <li>
-              <button
-                hlmBadge
-                type="button"
-                variant="outline"
-                class="h-7 max-w-full px-3 text-sm hover:bg-accent hover:text-accent-foreground"
-                [attr.aria-label]="'Quitar filtro ' + chip.name + ': ' + chip.label"
-                (click)="removeFilter(chip.key)"
+      @if (!stats.error()) {
+        <dl class="ms-auto flex gap-x-5" aria-label="Resumen de la biblioteca">
+          @for (s of statCards; track s.key) {
+            <div class="flex items-center gap-2 text-muted-foreground" [hlmTooltip]="s.label">
+              <span
+                class="flex size-8 shrink-0 items-center justify-center rounded-full border"
+                aria-hidden="true"
               >
-                <ng-icon [svg]="icons.remove" class="text-muted-foreground" aria-hidden="true" />
-                <span class="text-muted-foreground">{{ chip.name }}:</span>
-                <span class="truncate">{{ chip.label }}</span>
-              </button>
+                <ng-icon [svg]="s.icon" class="text-base" />
+              </span>
+              <!-- El nombre, para lectores de pantalla; a la vista, en el tooltip. -->
+              <dt class="sr-only">{{ s.label }}</dt>
+              <dd class="text-sm tabular-nums">
+                @if (stats.value(); as value) {
+                  {{ value[s.key].toLocaleString('es') }}
+                } @else {
+                  <div hlmSkeleton class="h-4 w-8"></div>
+                }
+              </dd>
+            </div>
+          }
+        </dl>
+        <div class="h-6 w-px bg-border" aria-hidden="true"></div>
+      }
+      <a
+        hlmBtn
+        size="icon"
+        class="shrink-0"
+        [class.ms-auto]="stats.error()"
+        routerLink="nuevo"
+        aria-label="Registrar libro"
+        title="Registrar libro"
+      >
+        <ng-icon [svg]="icons.add" strokeWidth="2.75" />
+      </a>
+    </app-page-header>
+
+    <!--
+        Botón de filtros y filtros rápidos a la izquierda y el buscador a la derecha;
+        en pantallas estrechas el buscador va en su propia fila, encima.
+        La página hace scroll entera: la cabecera se va y esta barra se queda
+        pegada arriba, con fondo de borde a borde (los márgenes negativos
+        compensan el padding del layout y el suyo propio). El sticky se pega
+        dentro del padding superior del layout (pt-2 / md:pt-3): el top negativo
+        lo anula para que no quede una franja por la que se vean las tarjetas.
+        Ya pegada, lleva menos padding; el margen inferior compensa lo que quita
+        (el superior no cambia) para que su hueco en la página no varíe y nada salte.
+      -->
+    <div
+      #bar
+      class="sticky -top-2 z-10 -mx-6 -mt-6 flex flex-wrap items-start gap-x-3 gap-y-3 bg-background px-6 transition-[padding,margin] md:-top-3 md:-mx-10 md:px-10"
+      [class]="stuck() ? '-mb-1 border-b pt-3 pb-4' : '-mb-6 border-b border-transparent py-6'"
+    >
+      <div class="flex min-w-0 flex-1 items-start gap-3">
+        <button
+          hlmBtn
+          type="button"
+          variant="outline"
+          size="icon"
+          class="relative shrink-0"
+          [attr.aria-label]="
+            activeFilters() > 0 ? 'Filtros (' + activeFilters() + ' activos)' : 'Filtros'
+          "
+          title="Filtros"
+          (click)="openFilters()"
+        >
+          <ng-icon [svg]="icons.filters" />
+          @if (activeFilters() > 0) {
+            <span
+              hlmBadge
+              aria-hidden="true"
+              class="absolute -end-1.5 -top-1.5 h-4 min-w-4 px-1 tabular-nums"
+            >
+              {{ activeFilters() }}
+            </span>
+          }
+        </button>
+
+        <!--
+            Filtros rápidos, cada uno en su sitio esté puesto o no, y tras ellos el
+            resto de los aplicados (clic en uno lo quita).
+          -->
+        <ul class="flex min-w-0 flex-1 flex-wrap gap-2 py-1" aria-label="Filtros">
+          @for (q of quickFilters; track q.key) {
+            <li class="flex max-w-full">
+              <app-quick-filter
+                [name]="q.name"
+                [value]="filters()[q.key]"
+                [fetchOptions]="q.fetch"
+                [emptyText]="
+                  q.key === 'subcategory' && !filters().category
+                    ? 'Elige antes una categoría.'
+                    : undefined
+                "
+                (picked)="setFilter(q.key, $event)"
+                (cleared)="removeFilter(q.key)"
+              />
             </li>
           }
-        }
-      </ul>
+          @for (chip of chips(); track chip.key) {
+            @if (!isQuick(chip.key)) {
+              <li>
+                <button
+                  hlmBadge
+                  type="button"
+                  variant="outline"
+                  class="h-7 max-w-full px-3 text-sm hover:bg-accent hover:text-accent-foreground"
+                  [attr.aria-label]="'Quitar filtro ' + chip.name + ': ' + chip.label"
+                  (click)="removeFilter(chip.key)"
+                >
+                  <ng-icon [svg]="icons.remove" class="text-muted-foreground" aria-hidden="true" />
+                  <span class="text-muted-foreground">{{ chip.name }}:</span>
+                  <span class="truncate">{{ chip.label }}</span>
+                </button>
+              </li>
+            }
+          }
+        </ul>
+      </div>
+
+      <div hlmInputGroup class="order-first w-full shrink-0 @2xl/main:order-none @2xl/main:w-120">
+        <input
+          #searchBox
+          hlmInputGroupInput
+          type="search"
+          aria-label="Buscar libros"
+          placeholder="Buscar por título, autor, editorial, serie..."
+          [value]="search()"
+          (input)="search.set(searchBox.value)"
+        />
+        <div hlmInputGroupAddon>
+          <ng-icon [svg]="icons.search" />
+        </div>
+      </div>
     </div>
 
     @if (books.error()) {
@@ -211,17 +272,19 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
         </div>
       </div>
     } @else if (showList()) {
-      <!-- La lista ocupa todo el alto que queda, aunque tenga pocas filas. -->
-      <div class="flex min-h-0 flex-1 gap-6">
+      <!--
+        La lista ocupa todo el alto que queda, aunque tenga pocas filas, sobre
+        un fondo algo más claro y de borde a borde que la separa de la cabecera
+        y el buscador, pegada al borde inferior de la barra sticky.
+      -->
+      <div class="-mx-6 flex flex-1 gap-6 border-t bg-surface px-6 pt-6 md:-mx-10 md:px-10">
         <!--
-          Cabecera y tarjetas en una misma columna. Si no cabe en el alto que queda,
-          se encoge y las tarjetas hacen scroll (solo vertical, sin barra visible)
-          bajo la cabecera, que se queda fija.
+          Cabecera y tarjetas en una misma columna; el scroll lo lleva la página.
           Las listas son \`relative\` para que los \`sr-only\` (absolutos) de las filas
-          queden dentro de su scroll y no alarguen el de la página.
+          queden dentro de ellas y no alarguen el scroll.
         -->
-        <div class="flex min-h-0 min-w-0 flex-1 flex-col">
-          <div class="flex min-h-0 flex-1 flex-col gap-4">
+        <div class="flex min-w-0 flex-1 flex-col">
+          <div class="flex flex-1 flex-col gap-4">
             <!-- La cabecera sigue visible al cargar para que no salte al reordenar. -->
             @if (showHeader) {
               <div
@@ -251,15 +314,15 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
                 <span [class]="cols.copies">Ejemplares</span>
               </div>
             }
-            @if (books.isLoading() || library.libraries.isLoading()) {
+            @if (skeleton()) {
               <ul
                 role="status"
                 aria-label="Cargando"
-                class="relative no-scrollbar grid min-h-0 flex-1 grid-cols-1 content-start gap-8 overflow-x-hidden overflow-y-auto pb-5 md:pb-8 @2xl/main:grid-cols-2"
+                class="relative grid grid-cols-1 content-start gap-8 pb-6 md:pt-4 md:pb-10 @2xl/main:grid-cols-2"
               >
                 @for (i of placeholders; track i) {
                   <!-- Las tres líneas de la tarjeta, con sus mismas medidas. -->
-                  <li [class]="cardCell + ' flex-col gap-4 rounded-md border bg-card p-5'">
+                  <li [class]="cardCell + ' flex-col gap-4 rounded-sm border bg-card p-5'">
                     <div class="flex h-5.5 items-center">
                       <div hlmSkeleton class="h-4 w-2/5"></div>
                     </div>
@@ -277,12 +340,18 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
                 }
               </ul>
             } @else {
-              <!-- Las filas de la rejilla miden lo que la tarjeta más alta: sin
-                   altura propia (el scroll lo lleva el div), 1fr toma su contenido. -->
+              <!--
+                Las filas de la rejilla miden lo que la tarjeta más alta. Arriba (con el
+                hueco bajo el buscador) y abajo, lo mismo que a los lados: 24px / md:40px.
+              -->
+              <!--
+                Con otra búsqueda en camino se siguen viendo los resultados anteriores,
+                atenuados (con un retraso, para que una respuesta rápida no parpadee).
+              -->
               <div
-                #list
-                class="relative no-scrollbar flex min-h-0 flex-1 flex-col gap-y-8 overflow-x-hidden overflow-y-auto pb-5 md:pb-8"
-                (scroll)="onScroll(list)"
+                class="relative flex flex-col gap-y-8 pb-6 transition-opacity md:pt-4 md:pb-10"
+                [class]="books.isLoading() ? 'opacity-50 delay-200' : 'delay-0'"
+                [attr.aria-busy]="books.isLoading()"
               >
                 <ul hlmItemGroup class="grid auto-rows-fr grid-cols-1 gap-8 @2xl/main:grid-cols-2">
                   @for (book of items(); track book.id) {
@@ -290,13 +359,26 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
                       <app-book-item [book]="book" (filterBy)="toggleFilter($event)" />
                     </li>
                   }
+                  <!--
+                    Con dos columnas, un hueco completa la última fila si queda impar;
+                    muestra cuántos libros van cargados de los que hay.
+                  -->
+                  @if (items().length % 2) {
+                    <li
+                      class="hidden items-center justify-center rounded-sm border border-dashed border-foreground/15 p-5 text-center text-sm text-muted-foreground @2xl/main:flex"
+                    >
+                      {{ items().length.toLocaleString('es') }}/{{ total().toLocaleString('es') }}
+                      libros
+                    </li>
+                  }
                 </ul>
                 <!--
-                  La siguiente página se pide al llegar al final con el scroll; el
-                  botón queda para cuando la lista no llega a tener scroll.
+                  La siguiente página se pide cuando esta fila entra en pantalla; el
+                  botón queda para cuando ya estaba a la vista y no hubo scroll.
                 -->
                 @if (hasMore()) {
                   <div
+                    #end
                     role="status"
                     class="flex items-center justify-center gap-3 px-4 py-3 text-sm text-muted-foreground"
                   >
@@ -338,7 +420,32 @@ export class BookList {
 
   constructor() {
     setBreadcrumbs(() => [{ label: 'Libros', icon: lucideLibraryBig }]);
+
+    // El scroll lo lleva el contenedor del layout, padre de la página.
+    // En el constructor el host aún no está en el DOM: se busca al renderizar.
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    let scroller: HTMLElement | null = null;
+    // Pegada = más abajo de donde la deja el flujo: justo tras la cabecera
+    // (el gap de la página menos su margen superior).
+    const onScroll = () => {
+      const bar = this.bar().nativeElement;
+      const offset =
+        parseFloat(getComputedStyle(host).rowGap) + parseFloat(getComputedStyle(bar).marginTop);
+      const natural = this.header().nativeElement.getBoundingClientRect().bottom + offset;
+      this.stuck.set(bar.getBoundingClientRect().top > natural + 1);
+    };
+    afterNextRender(() => {
+      scroller = host.parentElement;
+      scroller?.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+    });
+    inject(DestroyRef).onDestroy(() => scroller?.removeEventListener('scroll', onScroll));
   }
+
+  /** Barra del buscador y si está pegada arriba (con la página ya desplazada). */
+  private readonly bar = viewChild.required<ElementRef<HTMLElement>>('bar');
+  private readonly header = viewChild.required('header', { read: ElementRef<HTMLElement> });
+  protected readonly stuck = signal(false);
 
   protected readonly sorts = SORTS;
   protected readonly cols = BOOK_COLUMNS;
@@ -357,6 +464,7 @@ export class BookList {
   /** Cabecera con el orden; oculta mientras se prueban las filas como tarjetas. */
   protected readonly showHeader = false;
   protected readonly icons = {
+    books: lucideLibraryBig,
     add: lucidePlus,
     search: lucideSearch,
     asc: lucideArrowUp,
@@ -435,58 +543,95 @@ export class BookList {
   });
 
   /** La primera página. Las siguientes se suman en `extra` y se descartan cuando esta cambia. */
+  /** Cifras de la biblioteca de trabajo, en la cabecera. */
+  protected readonly stats = resource({
+    params: () => this.library.current(),
+    loader: ({ params }) => this.service.stats(params),
+  });
+  protected readonly statCards: { key: keyof CatalogStats; label: string; icon: string }[] = [
+    { key: 'books', label: 'Libros', icon: lucideLibraryBig },
+    { key: 'copies', label: 'Ejemplares', icon: lucideBookCopy },
+  ];
+
   protected readonly books = resource({
     params: this.criteria,
     loader: ({ params }) => this.service.list({ ...params, limit: PAGE_SIZE, offset: 0 }),
     defaultValue: { items: [], total: 0 },
   });
+  /**
+   * La última primera página que llegó. Mientras se carga otra se queda la
+   * anterior, en vez de vaciar la lista y mostrar el esqueleto en cada búsqueda.
+   */
+  private readonly page = linkedSignal<
+    Page<BookListItem> | undefined,
+    Page<BookListItem> | undefined
+  >({
+    source: () => {
+      const status = this.books.status();
+      return status === 'resolved' || status === 'local' ? this.books.value() : undefined;
+    },
+    computation: (value, previous) => value ?? previous?.value,
+  });
   private readonly extra = linkedSignal<unknown, BookListItem[]>({
-    source: this.books.value,
+    source: this.page,
     computation: () => [],
   });
   protected readonly more = linkedSignal<unknown, 'idle' | 'loading' | 'error'>({
-    source: this.books.value,
+    source: this.page,
     computation: () => 'idle',
   });
-  protected readonly items = computed(() => [...this.books.value().items, ...this.extra()]);
+  protected readonly items = computed(() => [...(this.page()?.items ?? []), ...this.extra()]);
+  /** Esqueleto solo en la primera carga, sin resultados anteriores que mostrar. */
+  protected readonly skeleton = computed(
+    () => !this.page() && (this.books.isLoading() || this.library.libraries.isLoading()),
+  );
   /** Lista (o su esqueleto) en vez del aviso de error o de vacío. */
   protected readonly showList = computed(
-    () =>
-      !this.books.error() &&
-      (this.books.isLoading() ||
-        this.library.libraries.isLoading() ||
-        this.books.value().items.length > 0),
+    () => !this.books.error() && (this.skeleton() || this.items().length > 0),
   );
-  protected readonly hasMore = computed(() => this.items().length < this.books.value().total);
+  protected readonly total = computed(() => this.page()?.total ?? 0);
+  protected readonly hasMore = computed(() => this.items().length < this.total());
 
-  /** Cerca del final pide más; no tras un error, para no reintentar solo con cada scroll. */
-  protected onScroll(list: HTMLElement) {
-    const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < END_THRESHOLD;
-    if (atEnd && this.more() === 'idle' && this.hasMore()) this.loadMore();
-  }
+  /** Fila del final de la lista (con su loader o botón), mientras haya más páginas. */
+  private readonly end = viewChild<ElementRef<HTMLElement>>('end');
+
+  /**
+   * Al entrar en pantalla la fila del final, pide más; no tras un error, para
+   * no reintentar solo con cada scroll.
+   */
+  private readonly loadOnEnd = effect((onCleanup) => {
+    const end = this.end()?.nativeElement;
+    if (!end) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting && this.more() === 'idle' && this.hasMore()) this.loadMore();
+    });
+    observer.observe(end);
+    onCleanup(() => observer.disconnect());
+  });
 
   protected async loadMore() {
-    if (this.more() === 'loading') return;
-    const first = this.books.value();
+    // Con otra búsqueda en camino, la página siguiente sería de la anterior.
+    if (this.more() === 'loading' || this.books.isLoading()) return;
+    const first = this.page();
     const criteria = this.criteria();
     if (!criteria) return;
     this.more.set('loading');
     try {
       await delay(MORE_DELAY);
-      if (first !== this.books.value()) return;
+      if (first !== this.page()) return;
       const page = await this.service.list({
         ...criteria,
         limit: PAGE_SIZE,
         offset: this.items().length,
       });
       // Si mientras tanto cambió la búsqueda (o se recargó), esta página ya no sirve.
-      if (first !== this.books.value()) return;
+      if (first !== this.page()) return;
       // Sin repetidos por si el catálogo cambió entre páginas.
       const seen = new Set(this.items().map((b) => b.id));
       this.extra.update((list) => [...list, ...page.items.filter((b) => !seen.has(b.id))]);
       this.more.set('idle');
     } catch {
-      if (first === this.books.value()) this.more.set('error');
+      if (first === this.page()) this.more.set('error');
     }
   }
 

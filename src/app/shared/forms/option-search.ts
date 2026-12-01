@@ -1,4 +1,13 @@
-import { Component, computed, input, model, resource, signal } from '@angular/core';
+import {
+  booleanAttribute,
+  Component,
+  computed,
+  input,
+  model,
+  output,
+  resource,
+  signal,
+} from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
 import { lucideSearch, lucideX } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -23,7 +32,9 @@ let nextId = 0;
     <div hlmField class="gap-2" (focusout)="onFocusOut($event)">
       <label hlmFieldLabel [for]="inputId">{{ label() }}</label>
       @if (value(); as selected) {
-        <div class="flex h-9 items-center gap-2 rounded-md border border-input shadow-xs dark:bg-input/30 ps-3 pe-1">
+        <div
+          class="flex h-9 items-center gap-2 rounded-md border border-input ps-3 pe-1 shadow-xs dark:bg-input/30"
+        >
           <span class="flex-1 truncate">{{ selected.label }}</span>
           <button
             hlmBtn
@@ -37,54 +48,59 @@ let nextId = 0;
           </button>
         </div>
       } @else {
-        <div hlmInputGroup>
-          <input
-            #box
-            hlmInputGroupInput
-            type="search"
-            placeholder="Buscar..."
-            autocomplete="off"
-            [id]="inputId"
-            [disabled]="disabled()"
-            [attr.aria-expanded]="open()"
-            [value]="search()"
-            (focus)="show()"
-            (input)="search.set(box.value); show()"
-          />
-          <div hlmInputGroupAddon>
-            <ng-icon [svg]="icons.search" />
+        <!-- La lista flota sobre lo de abajo en vez de empujarlo. -->
+        <div class="relative">
+          <div hlmInputGroup>
+            <input
+              #box
+              hlmInputGroupInput
+              type="search"
+              placeholder="Buscar..."
+              autocomplete="off"
+              [id]="inputId"
+              [disabled]="disabled()"
+              [attr.aria-expanded]="open()"
+              [value]="search()"
+              (focus)="show()"
+              (input)="search.set(box.value); show()"
+            />
+            <div hlmInputGroupAddon>
+              <ng-icon [svg]="icons.search" />
+            </div>
           </div>
+          @if (open()) {
+            <div
+              class="absolute inset-x-0 top-full z-50 mt-2 max-h-48 overflow-y-auto rounded-md border bg-muted p-1 shadow-md"
+            >
+              @if (pending()) {
+                <p role="status" class="px-2 py-1.5 text-muted-foreground">Buscando...</p>
+              } @else if (results.error()) {
+                <p role="alert" class="px-2 py-1.5 text-destructive">No se pudo buscar</p>
+              } @else {
+                <ul>
+                  @for (option of results.value(); track option.id) {
+                    <li>
+                      <button
+                        type="button"
+                        class="flex w-full items-baseline gap-2 rounded-sm px-2 py-1.5 text-start hover:bg-foreground/10 focus-visible:bg-foreground/10 focus-visible:outline-none"
+                        (click)="pick(option)"
+                      >
+                        <span class="truncate">{{ option.label }}</span>
+                        @if (option.detail) {
+                          <span class="truncate text-xs text-muted-foreground">
+                            {{ option.detail }}
+                          </span>
+                        }
+                      </button>
+                    </li>
+                  } @empty {
+                    <li class="px-2 py-1.5 text-muted-foreground">Sin resultados</li>
+                  }
+                </ul>
+              }
+            </div>
+          }
         </div>
-        @if (open()) {
-          <div class="max-h-48 overflow-y-auto rounded-md border p-1">
-            @if (pending()) {
-              <p role="status" class="px-2 py-1.5 text-muted-foreground">Buscando...</p>
-            } @else if (results.error()) {
-              <p role="alert" class="px-2 py-1.5 text-destructive">No se pudo buscar</p>
-            } @else {
-              <ul>
-                @for (option of results.value(); track option.id) {
-                  <li>
-                    <button
-                      type="button"
-                      class="flex w-full items-baseline gap-2 rounded-sm px-2 py-1.5 text-start hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
-                      (click)="pick(option)"
-                    >
-                      <span class="truncate">{{ option.label }}</span>
-                      @if (option.detail) {
-                        <span class="truncate text-xs text-muted-foreground">
-                          {{ option.detail }}
-                        </span>
-                      }
-                    </button>
-                  </li>
-                } @empty {
-                  <li class="px-2 py-1.5 text-muted-foreground">Sin resultados</li>
-                }
-              </ul>
-            }
-          </div>
-        }
       }
     </div>
   `,
@@ -95,6 +111,9 @@ export class OptionSearch<Id extends string | number = number> {
   readonly fetchOptions = input.required<(search: string) => Promise<Option<Id>[]>>();
   /** Solo bloquea la búsqueda: una opción ya elegida se puede quitar. */
   readonly disabled = input(false);
+  /** Para elegir varias: avisa con `picked` y vuelve a quedar vacío. */
+  readonly clearOnPick = input(false, { transform: booleanAttribute });
+  readonly picked = output<Option<Id>>();
 
   protected readonly inputId = `option-search-${nextId++}`;
   protected readonly icons = { search: lucideSearch, clear: lucideX };
@@ -129,7 +148,8 @@ export class OptionSearch<Id extends string | number = number> {
   }
 
   protected pick(option: Option<Id>) {
-    this.value.set(option);
+    this.picked.emit(option);
+    if (!this.clearOnPick()) this.value.set(option);
     this.search.set('');
     this.open.set(false);
   }

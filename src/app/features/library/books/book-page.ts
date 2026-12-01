@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, resource, signal } from '@angular/core';
+import { Component, computed, inject, resource, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
   lucideBook,
@@ -16,22 +16,26 @@ import {
 } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmDialogService } from '@spartan-ng/helm/dialog';
 import { HlmEmptyImports } from '@spartan-ng/helm/empty';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
+import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { setBreadcrumbs } from '../../../layout/breadcrumbs';
 import { PageHeader } from '../../../layout/page-header';
 import { type Chip, OverflowChips } from '../../../shared/ui/overflow-chips';
-import { names } from './book';
+import { catalogOf, names } from './book';
 import { BookCopies } from './book-copies';
 import { BookDetails } from './book-details';
 import { BookService } from './book.service';
+import { LabelDialog, type LabelDialogData } from './label-dialog';
 import { LabelText } from './label-text';
+import { NewCopiesDialog, type NewCopiesData } from './new-copies-dialog';
 import { WorkingLibrary } from '../working-library';
 
 /**
  * Página de un libro (`libros/:id`). Arriba, las migas de vuelta a la lista; en
  * la cabecera, el título con los autores, a la derecha el tejuelo (si tiene) y
- * editar, y los avisos (si hay); debajo, en una fila, la ficha (clasificación y
+ * editar (solo el tejuelo, en un diálogo, si es del catálogo compartido), y los avisos (si hay); debajo, en una fila, la ficha (clasificación y
  * detalles) y la tabla de ejemplares.
  */
 @Component({
@@ -43,24 +47,45 @@ import { WorkingLibrary } from '../working-library';
     HlmButtonImports,
     HlmEmptyImports,
     HlmSkeletonImports,
+    HlmTooltipImports,
     LabelText,
     NgIcon,
     OverflowChips,
     PageHeader,
+    RouterLink,
   ],
   // En fila ocupa el alto que queda (sobre el padding del layout, que se
   // mantiene): la ficha se ajusta a ese alto y los ejemplares hacen scroll
-  // por dentro. Apilado, la página crece.
-  host: { class: 'flex flex-1 flex-col gap-6 @4xl/main:min-h-0' },
+  // por dentro. Apilado, la página crece. El fondo, el de la zona de tarjetas
+  // de la lista (surface), de borde a borde: los márgenes negativos cubren el
+  // padding del layout y el padding propio lo repone (arriba, 24px: como la
+  // cabecera de la lista).
+  host: {
+    class:
+      'flex flex-1 flex-col gap-6 bg-surface -mx-6 -mt-2 -mb-6 px-6 pt-6 pb-6 md:-mx-10 md:-mt-3 md:-mb-10 md:px-10 md:pt-6 md:pb-10 @4xl/main:min-h-0',
+  },
   template: `
     <header class="flex flex-col gap-3">
       <app-page-header [title]="book.value()?.title ?? 'Libro'" [description]="writers()">
+        @if (catalog(); as c) {
+          <span
+            pageTitleAddon
+            hlmBadge
+            variant="outline"
+            class="text-muted-foreground"
+            tabindex="0"
+            [attr.aria-label]="c.label"
+            [hlmTooltip]="c.label"
+          >
+            <ng-icon [svg]="c.icon" aria-hidden="true" />
+          </span>
+        }
         <div class="ms-auto flex items-center gap-3">
           @if (label.value(); as code) {
             <span
               hlmBadge
               variant="outline"
-              class="h-auto gap-2 bg-muted px-3 py-1 text-sm"
+              class="h-auto gap-2 bg-muted px-3 py-1 text-sm text-muted-foreground"
               title="Tejuelo del libro"
             >
               <span class="sr-only">Tejuelo:</span>
@@ -68,10 +93,24 @@ import { WorkingLibrary } from '../working-library';
             </span>
             <div class="h-4 w-px bg-border" aria-hidden="true"></div>
           }
-          <button hlmBtn type="button" variant="outline" size="sm">
-            <ng-icon [svg]="icons.edit" />
-            Editar
-          </button>
+          @if (book.value()?.shared) {
+            <button
+              hlmBtn
+              type="button"
+              variant="outline"
+              size="sm"
+              [disabled]="!library.current()"
+              (click)="editLabel()"
+            >
+              <ng-icon [svg]="icons.edit" />
+              Editar
+            </button>
+          } @else {
+            <a hlmBtn variant="outline" size="sm" [routerLink]="['/libros', id(), 'editar']">
+              <ng-icon [svg]="icons.edit" />
+              Editar
+            </a>
+          }
         </div>
       </app-page-header>
 
@@ -128,7 +167,7 @@ import { WorkingLibrary } from '../working-library';
             class="flex min-h-0 flex-col overflow-hidden rounded-md border bg-card @4xl/main:flex-1"
           >
             <div class="flex items-center justify-between gap-4 px-4 py-3.5">
-              <h2 id="copies-heading" class="text-base font-medium">
+              <h2 id="copies-heading" class="text-base font-medium text-muted-foreground">
                 Ejemplares
                 @if (b.copies !== null) {
                   <span class="font-normal text-muted-foreground tabular-nums"
@@ -136,7 +175,14 @@ import { WorkingLibrary } from '../working-library';
                   >
                 }
               </h2>
-              <button hlmBtn type="button" size="xs" class="-my-0.5 h-7 px-3">
+              <button
+                hlmBtn
+                type="button"
+                size="xs"
+                class="-my-0.5 h-7 px-3"
+                [disabled]="!library.current()"
+                (click)="addCopies(b.id)"
+              >
                 <ng-icon [svg]="icons.add" strokeWidth="2.75" />
                 Nuevo
               </button>
@@ -156,7 +202,9 @@ import { WorkingLibrary } from '../working-library';
           >
             @if (tagsOpen()) {
               <div class="flex items-center justify-between gap-4 px-4 py-3.5">
-                <h2 id="tags-heading" class="text-base font-medium">Descriptores</h2>
+                <h2 id="tags-heading" class="text-base font-medium text-muted-foreground">
+                  Descriptores
+                </h2>
                 <button
                   hlmBtn
                   type="button"
@@ -180,7 +228,9 @@ import { WorkingLibrary } from '../working-library';
               </ul>
             } @else {
               <div class="flex items-center gap-4 px-4 py-3">
-                <h2 id="tags-heading" class="shrink-0 text-base font-medium">Descriptores</h2>
+                <h2 id="tags-heading" class="shrink-0 text-base font-medium text-muted-foreground">
+                  Descriptores
+                </h2>
                 <div class="h-4 w-px shrink-0 bg-border" aria-hidden="true"></div>
                 @if (b.tags.length) {
                   <app-overflow-chips
@@ -213,11 +263,12 @@ import { WorkingLibrary } from '../working-library';
 })
 export class BookPage {
   private readonly service = inject(BookService);
-  private readonly library = inject(WorkingLibrary);
+  protected readonly library = inject(WorkingLibrary);
+  private readonly dialog = inject(HlmDialogService);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
 
   /** `undefined` si el id de la URL no es válido: así no se pide nada. */
-  private readonly id = computed(() => {
+  protected readonly id = computed(() => {
     const id = Number(this.params()?.get('id'));
     return Number.isInteger(id) && id > 0 ? id : undefined;
   });
@@ -254,6 +305,10 @@ export class BookPage {
     const n = this.book.value()?.outdatedLabels ?? 0;
     return n === 1 ? '1 tejuelo desactualizado' : `${n} tejuelos desactualizados`;
   });
+  protected readonly catalog = computed(() => {
+    const book = this.book.value();
+    return book && catalogOf(book.shared);
+  });
   /** Bajo el título; los demás colaboradores van en la ficha. */
   protected readonly writers = computed(() => {
     const writers = this.book.value()?.writers ?? [];
@@ -263,8 +318,7 @@ export class BookPage {
   protected readonly columns =
     'grid gap-8 @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:grid-cols-[30rem_minmax(0,1fr)]';
   /** Como las etiquetas de la lista de libros. */
-  protected readonly tagChip =
-    'border-indigo-600/20 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300';
+  protected readonly tagChip = 'h-6 px-2.5 font-normal text-muted-foreground';
   protected readonly tagChips = computed(() =>
     (this.book.value()?.tags ?? []).map((label): Chip => ({
       label,
@@ -274,6 +328,40 @@ export class BookPage {
   );
   /** Si los descriptores están abiertos, con todos a la vista. */
   protected readonly tagsOpen = signal(false);
+  private readonly copies = viewChild(BookCopies);
+
+  /** Pide cuántos ejemplares agregar y, si se agregaron, recarga la lista. */
+  protected addCopies(bookId: number) {
+    const library = this.library.current();
+    if (!library) return;
+    this.dialog
+      .open(NewCopiesDialog, {
+        closeLabel: 'Cerrar',
+        context: { bookId, library } satisfies NewCopiesData,
+      })
+      .closed$.subscribe((added) => {
+        if (added) this.copies()?.reload();
+      });
+  }
+
+  /**
+   * Los del catálogo compartido solo tienen el tejuelo para editar: en un
+   * diálogo, y si se guardó, recarga el de la cabecera.
+   */
+  protected editLabel() {
+    const bookId = this.id();
+    const library = this.library.current();
+    if (bookId === undefined || !library) return;
+    this.dialog
+      .open(LabelDialog, {
+        closeLabel: 'Cerrar',
+        context: { bookId, library } satisfies LabelDialogData,
+      })
+      .closed$.subscribe((saved) => {
+        if (saved) this.label.reload();
+      });
+  }
+
   protected readonly icons = {
     add: lucidePlus,
     edit: lucidePencil,

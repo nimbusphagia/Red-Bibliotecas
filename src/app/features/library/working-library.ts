@@ -24,7 +24,7 @@ const readStored = (accountId: number | undefined) => {
 /**
  * Biblioteca en la que se está trabajando, entre las activas de la
  * institución de la cuenta: libros y ejemplares se buscan solo en ella. Se
- * elige en la página de la cuenta y se recuerda en este navegador; si no hay
+ * elige en la cabecera del menú y se recuerda en este navegador; si no hay
  * ninguna elegida (o ya no existe), es la primera.
  */
 @Injectable({ providedIn: 'root' })
@@ -43,11 +43,16 @@ export class WorkingLibrary {
     defaultValue: [],
   });
 
+  /** Las bibliotecas entre las que elegir; vacía mientras cargan o si falló. */
+  readonly places = computed<readonly Library[]>(() =>
+    this.libraries.hasValue() ? this.libraries.value() : [],
+  );
+
   private readonly chosen = linkedSignal(() => readStored(this.session.account()?.id));
 
   /** `undefined` mientras cargan las bibliotecas o si la institución no tiene. */
   readonly current = computed<Library | undefined>(() => {
-    const list = this.libraries.value();
+    const list = this.places();
     return list.find((l) => l.id === this.chosen()) ?? list[0];
   });
 
