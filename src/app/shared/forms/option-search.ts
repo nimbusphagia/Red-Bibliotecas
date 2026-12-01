@@ -1,4 +1,13 @@
-import { Component, computed, input, model, resource, signal } from '@angular/core';
+import {
+  booleanAttribute,
+  Component,
+  computed,
+  input,
+  model,
+  output,
+  resource,
+  signal,
+} from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
 import { lucideSearch, lucideX } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -102,6 +111,9 @@ export class OptionSearch<Id extends string | number = number> {
   readonly fetchOptions = input.required<(search: string) => Promise<Option<Id>[]>>();
   /** Solo bloquea la búsqueda: una opción ya elegida se puede quitar. */
   readonly disabled = input(false);
+  /** Para elegir varias: avisa con `picked` y vuelve a quedar vacío. */
+  readonly clearOnPick = input(false, { transform: booleanAttribute });
+  readonly picked = output<Option<Id>>();
 
   protected readonly inputId = `option-search-${nextId++}`;
   protected readonly icons = { search: lucideSearch, clear: lucideX };
@@ -136,7 +148,8 @@ export class OptionSearch<Id extends string | number = number> {
   }
 
   protected pick(option: Option<Id>) {
-    this.value.set(option);
+    this.picked.emit(option);
+    if (!this.clearOnPick()) this.value.set(option);
     this.search.set('');
     this.open.set(false);
   }

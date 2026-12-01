@@ -7,6 +7,7 @@ import type { Library } from '../working-library';
 import {
   fullName,
   type BookCopy,
+  type BookForm,
   type BookListItem,
   type BookListParams,
   type BookSort,
@@ -14,6 +15,8 @@ import {
   type Contributor,
   type CopyEntry,
   type CopyStatus,
+  type LabelPart,
+  type LabelPattern,
   type LabelState,
   type Shelf,
 } from './book';
@@ -91,6 +94,20 @@ interface ShelfResponse {
   defaultShelf: boolean;
 }
 
+interface LabelSuggestionResponse {
+  existing: boolean;
+  text: string;
+  parts: {
+    part: LabelPart;
+    required: boolean;
+    editable: boolean;
+    value: string | null;
+    base: string | null;
+    alternatives: string[];
+    malaga: { code: string; entry: string | null; qualifier: string | null }[];
+  }[];
+}
+
 /** Los que cuenta `copies` en la lista: los que conservan su número. */
 const HELD: CopyStatus[] = ['AVAILABLE', 'ON_LOAN'];
 
@@ -144,6 +161,72 @@ const toListItem = (b: BookResponse): BookListItem => ({
 const toOptions = (page: PagedModel<Named>): Option[] =>
   page.content.map((n) => ({ id: n.id, label: n.name }));
 
+const toOption = (n: Named | null): Option | null => n && { id: n.id, label: n.name };
+const authorOption = (a: AuthorResponse): Option => ({ id: a.id, label: fullName(a) });
+const ids = (options: Option[]) => options.map((o) => o.id);
+
+const toForm = (b: BookResponse): BookForm => ({
+  title: b.title,
+  description: b.description ?? '',
+  writers: b.writers.map(authorOption),
+  illustrators: b.illustrators.map(authorOption),
+  translators: b.translators.map(authorOption),
+  editors: b.editors.map(authorOption),
+  publisher: toOption(b.publisher),
+  collection: toOption(b.collection),
+  collectionVolume: b.collectionVolume,
+  series: toOption(b.series),
+  seriesVolume: b.seriesVolume,
+  category: toOption(b.category),
+  subcategory: toOption(b.subcategory),
+  country: b.country ?? '',
+  publicationYear: b.publicationYear,
+  pageCount: b.pageCount,
+  isbn: b.isbn ?? '',
+  deweyNumber: b.deweyNumber ?? '',
+  tags: b.tags.map((t) => ({ id: t.id, label: t.name })),
+});
+
+/** `BookRequest` de SpringLMS: el volumen solo con su colección o serie. */
+const toRequest = (f: BookForm) => ({
+  title: f.title,
+  description: f.description,
+  writerIds: ids(f.writers),
+  illustratorIds: ids(f.illustrators),
+  translatorIds: ids(f.translators),
+  editorIds: ids(f.editors),
+  publisherId: f.publisher?.id ?? null,
+  collectionId: f.collection?.id ?? null,
+  collectionVolume: f.collection ? f.collectionVolume : null,
+  seriesId: f.series?.id ?? null,
+  seriesVolume: f.series ? f.seriesVolume : null,
+  categoryId: f.category?.id ?? null,
+  subcategoryId: f.subcategory?.id ?? null,
+  country: f.country,
+  publicationYear: f.publicationYear,
+  pageCount: f.pageCount,
+  isbn: f.isbn,
+  deweyNumber: f.deweyNumber,
+  tagIds: ids(f.tags),
+});
+
+const toPattern = (s: LabelSuggestionResponse): LabelPattern => ({
+  existing: s.existing,
+  text: s.text,
+  parts: s.parts.map((p) => ({
+    part: p.part,
+    required: p.required,
+    editable: p.editable,
+    value: p.value,
+    derived: [...new Set([p.base, ...p.alternatives].filter((v) => v !== null))],
+    suggestions: p.malaga.map((m) => ({
+      id: m.code,
+      label: m.code,
+      detail: [m.entry, m.qualifier].filter(Boolean).join(', ') || undefined,
+    })),
+  })),
+});
+
 /**
  * Catálogo de libros de la institución de la cuenta: lo compartido por la
  * organización más lo propio de la institución (`scope=ALL`).
@@ -181,6 +264,48 @@ export class BookService {
    */
   async detail(bookId: number): Promise<BookListItem> {
     return toListItem(await this.get<BookResponse>(`books/${bookId}`, new HttpParams()));
+  }
+
+  /** Un libro para editarlo; `shared` si es del catálogo compartido (no se puede). */
+  async editable(bookId: number): Promise<{ form: BookForm; shared: boolean }> {
+    const book = await this.get<BookResponse>(`books/${bookId}`, new HttpParams());
+    return { form: toForm(book), shared: book.institutionId === null };
+  }
+
+  /** Guarda todos los datos del libro (solo los propios de la institución). */
+  async update(bookId: number, form: BookForm): Promise<void> {
+    await firstValueFrom(
+      this.http.put(`/api/institutions/${this.institutionId()}/books/${bookId}`, toRequest(form)),
+    );
+  }
+
+  /** El patrón de tejuelo del libro en la biblioteca o, si no tiene, el que tendría. */
+  async labelPattern(bookId: number, library: Library): Promise<LabelPattern> {
+    return toPattern(
+      await firstValueFrom(
+        this.http.get<LabelSuggestionResponse>(
+          `/api/libraries/${library.id}/books/${bookId}/label-suggestion`,
+        ),
+      ),
+    );
+  }
+
+  /**
+   * Crea el patrón de tejuelo del libro en la biblioteca o, si ya tiene (`reason`
+   * dice por qué cambia; solo bibliotecarios), lo cambia.
+   */
+  async saveLabel(
+    bookId: number,
+    library: Library,
+    parts: Partial<Record<LabelPart, string>>,
+    reason: string | null,
+  ): Promise<void> {
+    const url = `/api/libraries/${library.id}/books/${bookId}/label`;
+    await firstValueFrom(
+      reason === null
+        ? this.http.post(url, { parts })
+        : this.http.put(url, { parts, changeReason: reason }),
+    );
   }
 
   /** Ejemplares del libro en la biblioteca, los mismos que cuenta `copies` en la lista. */
@@ -256,6 +381,12 @@ export class BookService {
         .append('sort', 'firstName,asc'),
     );
     return page.content.map((a) => ({ id: a.id, label: fullName(a) }));
+  }
+
+  async searchTags(search: string): Promise<Option[]> {
+    return toOptions(
+      await this.get('tags', this.query({ search, size: OPTIONS_LIMIT, sort: 'name,asc' })),
+    );
   }
 
   async searchPublishers(search: string): Promise<Option[]> {

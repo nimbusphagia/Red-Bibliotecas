@@ -24,7 +24,7 @@ import { HlmItemImports } from '@spartan-ng/helm/item';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { type Chip, OverflowChips } from '../../../shared/ui/overflow-chips';
 import { OverflowRow } from '../../../shared/ui/overflow-row';
-import { volumeName, names, type BookListItem } from './book';
+import { catalogOf, volumeName, names, type BookListItem } from './book';
 import type { CatalogFilters } from './filters/filter-panel';
 
 /**
@@ -62,7 +62,11 @@ export const BOOK_COLUMNS = {
   host: { class: 'contents' },
   template: `
     @let b = book();
-    <div hlmItem variant="outline" class="relative items-stretch rounded-xs border-foreground/15 bg-card p-5">
+    <div
+      hlmItem
+      variant="outline"
+      class="relative items-stretch rounded-xs border-foreground/15 bg-card p-5"
+    >
       <div hlmItemContent class="min-w-0 gap-4">
         <!-- El título se encoge a la par que los chips; el de ejemplares no. -->
         <div class="flex min-w-0 items-center gap-1.5">
@@ -155,32 +159,44 @@ export const BOOK_COLUMNS = {
           }
         </ul>
 
-        @if (specs().length) {
-          <div class="mt-auto border-t pt-4">
-            <ul appOverflowRow class="gap-2">
-              @for (s of specs(); track s.label) {
-                <li class="flex min-w-0">
-                  <span
-                    hlmBadge
-                    variant="outline"
-                    class="h-7 min-w-0 shrink rounded-full px-3 font-normal text-muted-foreground tabular-nums"
-                    [title]="s.label"
-                  >
-                    <ng-icon [svg]="s.icon" aria-hidden="true" />
-                    <span class="sr-only">{{ s.label }}:</span>
-                    <span class="truncate">{{ s.value }}</span>
-                  </span>
-                </li>
-              }
-            </ul>
-          </div>
-        }
+        <div class="mt-auto border-t pt-4">
+          <ul appOverflowRow class="gap-2">
+            @let catalog = catalogOf(b.shared);
+            <li class="flex shrink-0">
+              <span
+                hlmBadge
+                variant="outline"
+                class="h-7 rounded-full px-2 text-muted-foreground"
+                tabindex="0"
+                [attr.aria-label]="catalog.label"
+                [hlmTooltip]="catalog.label"
+              >
+                <ng-icon [svg]="catalog.icon" aria-hidden="true" />
+              </span>
+            </li>
+            @for (s of specs(); track s.label) {
+              <li class="flex min-w-0">
+                <span
+                  hlmBadge
+                  variant="outline"
+                  class="h-7 min-w-0 shrink rounded-full px-3 font-normal text-muted-foreground tabular-nums"
+                  [title]="s.label"
+                >
+                  <ng-icon [svg]="s.icon" aria-hidden="true" />
+                  <span class="sr-only">{{ s.label }}:</span>
+                  <span class="truncate">{{ s.value }}</span>
+                </span>
+              </li>
+            }
+          </ul>
+        </div>
       </div>
     </div>
   `,
 })
 export class BookItem {
   readonly book = input.required<BookListItem>();
+  protected readonly catalogOf = catalogOf;
   /** Filtro que pide al pulsar un autor, la serie o la colección. */
   readonly filterBy = output<Partial<CatalogFilters>>();
 

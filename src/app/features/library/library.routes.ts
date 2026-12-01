@@ -21,6 +21,10 @@ export const libraryRoutes: Routes = [
       { path: 'libros/tejuelos', loadComponent: home },
       { path: 'libros/estanteria', loadComponent: home },
       {
+        path: 'libros/:id/editar',
+        loadComponent: () => import('./books/book-edit-page').then((m) => m.BookEditPage),
+      },
+      {
         path: 'libros/:id',
         loadComponent: () => import('./books/book-page').then((m) => m.BookPage),
       },

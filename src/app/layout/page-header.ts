@@ -5,7 +5,8 @@ import { Breadcrumbs } from './breadcrumbs';
 
 /**
  * Cabecera de una página del layout: icono (opcional), título, descripción y
- * acciones (contenido proyectado, junto al título). En móvil lleva el botón que
+ * acciones (contenido proyectado, junto al título). Lo marcado con
+ * `pageTitleAddon` va dentro del título, detrás del texto. En móvil lleva el botón que
  * abre el menú, que ahí no se ve, salvo que la página tenga migas: entonces va
  * en la barra de arriba.
  */
@@ -23,6 +24,7 @@ import { Breadcrumbs } from './breadcrumbs';
           <ng-icon [svg]="icon" class="shrink-0" aria-hidden="true" />
         }
         {{ title() }}
+        <ng-content select="[pageTitleAddon]" />
       </h1>
       @if (description(); as description) {
         <p class="mt-1 text-sm text-muted-foreground">{{ description }}</p>
