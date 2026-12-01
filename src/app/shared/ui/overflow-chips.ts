@@ -41,16 +41,20 @@ const GAP = 6;
  * espacio o los chips. Los que tienen texto corto se ven con el completo si
  * así caben tantos chips como con el corto.
  *
- * En una fila flex pide el ancho de todos los chips y se encoge, a la par que
- * sus vecinos, hasta dejar sitio al menos al contador. Los chips se alinean con
- * `justify-*` en el propio elemento, p. ej. a la derecha con `justify-end`.
+ * En una fila flex pide el ancho de todos los chips con el texto corto y, si
+ * sobra sitio, crece hasta el de todos con el completo; si falta, se encoge a la
+ * par que sus vecinos hasta dejar sitio al menos al contador. Así los vecinos
+ * no se encogen mientras los chips aún pueden pasar al texto corto. Los chips
+ * se alinean con `justify-*` en el propio elemento, p. ej. a la derecha con
+ * `justify-end`.
  */
 @Component({
   selector: 'app-overflow-chips',
   imports: [HlmBadgeImports, HlmTooltipImports, NgIcon, NgTemplateOutlet],
   host: {
-    class: 'relative flex grow-0 shrink',
-    '[style.flex-basis.px]': 'natural()',
+    class: 'relative flex grow shrink',
+    '[style.flex-basis.px]': 'short()',
+    '[style.max-width.px]': 'natural()',
     '[style.min-width.px]': 'counterWidth()',
   },
   template: `
@@ -149,7 +153,8 @@ export class OverflowChips {
   readonly expandable = input(false, { transform: booleanAttribute });
   readonly expand = output<void>();
 
-  protected readonly counterClass = 'min-w-5 rounded-full px-1.5 text-muted-foreground tabular-nums';
+  protected readonly counterClass =
+    'min-w-5 rounded-full px-1.5 text-muted-foreground tabular-nums';
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly measure = viewChild.required<ElementRef<HTMLElement>>('measure');
@@ -160,6 +165,8 @@ export class OverflowChips {
   protected readonly compact = signal(false);
   /** Ancho de todos los chips juntos, con el texto completo. */
   protected readonly natural = signal<number | undefined>(undefined);
+  /** Ancho de todos los chips juntos, con el texto corto los que lo tienen. */
+  protected readonly short = signal<number | undefined>(undefined);
   protected readonly counterWidth = signal(0);
 
   protected readonly shown = computed(() => this.chips().slice(0, this.fitting()));
@@ -181,6 +188,10 @@ export class OverflowChips {
       const counter = items.pop()!;
       const last = items[items.length - 1];
       this.natural.set(last ? last.offsetLeft + last.offsetWidth : 0);
+      const shortItems = Array.from(this.measure().nativeElement.children) as HTMLElement[];
+      shortItems.pop();
+      const lastShort = shortItems[shortItems.length - 1];
+      this.short.set(lastShort ? lastShort.offsetLeft + lastShort.offsetWidth : 0);
       this.counterWidth.set(counter.offsetWidth);
 
       const width = this.width();

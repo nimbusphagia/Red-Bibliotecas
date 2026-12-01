@@ -110,7 +110,9 @@ const groups = (b: BookListItem): Group[] => [
         [attr.aria-labelledby]="'details-' + i"
       >
         <div class="flex items-center justify-between gap-4 px-4 py-3.5">
-          <h2 class="text-base font-medium" [id]="'details-' + i">{{ g.title }}</h2>
+          <h2 class="text-base font-medium text-muted-foreground" [id]="'details-' + i">
+            {{ g.title }}
+          </h2>
           @if (g.truncate) {
             <button
               hlmBtn

@@ -198,6 +198,6 @@ export interface CatalogStats {
   outdatedLabels: number;
 }
 
-/** Catálogo del que es un libro: el compartido (público) o el de la institución (privado). */
+/** Catálogo del que es un libro: el compartido (global) o el de la institución (local). */
 export const catalogOf = (shared: boolean) =>
-  shared ? { label: 'Público', icon: lucideGlobe } : { label: 'Privado', icon: lucideBuilding2 };
+  shared ? { label: 'Global', icon: lucideGlobe } : { label: 'Local', icon: lucideBuilding2 };

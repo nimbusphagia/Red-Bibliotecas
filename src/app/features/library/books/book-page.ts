@@ -72,6 +72,7 @@ import { WorkingLibrary } from '../working-library';
             pageTitleAddon
             hlmBadge
             variant="outline"
+            class="text-muted-foreground"
             tabindex="0"
             [attr.aria-label]="c.label"
             [hlmTooltip]="c.label"
@@ -84,7 +85,7 @@ import { WorkingLibrary } from '../working-library';
             <span
               hlmBadge
               variant="outline"
-              class="h-auto gap-2 bg-muted px-3 py-1 text-sm"
+              class="h-auto gap-2 bg-muted px-3 py-1 text-sm text-muted-foreground"
               title="Tejuelo del libro"
             >
               <span class="sr-only">Tejuelo:</span>
@@ -166,7 +167,7 @@ import { WorkingLibrary } from '../working-library';
             class="flex min-h-0 flex-col overflow-hidden rounded-md border bg-card @4xl/main:flex-1"
           >
             <div class="flex items-center justify-between gap-4 px-4 py-3.5">
-              <h2 id="copies-heading" class="text-base font-medium">
+              <h2 id="copies-heading" class="text-base font-medium text-muted-foreground">
                 Ejemplares
                 @if (b.copies !== null) {
                   <span class="font-normal text-muted-foreground tabular-nums"
@@ -201,7 +202,9 @@ import { WorkingLibrary } from '../working-library';
           >
             @if (tagsOpen()) {
               <div class="flex items-center justify-between gap-4 px-4 py-3.5">
-                <h2 id="tags-heading" class="text-base font-medium">Descriptores</h2>
+                <h2 id="tags-heading" class="text-base font-medium text-muted-foreground">
+                  Descriptores
+                </h2>
                 <button
                   hlmBtn
                   type="button"
@@ -225,7 +228,9 @@ import { WorkingLibrary } from '../working-library';
               </ul>
             } @else {
               <div class="flex items-center gap-4 px-4 py-3">
-                <h2 id="tags-heading" class="shrink-0 text-base font-medium">Descriptores</h2>
+                <h2 id="tags-heading" class="shrink-0 text-base font-medium text-muted-foreground">
+                  Descriptores
+                </h2>
                 <div class="h-4 w-px shrink-0 bg-border" aria-hidden="true"></div>
                 @if (b.tags.length) {
                   <app-overflow-chips
@@ -313,8 +318,7 @@ export class BookPage {
   protected readonly columns =
     'grid gap-8 @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:grid-cols-[30rem_minmax(0,1fr)]';
   /** Como las etiquetas de la lista de libros. */
-  protected readonly tagChip =
-    'border-tag/25 bg-tag/10 text-tag';
+  protected readonly tagChip = 'h-6 px-2.5 font-normal text-muted-foreground';
   protected readonly tagChips = computed(() =>
     (this.book.value()?.tags ?? []).map((label): Chip => ({
       label,

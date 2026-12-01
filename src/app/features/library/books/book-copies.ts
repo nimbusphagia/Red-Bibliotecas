@@ -152,7 +152,11 @@ const LABEL_ACTIONS: Record<LabelState, { label: string; icon: string }> = {
               <button
                 hlmBtn
                 type="button"
-                [variant]="c.label.state === 'LABELLED' || c.label.state === 'OUTDATED' ? 'outline' : 'default'"
+                [variant]="
+                  c.label.state === 'LABELLED' || c.label.state === 'OUTDATED'
+                    ? 'outline'
+                    : 'default'
+                "
                 size="icon-sm"
                 [class]="c.label.state === 'OUTDATED' ? outdatedButton : ''"
                 [attr.aria-label]="label.label"

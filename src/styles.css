@@ -33,7 +33,6 @@
   --destructive: oklch(0.577 0.245 27.325);
   --damaged: oklch(0.6 0.17 20);
   --outdated: oklch(0.66 0.11 70);
-  --tag: oklch(0.5 0.025 60);
   --border: oklch(0.88 0 0);
   --input: oklch(0.88 0 0);
   --ring: oklch(0.708 0 0);
@@ -75,7 +74,6 @@
   --destructive: oklch(0.704 0.191 22.216);
   --damaged: oklch(0.73 0.15 22);
   --outdated: oklch(0.8 0.1 75);
-  --tag: oklch(0.8 0.025 60);
   --border: oklch(1 0 0 / 6%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
@@ -94,15 +92,13 @@
    apagado que el texto del sidebar, sin transparencia. `surface`: zona de
    contenido entre el fondo y las tarjetas (la rejilla de libros). `top-bar`:
    entre el fondo (la cabecera de la página) y `surface`. `damaged` y `outdated`:
-   tonos pastel apagados para los ejemplares dañados y los tejuelos desactualizados.
-   `tag`: gris piedra cálido para las etiquetas de los libros. */
+   tonos pastel apagados para los ejemplares dañados y los tejuelos desactualizados. */
 @theme inline {
   --color-sidebar-muted-foreground: var(--sidebar-muted-foreground);
   --color-surface: var(--surface);
   --color-top-bar: var(--top-bar);
   --color-damaged: var(--damaged);
   --color-outdated: var(--outdated);
-  --color-tag: var(--tag);
 }
 
 @layer base {

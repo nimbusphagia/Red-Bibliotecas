@@ -24,8 +24,6 @@ import {
   lucideSearch,
   lucideSearchX,
   lucideSlidersHorizontal,
-  lucideTag,
-  lucideWrench,
   lucideCircleX,
 } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
@@ -553,8 +551,6 @@ export class BookList {
   protected readonly statCards: { key: keyof CatalogStats; label: string; icon: string }[] = [
     { key: 'books', label: 'Libros', icon: lucideLibraryBig },
     { key: 'copies', label: 'Ejemplares', icon: lucideBookCopy },
-    { key: 'outdatedLabels', label: 'Tejuelos desactualizados', icon: lucideTag },
-    { key: 'damaged', label: 'Dañados', icon: lucideWrench },
   ];
 
   protected readonly books = resource({
