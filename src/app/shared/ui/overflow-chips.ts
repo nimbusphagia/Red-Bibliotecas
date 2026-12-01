@@ -27,6 +27,8 @@ export interface Chip {
   variant?: BadgeVariants['variant'];
   icon?: string;
   class?: string;
+  /** Clase de fondo de un punto de color delante del texto, p. ej. para un estado. */
+  dot?: string;
 }
 
 /** Separación entre chips en px; la misma que `gap-1.5`. */
@@ -40,13 +42,14 @@ const GAP = 6;
  * así caben tantos chips como con el corto.
  *
  * En una fila flex pide el ancho de todos los chips y se encoge, a la par que
- * sus vecinos, hasta dejar sitio al menos al contador.
+ * sus vecinos, hasta dejar sitio al menos al contador. Los chips se alinean con
+ * `justify-*` en el propio elemento, p. ej. a la derecha con `justify-end`.
  */
 @Component({
   selector: 'app-overflow-chips',
   imports: [HlmBadgeImports, HlmTooltipImports, NgIcon, NgTemplateOutlet],
   host: {
-    class: 'relative block grow-0 shrink',
+    class: 'relative flex grow-0 shrink',
     '[style.flex-basis.px]': 'natural()',
     '[style.min-width.px]': 'counterWidth()',
   },
@@ -117,6 +120,9 @@ const GAP = 6;
           [class]="(c.class ?? '') + ' tabular-nums'"
           [hlmTooltip]="c.label"
         >
+          @if (c.dot) {
+            <span class="size-1.5 shrink-0 rounded-full" [class]="c.dot" aria-hidden="true"></span>
+          }
           @if (c.icon) {
             <ng-icon [svg]="c.icon" aria-hidden="true" />
           }
@@ -125,6 +131,9 @@ const GAP = 6;
         </span>
       } @else {
         <span hlmBadge [variant]="c.variant ?? 'secondary'" [class]="c.class ?? ''">
+          @if (c.dot) {
+            <span class="size-1.5 shrink-0 rounded-full" [class]="c.dot" aria-hidden="true"></span>
+          }
           @if (c.icon) {
             <ng-icon [svg]="c.icon" aria-hidden="true" />
           }
@@ -140,7 +149,7 @@ export class OverflowChips {
   readonly expandable = input(false, { transform: booleanAttribute });
   readonly expand = output<void>();
 
-  protected readonly counterClass = 'min-w-5 rounded-full px-1.5 tabular-nums';
+  protected readonly counterClass = 'min-w-5 rounded-full px-1.5 text-muted-foreground tabular-nums';
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly measure = viewChild.required<ElementRef<HTMLElement>>('measure');

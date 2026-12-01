@@ -6,10 +6,10 @@ import {
   lucideArrowRightLeft,
   lucideArrowUp,
   lucideFlag,
+  lucideHammer,
   lucidePrinter,
   lucideRefreshCw,
   lucideTag,
-  lucideWrench,
 } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
@@ -116,8 +116,8 @@ const LABEL_ACTIONS: Record<LabelState, { label: string; icon: string }> = {
                 <button
                   hlmBtn
                   type="button"
-                  variant="default"
-                  class="bg-destructive text-white hover:bg-destructive/80"
+                  variant="outline"
+                  class="border-damaged/50 bg-damaged/5 text-damaged hover:bg-damaged/15 hover:text-damaged dark:border-damaged/50 dark:bg-damaged/10 dark:hover:bg-damaged/20"
                   size="icon-sm"
                   aria-label="Reparar"
                   hlmTooltip="Reparar"
@@ -152,7 +152,7 @@ const LABEL_ACTIONS: Record<LabelState, { label: string; icon: string }> = {
               <button
                 hlmBtn
                 type="button"
-                [variant]="c.label.state === 'LABELLED' ? 'outline' : 'default'"
+                [variant]="c.label.state === 'LABELLED' || c.label.state === 'OUTDATED' ? 'outline' : 'default'"
                 size="icon-sm"
                 [class]="c.label.state === 'OUTDATED' ? outdatedButton : ''"
                 [attr.aria-label]="label.label"
@@ -216,15 +216,16 @@ export class BookCopies {
   protected readonly list = 'grid grid-cols-[repeat(4,auto)] justify-between gap-x-8 gap-y-2 p-4';
   protected readonly row =
     'col-span-full grid grid-cols-subgrid items-center rounded-md border bg-muted/40 px-4 py-3 text-sm';
-  /** Actualizar, en amarillo: cambia el color del variant `default`. */
+  /** Actualizar: con el borde y el icono en el color de desactualizado y el fondo teñido. */
   protected readonly outdatedButton =
-    '[--primary:var(--color-amber-400)] [--primary-foreground:var(--color-amber-950)]';
+    'border-outdated/50 bg-outdated/5 text-outdated hover:bg-outdated/15 hover:text-outdated ' +
+    'dark:border-outdated/50 dark:bg-outdated/10 dark:hover:bg-outdated/20 dark:hover:text-outdated';
   /** Devolver, en blanco. */
   protected readonly returnButton = '[--primary:white] [--primary-foreground:black]';
   protected readonly labelActions = LABEL_ACTIONS;
   protected readonly icons = {
     report: lucideFlag,
-    repair: lucideWrench,
+    repair: lucideHammer,
     move: lucideArrowRightLeft,
     shelf: lucideShelvingUnit,
   };

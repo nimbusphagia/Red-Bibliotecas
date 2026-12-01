@@ -15,16 +15,14 @@ import {
   lucideLibrary,
   lucideMapPin,
   lucidePencil,
-  lucideTag,
   lucideUserPen,
-  lucideWrench,
 } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmItemImports } from '@spartan-ng/helm/item';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { type Chip, OverflowChips } from '../../../shared/ui/overflow-chips';
 import { OverflowRow } from '../../../shared/ui/overflow-row';
-import { catalogOf, volumeName, names, type BookListItem } from './book';
+import { catalogOf, volumeName, names, type BookListItem, type Contributor } from './book';
 import type { CatalogFilters } from './filters/filter-panel';
 
 /**
@@ -43,10 +41,11 @@ export const BOOK_COLUMNS = {
 
 /**
  * Tarjeta de la lista de libros, siempre de tres líneas; el título lleva a la
- * página del libro. Arriba el título (truncado si no cabe), los ejemplares y
- * las etiquetas y los avisos; debajo, los colaboradores y demás datos con
- * iconos y, tras una línea, la categoría y los datos de la edición. Lo que no
- * cabe en cada línea se cuenta en un `+n`.
+ * página del libro. Arriba el título (truncado si no cabe), los avisos, los
+ * ejemplares y el catálogo; debajo, los colaboradores (uno por rol y cuántos
+ * más hay) y demás datos con iconos y, tras una línea, la categoría, los datos
+ * de la edición y las etiquetas. Lo que no cabe en cada línea se cuenta en un
+ * `+n`.
  */
 @Component({
   selector: 'app-book-item',
@@ -65,10 +64,14 @@ export const BOOK_COLUMNS = {
     <div
       hlmItem
       variant="outline"
-      class="relative items-stretch rounded-xs border-foreground/15 bg-card p-5"
+      class="relative items-stretch rounded-sm border-foreground/15 bg-card p-5"
     >
       <div hlmItemContent class="min-w-0 gap-4">
-        <!-- El título se encoge a la par que los chips; el de ejemplares no. -->
+        <!--
+          El título se encoge a la par que los avisos; los ejemplares y el catálogo
+          no. Los avisos van pegados a la derecha, antes de los ejemplares y
+          el catálogo: si al compactarse les sobra sitio, queda entre ellos y el título.
+        -->
         <div class="flex min-w-0 items-center gap-1.5">
           <a
             class="min-w-0 truncate rounded-sm text-base leading-snug font-medium outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
@@ -77,12 +80,16 @@ export const BOOK_COLUMNS = {
           >
             {{ b.title }}
           </a>
+          @if (alerts().length) {
+            <app-overflow-chips class="ms-auto justify-end" [chips]="alerts()" />
+          }
           @if (b.copies !== null) {
             <span
               hlmBadge
               variant="outline"
-              class="tabular-nums"
+              class="text-muted-foreground tabular-nums"
               tabindex="0"
+              [class.ms-auto]="!alerts().length"
               [hlmTooltip]="copiesLabel()"
             >
               <ng-icon [svg]="icons.copies" aria-hidden="true" />
@@ -90,9 +97,18 @@ export const BOOK_COLUMNS = {
               <span class="sr-only">{{ copiesLabel() }}</span>
             </span>
           }
-          @if (chips().length) {
-            <app-overflow-chips [chips]="chips()" />
-          }
+          @let catalog = catalogOf(b.shared);
+          <span
+            hlmBadge
+            variant="outline"
+            class="text-muted-foreground"
+            tabindex="0"
+            [class.ms-auto]="!alerts().length && b.copies === null"
+            [attr.aria-label]="catalog.label"
+            [hlmTooltip]="catalog.label"
+          >
+            <ng-icon [svg]="catalog.icon" aria-hidden="true" />
+          </span>
         </div>
 
         <ul appOverflowRow class="gap-x-5 text-sm text-muted-foreground">
@@ -100,19 +116,15 @@ export const BOOK_COLUMNS = {
             <li class="flex max-w-full min-w-0 items-center gap-1.5" [title]="writers()">
               <ng-icon [svg]="icons.author" class="shrink-0" aria-hidden="true" />
               <span class="sr-only">Autores:</span>
-              <span class="truncate">
-                @for (c of b.writers; track c.id) {
-                  <button
-                    type="button"
-                    [class]="filterLink"
-                    [attr.aria-label]="'Filtrar por ' + c.name"
-                    (click)="
-                      filterBy.emit({ author: { id: c.id, label: c.name }, series: undefined })
-                    "
-                  >
-                    {{ c.name }}</button>{{ $last ? '' : ', ' }}
-                }
-              </span>
+              @let w = b.writers[0];
+              <button
+                type="button"
+                [class]="filterLink + ' truncate'"
+                [attr.aria-label]="'Filtrar por ' + w.name"
+                (click)="filterBy.emit({ author: { id: w.id, label: w.name }, series: undefined })"
+              >
+                {{ w.name }}
+              </button>
             </li>
           }
           @if (b.publisherName) {
@@ -151,29 +163,23 @@ export const BOOK_COLUMNS = {
             </li>
           }
           @for (f of facts(); track f.label) {
-            <li class="flex max-w-full min-w-0 items-center gap-1.5" [title]="f.label">
+            <li
+              class="flex max-w-full min-w-0 items-center gap-1.5"
+              [title]="f.more ? f.label + ': ' + f.all : f.label"
+            >
               <ng-icon [svg]="f.icon" class="shrink-0" aria-hidden="true" />
               <span class="sr-only">{{ f.label }}:</span>
               <span class="truncate">{{ f.value }}</span>
+              @if (f.more) {
+                <span class="shrink-0" aria-hidden="true">+{{ f.more }}</span>
+                <span class="sr-only">y {{ f.more }} más</span>
+              }
             </li>
           }
         </ul>
 
         <div class="mt-auto border-t pt-4">
           <ul appOverflowRow class="gap-2">
-            @let catalog = catalogOf(b.shared);
-            <li class="flex shrink-0">
-              <span
-                hlmBadge
-                variant="outline"
-                class="h-7 rounded-full px-2 text-muted-foreground"
-                tabindex="0"
-                [attr.aria-label]="catalog.label"
-                [hlmTooltip]="catalog.label"
-              >
-                <ng-icon [svg]="catalog.icon" aria-hidden="true" />
-              </span>
-            </li>
             @for (s of specs(); track s.label) {
               <li class="flex min-w-0">
                 <span
@@ -185,6 +191,18 @@ export const BOOK_COLUMNS = {
                   <ng-icon [svg]="s.icon" aria-hidden="true" />
                   <span class="sr-only">{{ s.label }}:</span>
                   <span class="truncate">{{ s.value }}</span>
+                </span>
+              </li>
+            }
+            @for (tag of b.tags; track tag) {
+              <li class="flex min-w-0">
+                <span
+                  hlmBadge
+                  variant="outline"
+                  class="h-7 min-w-0 shrink rounded-full px-3 font-normal text-muted-foreground"
+                  [title]="tag"
+                >
+                  <span class="truncate">{{ tag }}</span>
                 </span>
               </li>
             }
@@ -213,15 +231,24 @@ export class BookItem {
 
   /**
    * Datos de la ficha junto a los de la lista, sin los vacíos: el resto de
-   * colaboradores por rol y el Dewey.
+   * colaboradores por rol, solo el primero y cuántos más hay (todos en `all`), y
+   * el Dewey.
    */
   protected readonly facts = computed(() => {
     const b = this.book();
+    const role = (label: string, icon: string, list: Contributor[]) => ({
+      label,
+      icon,
+      value: list[0]?.name ?? '',
+      more: Math.max(list.length - 1, 0),
+      all: names(list),
+    });
+    const dewey = b.deweyNumber ? `Dewey ${b.deweyNumber}` : '';
     return [
-      { label: 'Ilustración', icon: lucideBrush, value: names(b.illustrators) },
-      { label: 'Traducción', icon: lucideLanguages, value: names(b.translators) },
-      { label: 'Edición', icon: lucidePencil, value: names(b.editors) },
-      { label: 'Dewey', icon: lucideHash, value: b.deweyNumber ? `Dewey ${b.deweyNumber}` : '' },
+      role('Ilustración', lucideBrush, b.illustrators),
+      role('Traducción', lucideLanguages, b.translators),
+      role('Edición', lucidePencil, b.editors),
+      { label: 'Dewey', icon: lucideHash, value: dewey, more: 0, all: dewey },
     ].filter((f) => f.value);
   });
 
@@ -248,8 +275,8 @@ export class BookItem {
     const s = this.book().series;
     return s ? volumeName(s) : '';
   });
-  /** Junto al título: primero los avisos y después las etiquetas. */
-  protected readonly chips = computed(() => {
+  /** Avisos, junto al título. */
+  protected readonly alerts = computed(() => {
     const b = this.book();
     const chips: Chip[] = [];
     if (b.damagedCopies) {
@@ -257,8 +284,8 @@ export class BookItem {
         label: b.damagedCopies === 1 ? '1 dañado' : `${b.damagedCopies} dañados`,
         short: `${b.damagedCopies}`,
         variant: 'outline',
-        class: 'text-destructive',
-        icon: lucideWrench,
+        class: 'gap-1.5 border-damaged/50 text-muted-foreground',
+        dot: 'bg-damaged',
       });
     }
     if (b.outdatedLabels) {
@@ -266,14 +293,10 @@ export class BookItem {
         label: b.outdatedLabels === 1 ? '1 desactualizado' : `${b.outdatedLabels} desactualizados`,
         short: `${b.outdatedLabels}`,
         variant: 'outline',
-        icon: lucideTag,
-        class: 'text-amber-700 dark:text-amber-500',
+        class: 'gap-1.5 border-outdated/50 text-muted-foreground',
+        dot: 'bg-outdated',
       });
     }
-    const tag = {
-      variant: 'outline',
-      class: 'border-indigo-600/20 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300',
-    } as const;
-    return [...chips, ...b.tags.map((label) => ({ label, ...tag }))];
+    return chips;
   });
 }

@@ -314,7 +314,7 @@ export class BookPage {
     'grid gap-8 @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:grid-cols-[30rem_minmax(0,1fr)]';
   /** Como las etiquetas de la lista de libros. */
   protected readonly tagChip =
-    'border-indigo-600/20 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300';
+    'border-tag/25 bg-tag/10 text-tag';
   protected readonly tagChips = computed(() =>
     (this.book.value()?.tags ?? []).map((label): Chip => ({
       label,

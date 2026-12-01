@@ -324,7 +324,7 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
               >
                 @for (i of placeholders; track i) {
                   <!-- Las tres líneas de la tarjeta, con sus mismas medidas. -->
-                  <li [class]="cardCell + ' flex-col gap-4 rounded-xs border bg-card p-5'">
+                  <li [class]="cardCell + ' flex-col gap-4 rounded-sm border bg-card p-5'">
                     <div class="flex h-5.5 items-center">
                       <div hlmSkeleton class="h-4 w-2/5"></div>
                     </div>
@@ -367,7 +367,7 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
                   -->
                   @if (items().length % 2) {
                     <li
-                      class="hidden items-center justify-center rounded-xs border border-dashed border-foreground/15 p-5 text-center text-sm text-muted-foreground @2xl/main:flex"
+                      class="hidden items-center justify-center rounded-sm border border-dashed border-foreground/15 p-5 text-center text-sm text-muted-foreground @2xl/main:flex"
                     >
                       {{ items().length.toLocaleString('es') }}/{{ total().toLocaleString('es') }}
                       libros
