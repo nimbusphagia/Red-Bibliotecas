@@ -39,7 +39,14 @@ export function pagedList<C extends object, T extends { id: number }>({
     source: page,
     computation: () => 'idle',
   });
-  const items = computed(() => [...(page()?.items ?? []), ...extra()]);
+  /** Los cambiados con `patch`, por id. */
+  const patched = linkedSignal<unknown, ReadonlyMap<number, T>>({
+    source: page,
+    computation: () => new Map(),
+  });
+  const items = computed(() =>
+    [...(page()?.items ?? []), ...extra()].map((i) => patched().get(i.id) ?? i),
+  );
   const hasMore = computed(() => items().length < (page()?.total ?? 0));
 
   const loadMore = async () => {
@@ -89,5 +96,7 @@ export function pagedList<C extends object, T extends { id: number }>({
     isLoading: first.isLoading,
     error: first.error,
     reload: () => first.reload(),
+    /** Cambia un elemento sin volver a pedir la lista. */
+    patch: (item: T) => patched.update((map) => new Map(map).set(item.id, item)),
   };
 }

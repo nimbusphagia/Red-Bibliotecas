@@ -36,6 +36,7 @@
   --destructive: #e78284;
   --damaged: #e78284;
   --outdated: #e5c890;
+  --reliable: #a6d189;
   --border: rgb(198 208 245 / 8%);
   --input: rgb(198 208 245 / 15%);
   --ring: #8caaee;
@@ -54,13 +55,15 @@
    apagado que el texto del sidebar, sin transparencia. `surface`: zona de
    contenido entre el fondo y las tarjetas (la rejilla de libros). `top-bar`:
    entre el fondo (la cabecera de la página) y `surface`. `damaged` y `outdated`:
-   tonos pastel apagados para los ejemplares dañados y los tejuelos desactualizados. */
+   tonos pastel apagados para los ejemplares dañados y los tejuelos desactualizados.
+   `reliable`: el verde de los visitantes confiables. */
 @theme inline {
   --color-sidebar-muted-foreground: var(--sidebar-muted-foreground);
   --color-surface: var(--surface);
   --color-top-bar: var(--top-bar);
   --color-damaged: var(--damaged);
   --color-outdated: var(--outdated);
+  --color-reliable: var(--reliable);
 }
 
 @layer base {

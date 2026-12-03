@@ -1,0 +1,67 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import type { Page, PagedModel } from '../../../shared/models';
+import type { Library } from '../working-library';
+import type { Loan, LoanOutcome, LoanProgress, LoanStats, LoanStatus } from './loan';
+
+export interface LoanListParams {
+  library: Library;
+  visitorId?: number;
+  /** Nombre del visitante. */
+  search?: string;
+  /** Con cualquiera de estos estados; sin ninguno, todos. */
+  status?: LoanStatus[];
+  limit: number;
+  offset: number;
+}
+
+/** Préstamos de una biblioteca, del más reciente al más antiguo. */
+@Injectable({ providedIn: 'root' })
+export class LoanService {
+  private readonly http = inject(HttpClient);
+
+  async list(p: LoanListParams): Promise<Page<Loan>> {
+    let params = new HttpParams()
+      .set('page', Math.floor(p.offset / p.limit))
+      .set('size', p.limit)
+      .append('sort', 'createdAt,desc')
+      .append('sort', 'id,desc');
+    if (p.visitorId !== undefined) params = params.set('visitorId', p.visitorId);
+    if (p.search) params = params.set('visitorName', p.search);
+    for (const status of p.status ?? []) params = params.append('status', status);
+
+    const page = await firstValueFrom(
+      this.http.get<PagedModel<Loan>>(this.url(p.library), { params }),
+    );
+    return { items: page.content, total: page.page.totalElements };
+  }
+
+  /** Cifras de toda la biblioteca. */
+  stats(library: Library): Promise<LoanStats> {
+    return firstValueFrom(this.http.get<LoanStats>(`${this.url(library)}/summary`));
+  }
+
+  /** Cómo está ahora un préstamo. */
+  progress(loanId: number, library: Library): Promise<LoanProgress> {
+    return firstValueFrom(this.http.get<LoanProgress>(`${this.url(library)}/${loanId}`));
+  }
+
+  /** Cierra un ejemplar del préstamo (devuelto, perdido...); da el préstamo como queda. */
+  resolveLine(
+    loanId: number,
+    lineId: number,
+    outcome: LoanOutcome,
+    library: Library,
+  ): Promise<LoanProgress> {
+    return firstValueFrom(
+      this.http.post<LoanProgress>(`${this.url(library)}/${loanId}/resolutions`, {
+        lines: [{ lineId, outcome }],
+      }),
+    );
+  }
+
+  private url(library: Library): string {
+    return `/api/libraries/${library.id}/loans`;
+  }
+}

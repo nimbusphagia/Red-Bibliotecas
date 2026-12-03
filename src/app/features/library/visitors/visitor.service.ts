@@ -3,10 +3,8 @@ import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Session } from '../../../core/auth/session';
 import type { Option, Page, PagedModel } from '../../../shared/models';
-import type { Library } from '../working-library';
 import {
   STATUSES,
-  type Loan,
   type Reputation,
   type Visitor,
   type VisitorFilters,
@@ -97,31 +95,6 @@ export class VisitorService {
     return toVisitor(
       await firstValueFrom(this.http.get<VisitorResponse>(this.url(`visitors/${id}`))),
     );
-  }
-
-  /** Préstamos del visitante en la biblioteca, del más reciente al más antiguo. */
-  async loans(p: {
-    visitorId: number;
-    library: Library;
-    limit: number;
-    offset: number;
-  }): Promise<Page<Loan>> {
-    const url = `/api/libraries/${p.library.id}/loans`;
-    const page = await firstValueFrom(
-      this.http.get<PagedModel<{ id: number }>>(url, {
-        params: {
-          visitorId: p.visitorId,
-          page: Math.floor(p.offset / p.limit),
-          size: p.limit,
-          sort: ['createdAt,desc', 'id,desc'],
-        },
-      }),
-    );
-    // La lista de SpringLMS no trae los libros: se piden préstamo a préstamo.
-    const items = await Promise.all(
-      page.content.map((loan) => firstValueFrom(this.http.get<Loan>(`${url}/${loan.id}`))),
-    );
-    return { items, total: page.page.totalElements };
   }
 
   async create(form: VisitorForm): Promise<void> {

@@ -4,6 +4,7 @@ import { NgIcon } from '@ng-icons/core';
 import { lucideGraduationCap, lucideIdCard } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmItemImports } from '@spartan-ng/helm/item';
+import { StatusBadge } from '../../../shared/ui/status-badge';
 import { REPUTATIONS, type Visitor, type VisitorFilters } from './visitor';
 
 /**
@@ -12,11 +13,10 @@ import { REPUTATIONS, type Visitor, type VisitorFilters } from './visitor';
  */
 @Component({
   selector: 'app-visitor-item',
-  imports: [HlmBadgeImports, HlmItemImports, NgIcon, RouterLink],
+  imports: [HlmBadgeImports, HlmItemImports, NgIcon, RouterLink, StatusBadge],
   host: { class: 'contents' },
   template: `
     @let v = visitor();
-    @let reputation = reputations[v.reputation];
     <div
       hlmItem
       variant="outline"
@@ -34,49 +34,42 @@ import { REPUTATIONS, type Visitor, type VisitorFilters } from './visitor';
           @if (!v.active) {
             <span hlmBadge variant="secondary" class="text-muted-foreground">Inactivo</span>
           }
-          <span
-            hlmBadge
-            variant="outline"
-            [class]="'gap-1.5 text-muted-foreground ' + (reputation.border ?? '')"
-            title="Reputación"
-          >
-            @if (reputation.dot) {
-              <span
-                class="size-1.5 shrink-0 rounded-full"
-                [class]="reputation.dot"
-                aria-hidden="true"
-              ></span>
-            }
-            <span class="sr-only">Reputación:</span>
-            {{ reputation.label }}
-          </span>
+          <app-status-badge name="Reputación" [status]="reputations[v.reputation]" />
         </div>
 
         <ul class="flex min-w-0 gap-x-4 text-xs text-muted-foreground">
           <li class="flex min-w-0 items-center gap-1.5">
             <ng-icon [svg]="icons.role" class="shrink-0" aria-hidden="true" />
             <span class="sr-only">Rol:</span>
-            <button
-              type="button"
-              [class]="filterLink"
-              [attr.aria-label]="'Filtrar por el rol ' + v.role.label"
-              (click)="filterBy.emit({ role: v.role })"
-            >
+            @if (filterable()) {
+              <button
+                type="button"
+                [class]="filterLink"
+                [attr.aria-label]="'Filtrar por el rol ' + v.role.label"
+                (click)="filterBy.emit({ role: v.role })"
+              >
+                {{ v.role.label }}
+              </button>
+            } @else {
               {{ v.role.label }}
-            </button>
+            }
           </li>
           @if (v.grade; as grade) {
             <li class="flex min-w-0 items-center gap-1.5">
               <ng-icon [svg]="icons.grade" class="shrink-0" aria-hidden="true" />
               <span class="sr-only">Grado:</span>
-              <button
-                type="button"
-                [class]="filterLink"
-                [attr.aria-label]="'Filtrar por el grado ' + grade.label"
-                (click)="filterBy.emit({ grade })"
-              >
+              @if (filterable()) {
+                <button
+                  type="button"
+                  [class]="filterLink"
+                  [attr.aria-label]="'Filtrar por el grado ' + grade.label"
+                  (click)="filterBy.emit({ grade })"
+                >
+                  {{ grade.label }}
+                </button>
+              } @else {
                 {{ grade.label }}
-              </button>
+              }
             </li>
           }
         </ul>
@@ -86,6 +79,8 @@ import { REPUTATIONS, type Visitor, type VisitorFilters } from './visitor';
 })
 export class VisitorItem {
   readonly visitor = input.required<Visitor>();
+  /** Si el rol y el grado filtran; fuera de la lista, son solo texto. */
+  readonly filterable = input(true);
   /** Filtro que pide al pulsar el rol o el grado. */
   readonly filterBy = output<VisitorFilters>();
 

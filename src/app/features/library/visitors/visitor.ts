@@ -1,13 +1,14 @@
 import type { Option } from '../../../shared/models';
+import type { Status } from '../../../shared/ui/status-badge';
 
 /** Cómo devuelve los libros un visitante, según SpringLMS. */
 export type Reputation = 'NEW' | 'RELIABLE' | 'REGULAR' | 'AT_RISK';
 
 /** Cómo se muestra cada reputación. */
-export const REPUTATIONS: Record<Reputation, { label: string; border?: string; dot?: string }> = {
+export const REPUTATIONS: Record<Reputation, Status> = {
   NEW: { label: 'Nuevo' },
-  RELIABLE: { label: 'Confiable' },
-  REGULAR: { label: 'Regular', border: 'border-outdated/50', dot: 'bg-outdated' },
+  RELIABLE: { label: 'Confiable', border: 'border-reliable/50', dot: 'bg-reliable' },
+  REGULAR: { label: 'Regular', border: 'border-primary/50', dot: 'bg-primary' },
   AT_RISK: { label: 'En riesgo', border: 'border-damaged/50', dot: 'bg-damaged' },
 };
 
@@ -40,25 +41,3 @@ export interface VisitorFilters {
 const ACTIVE: Option = { id: 1, label: 'Activos' };
 const INACTIVE: Option = { id: 0, label: 'Inactivos' };
 export const STATUSES = { active: ACTIVE, inactive: INACTIVE };
-
-export type LoanStatus = 'OPEN' | 'OVERDUE' | 'CLOSED';
-export type LoanOutcome = 'RETURNED' | 'RETURNED_DAMAGED' | 'LOST' | 'DISCARDED';
-
-export interface LoanLine {
-  id: number;
-  bookId: number;
-  bookTitle: string | null;
-  /** `null` si aún no se devuelve; las fechas, en ISO. */
-  resolvedAt: string | null;
-  outcome: LoanOutcome | null;
-  daysLate: number | null;
-}
-
-/** Un préstamo, de uno o más ejemplares. */
-export interface Loan {
-  id: number;
-  createdAt: string;
-  expiresBy: string;
-  status: LoanStatus;
-  lines: LoanLine[];
-}
