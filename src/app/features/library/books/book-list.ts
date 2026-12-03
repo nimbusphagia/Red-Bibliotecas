@@ -1,12 +1,8 @@
 import {
   Component,
-  DestroyRef,
   ElementRef,
-  afterNextRender,
   computed,
-  effect,
   inject,
-  linkedSignal,
   resource,
   signal,
   viewChild,
@@ -37,9 +33,13 @@ import { HlmItemImports } from '@spartan-ng/helm/item';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { PageHeader } from '../../../layout/page-header';
-import type { Option, Page, Sort, SortOption } from '../../../shared/models';
+import { QuickFilter } from '../../../shared/forms/quick-filter';
+import type { Option, Sort, SortOption } from '../../../shared/models';
 import { debounced } from '../../../shared/utils/debounced';
-import type { BookListItem, BookSort, CatalogStats } from './book';
+import { matching } from '../../../shared/utils/matching';
+import { pagedList } from '../../../shared/utils/paged-list';
+import { stuckBar } from '../../../shared/utils/stuck-bar';
+import type { BookSort, CatalogStats } from './book';
 import { BOOK_COLUMNS, BookItem } from './book-item';
 import { BookService } from './book.service';
 import { WorkingLibrary } from '../working-library';
@@ -49,13 +49,6 @@ import {
   type CatalogFilters,
   type FilterPanelData,
 } from './filters/filter-panel';
-import { QuickFilter } from './filters/quick-filter';
-
-const PAGE_SIZE = 20;
-/** Espera antes de pedirla: muestra el loader y espacia las llamadas al hacer scroll. */
-const MORE_DELAY = 500;
-
-const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const SORTS: SortOption<BookSort>[] = [
   { key: 'title', label: 'Título', defaultDir: 'asc' },
@@ -65,17 +58,6 @@ const SORTS: SortOption<BookSort>[] = [
 ];
 
 type QuickKey = 'author' | 'publisher' | 'category' | 'subcategory';
-
-/** Las opciones cuyo nombre contiene `search`, sin distinguir mayúsculas ni tildes. */
-const matching = (options: Option[], search: string) => {
-  const fold = (s: string) =>
-    s
-      .normalize('NFD')
-      .replace(/\p{Diacritic}/gu, '')
-      .toLowerCase();
-  const term = fold(search);
-  return options.filter((o) => fold(o.label).includes(term));
-};
 
 /** Nombre de cada filtro en la barra de filtros aplicados. */
 const FILTER_NAMES: [keyof CatalogFilters, string][] = [
@@ -353,7 +335,7 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
                 [attr.aria-busy]="books.isLoading()"
               >
                 <ul hlmItemGroup class="grid auto-rows-fr grid-cols-1 gap-5 @2xl/main:grid-cols-2">
-                  @for (book of items(); track book.id) {
+                  @for (book of books.items(); track book.id) {
                     <li [class]="cardCell">
                       <app-book-item [book]="book" (filterBy)="toggleFilter($event)" />
                     </li>
@@ -363,22 +345,34 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
                   La siguiente página se pide cuando esta fila entra en pantalla; el
                   botón queda para cuando ya estaba a la vista y no hubo scroll.
                 -->
-                @if (hasMore()) {
+                @if (books.hasMore()) {
                   <div
                     #end
                     role="status"
                     class="flex items-center justify-center gap-3 px-4 py-3 text-sm text-muted-foreground"
                   >
-                    @if (more() === 'loading') {
+                    @if (books.more() === 'loading') {
                       <ng-icon [svg]="icons.loading" class="animate-spin" aria-hidden="true" />
                       Cargando más...
-                    } @else if (more() === 'error') {
+                    } @else if (books.more() === 'error') {
                       No se pudieron cargar más libros
-                      <button hlmBtn type="button" variant="outline" size="sm" (click)="loadMore()">
+                      <button
+                        hlmBtn
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        (click)="books.loadMore()"
+                      >
                         Reintentar
                       </button>
                     } @else {
-                      <button hlmBtn type="button" variant="outline" size="sm" (click)="loadMore()">
+                      <button
+                        hlmBtn
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        (click)="books.loadMore()"
+                      >
                         Cargar más
                       </button>
                     }
@@ -405,32 +399,10 @@ export class BookList {
   protected readonly library = inject(WorkingLibrary);
   private readonly dialog = inject(HlmDialogService);
 
-  constructor() {
-    // El scroll lo lleva el contenedor del layout, padre de la página.
-    // En el constructor el host aún no está en el DOM: se busca al renderizar.
-    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-    let scroller: HTMLElement | null = null;
-    // Pegada = más abajo de donde la deja el flujo: justo tras la cabecera
-    // (el gap de la página menos su margen superior).
-    const onScroll = () => {
-      const bar = this.bar().nativeElement;
-      const offset =
-        parseFloat(getComputedStyle(host).rowGap) + parseFloat(getComputedStyle(bar).marginTop);
-      const natural = this.header().nativeElement.getBoundingClientRect().bottom + offset;
-      this.stuck.set(bar.getBoundingClientRect().top > natural + 1);
-    };
-    afterNextRender(() => {
-      scroller = host.parentElement;
-      scroller?.addEventListener('scroll', onScroll, { passive: true });
-      onScroll();
-    });
-    inject(DestroyRef).onDestroy(() => scroller?.removeEventListener('scroll', onScroll));
-  }
-
   /** Barra del buscador y si está pegada arriba (con la página ya desplazada). */
   private readonly bar = viewChild.required<ElementRef<HTMLElement>>('bar');
   private readonly header = viewChild.required('header', { read: ElementRef<HTMLElement> });
-  protected readonly stuck = signal(false);
+  protected readonly stuck = stuckBar(this.header, this.bar);
 
   protected readonly sorts = SORTS;
   protected readonly cols = BOOK_COLUMNS;
@@ -529,7 +501,6 @@ export class BookList {
     );
   });
 
-  /** La primera página. Las siguientes se suman en `extra` y se descartan cuando esta cambia. */
   /** Cifras de la biblioteca de trabajo, en la cabecera. */
   protected readonly stats = resource({
     params: () => this.library.current(),
@@ -542,87 +513,21 @@ export class BookList {
     { key: 'damaged', label: 'Dañados', icon: lucideHammer },
   ];
 
-  protected readonly books = resource({
-    params: this.criteria,
-    loader: ({ params }) => this.service.list({ ...params, limit: PAGE_SIZE, offset: 0 }),
-    defaultValue: { items: [], total: 0 },
+  /** Fila del final de la lista, mientras haya más páginas. */
+  private readonly end = viewChild<ElementRef<HTMLElement>>('end');
+  protected readonly books = pagedList({
+    criteria: this.criteria,
+    load: (params) => this.service.list(params),
+    end: this.end,
   });
-  /**
-   * La última primera página que llegó. Mientras se carga otra se queda la
-   * anterior, en vez de vaciar la lista y mostrar el esqueleto en cada búsqueda.
-   */
-  private readonly page = linkedSignal<
-    Page<BookListItem> | undefined,
-    Page<BookListItem> | undefined
-  >({
-    source: () => {
-      const status = this.books.status();
-      return status === 'resolved' || status === 'local' ? this.books.value() : undefined;
-    },
-    computation: (value, previous) => value ?? previous?.value,
-  });
-  private readonly extra = linkedSignal<unknown, BookListItem[]>({
-    source: this.page,
-    computation: () => [],
-  });
-  protected readonly more = linkedSignal<unknown, 'idle' | 'loading' | 'error'>({
-    source: this.page,
-    computation: () => 'idle',
-  });
-  protected readonly items = computed(() => [...(this.page()?.items ?? []), ...this.extra()]);
   /** Esqueleto solo en la primera carga, sin resultados anteriores que mostrar. */
   protected readonly skeleton = computed(
-    () => !this.page() && (this.books.isLoading() || this.library.libraries.isLoading()),
+    () => !this.books.loaded() && (this.books.isLoading() || this.library.libraries.isLoading()),
   );
   /** Lista (o su esqueleto) en vez del aviso de error o de vacío. */
   protected readonly showList = computed(
-    () => !this.books.error() && (this.skeleton() || this.items().length > 0),
+    () => !this.books.error() && (this.skeleton() || this.books.items().length > 0),
   );
-  protected readonly total = computed(() => this.page()?.total ?? 0);
-  protected readonly hasMore = computed(() => this.items().length < this.total());
-
-  /** Fila del final de la lista (con su loader o botón), mientras haya más páginas. */
-  private readonly end = viewChild<ElementRef<HTMLElement>>('end');
-
-  /**
-   * Al entrar en pantalla la fila del final, pide más; no tras un error, para
-   * no reintentar solo con cada scroll.
-   */
-  private readonly loadOnEnd = effect((onCleanup) => {
-    const end = this.end()?.nativeElement;
-    if (!end) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting && this.more() === 'idle' && this.hasMore()) this.loadMore();
-    });
-    observer.observe(end);
-    onCleanup(() => observer.disconnect());
-  });
-
-  protected async loadMore() {
-    // Con otra búsqueda en camino, la página siguiente sería de la anterior.
-    if (this.more() === 'loading' || this.books.isLoading()) return;
-    const first = this.page();
-    const criteria = this.criteria();
-    if (!criteria) return;
-    this.more.set('loading');
-    try {
-      await delay(MORE_DELAY);
-      if (first !== this.page()) return;
-      const page = await this.service.list({
-        ...criteria,
-        limit: PAGE_SIZE,
-        offset: this.items().length,
-      });
-      // Si mientras tanto cambió la búsqueda (o se recargó), esta página ya no sirve.
-      if (first !== this.page()) return;
-      // Sin repetidos por si el catálogo cambió entre páginas.
-      const seen = new Set(this.items().map((b) => b.id));
-      this.extra.update((list) => [...list, ...page.items.filter((b) => !seen.has(b.id))]);
-      this.more.set('idle');
-    } catch {
-      if (first === this.page()) this.more.set('error');
-    }
-  }
 
   /** En la columna activa invierte el orden; en otra, la elige con su orden por defecto. */
   protected sortBy(option: SortOption<BookSort>) {

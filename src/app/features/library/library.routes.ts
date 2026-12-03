@@ -29,6 +29,14 @@ export const libraryRoutes: Routes = [
         loadComponent: () => import('./books/book-page').then((m) => m.BookPage),
       },
       {
+        path: 'visitantes',
+        loadComponent: () => import('./visitors/visitor-list').then((m) => m.VisitorList),
+      },
+      {
+        path: 'visitantes/:id',
+        loadComponent: () => import('./visitors/visitor-page').then((m) => m.VisitorPage),
+      },
+      {
         path: 'organizacion/estantes/:id',
         loadComponent: () => import('./shelves/shelf-page').then((m) => m.ShelfPage),
       },
