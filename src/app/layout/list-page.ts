@@ -31,7 +31,8 @@ import { PageHeader } from './page-header';
  * barra pegajosa con filtros y buscador, y la lista. La página que lo usa lleva
  * `class: 'contents'` y proyecta los filtros (`<li>`), la acción de la cabecera
  * (`pageAction`) y la tarjeta (`<ng-template #card let-item>`). Con `<ng-template #detail>`,
- * las tarjetas van en una columna a la izquierda y el detalle a su derecha, si hay ancho.
+ * las tarjetas van en una columna a la izquierda y el detalle a su derecha, si hay ancho;
+ * entonces la página queda fija y cada columna lleva su propio scroll.
  */
 @Component({
   selector: 'app-list-page',
@@ -48,6 +49,7 @@ import { PageHeader } from './page-header';
   // Con resultados, la lista llega al borde inferior de la pantalla.
   host: {
     class: 'flex flex-1 flex-col gap-5',
+    '[class]': "detail() ? '@4xl/main:min-h-0' : ''",
     '[class.-mb-6]': 'showList()',
     '[class.md:-mb-10]': 'showList()',
   },
@@ -107,10 +109,13 @@ import { PageHeader } from './page-header';
         </div>
       </div>
     } @else if (showList()) {
-      <div class="-mx-6 flex flex-1 gap-7 border-t bg-surface px-6 md:-mx-10 md:px-10">
+      <div
+        class="-mx-6 flex flex-1 gap-7 border-t bg-surface px-6 md:-mx-10 md:px-10"
+        [class]="detail() ? '@4xl/main:min-h-0' : ''"
+      >
         <div
           class="min-w-0 flex-1 pt-7"
-          [class]="detail() ? '@4xl/main:block @4xl/main:max-w-md @5xl/main:max-w-lg' : ''"
+          [class]="detail() ? listColumn : ''"
           [class.hidden]="detail() && detailOpen()"
         >
           @if (skeleton()) {
@@ -176,16 +181,11 @@ import { PageHeader } from './page-header';
         </div>
         @if (detail(); as content) {
           <section
-            class="min-w-0 flex-1 pt-7 pb-5 @4xl/main:block @4xl/main:border-s @4xl/main:ps-7"
+            class="relative min-w-0 flex-1 pt-7 pb-5 @4xl/main:-me-10 @4xl/main:block @4xl/main:overflow-y-auto @4xl/main:border-s @4xl/main:ps-7 @4xl/main:pe-10"
             [class.hidden]="!detailOpen()"
             aria-label="Detalles"
           >
-            <!-- Queda a la vista bajo la barra pegada, con su propio scroll si no cabe. -->
-            <div
-              class="@4xl/main:sticky @4xl/main:top-20 @4xl/main:max-h-[calc(100svh-7rem)] @4xl/main:overflow-y-auto"
-            >
-              <ng-container *ngTemplateOutlet="content" />
-            </div>
+            <ng-container *ngTemplateOutlet="content" />
           </section>
         }
       </div>
@@ -222,6 +222,12 @@ export class ListPage {
   protected readonly columns = computed(() =>
     this.detail() ? '' : '@2xl/main:grid-cols-2 @5xl/main:grid-cols-3',
   );
+  /**
+   * Con detalle al lado. Los márgenes negativos llevan la barra de scroll hasta el
+   * detalle y dejan sitio al foco de las tarjetas, que si no se cortaría.
+   */
+  protected readonly listColumn =
+    '@4xl/main:-ms-1 @4xl/main:-me-7 @4xl/main:block @4xl/main:max-w-120 @4xl/main:overflow-y-auto @4xl/main:ps-1 @4xl/main:pe-7 @5xl/main:max-w-136';
   /** Fila del final de la lista, para `pagedList`. */
   readonly end = viewChild<ElementRef<HTMLElement>>('end');
 

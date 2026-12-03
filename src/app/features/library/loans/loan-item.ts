@@ -4,7 +4,7 @@ import { lucideBookCopy, lucideCalendar, lucideCalendarClock } from '@ng-icons/l
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmItemImports } from '@spartan-ng/helm/item';
 import { StatusBadge } from '../../../shared/ui/status-badge';
-import { LOAN_STATUSES, loanDate, type LoanListItem } from './loan';
+import { LOAN_STATUSES, loanDate, type Loan } from './loan';
 
 /**
  * Tarjeta de la lista de préstamos: el visitante, el id, el estado, los ejemplares y las
@@ -53,7 +53,7 @@ import { LOAN_STATUSES, loanDate, type LoanListItem } from './loan';
   `,
 })
 export class LoanItem {
-  readonly loan = input.required<LoanListItem>();
+  readonly loan = input.required<Loan>();
   readonly selected = input(false);
   readonly picked = output<void>();
 

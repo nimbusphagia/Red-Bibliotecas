@@ -9,23 +9,16 @@ export interface LoanLine {
   copyId: number;
   bookId: number;
   bookTitle: string | null;
+  /** El tejuelo que tiene puesto o, si no tiene, el que le toca; `null` sin patrón. */
+  label: string | null;
   /** `null` si aún no se devuelve; las fechas, en ISO. */
   resolvedAt: string | null;
   outcome: LoanOutcome | null;
   daysLate: number | null;
 }
 
-/** Un préstamo, de uno o más ejemplares. */
+/** Un préstamo, de uno o más ejemplares; las fechas, en ISO. */
 export interface Loan {
-  id: number;
-  createdAt: string;
-  expiresBy: string;
-  status: LoanStatus;
-  lines: LoanLine[];
-}
-
-/** Un préstamo en la lista: cuántos ejemplares tiene, sin decir cuáles. */
-export interface LoanListItem {
   id: number;
   libraryId: number;
   visitorId: number;
@@ -36,12 +29,25 @@ export interface LoanListItem {
   createdAt: string;
   expiresBy: string;
   status: LoanStatus;
+  /** Con ejemplares sin devolver, hasta hoy; si no, los del que más tardó. */
+  daysLate: number;
   lineCount: number;
+  lines: LoanLine[];
+}
+
+/** Lo que cambia de un préstamo al devolver un ejemplar. */
+export type LoanProgress = Pick<Loan, 'status' | 'lines'>;
+
+/** Cuántos préstamos hay de cada estado; los vencidos no cuentan como en curso. */
+export interface LoanStats {
+  open: number;
+  overdue: number;
+  closed: number;
 }
 
 /** Cómo se muestra cada estado. */
 export const LOAN_STATUSES: Record<LoanStatus, Status> = {
-  OPEN: { label: 'En curso', dot: 'bg-primary' },
+  OPEN: { label: 'En curso', dot: 'bg-reliable' },
   OVERDUE: { label: 'Vencido', border: 'border-damaged/50', dot: 'bg-damaged' },
   CLOSED: { label: 'Cerrado' },
 };
@@ -76,10 +82,3 @@ const DATE = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', yea
 
 /** Fecha ISO como «3 dic 2026». */
 export const loanDate = (iso: string): string => DATE.format(new Date(iso));
-
-/** Días de calendario desde que venció, como los cuenta SpringLMS al devolver; 0 si no ha vencido. */
-export function daysOverdue(expiresBy: string): number {
-  const days = (new Date().setHours(0, 0, 0, 0) - new Date(expiresBy).setHours(0, 0, 0, 0)) / 864e5;
-  // Redondeado: con un cambio de hora de por medio, no sale exacto.
-  return Math.max(0, Math.round(days));
-}

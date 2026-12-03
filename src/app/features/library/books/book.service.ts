@@ -323,14 +323,6 @@ export class BookService {
       }));
   }
 
-  /** El tejuelo que tiene puesto un ejemplar o, si no tiene, el que le toca; `null` sin patrón. */
-  async copyLabel(copyId: number, library: Library): Promise<string | null> {
-    const { label } = await firstValueFrom(
-      this.http.get<CopyResponse>(`/api/libraries/${library.id}/copies/${copyId}`),
-    );
-    return label.placedText ?? label.text;
-  }
-
   /** Estantes de la biblioteca; `default`, donde van los ejemplares si no se dice otro. */
   async shelves(library: Library): Promise<Shelf[]> {
     const shelves = await firstValueFrom(

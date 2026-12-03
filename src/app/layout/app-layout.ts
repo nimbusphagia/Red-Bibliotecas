@@ -19,7 +19,7 @@ import { TopBar } from './top-bar';
   selector: 'app-layout',
   imports: [AppSidebar, HlmSidebarImports, RouterOutlet, TopBar],
   template: `
-    <div hlmSidebarWrapper sidebarWidth="16rem" sidebarWidthIcon="3.5rem" class="h-svh">
+    <div hlmSidebarWrapper sidebarWidth="14rem" sidebarWidthIcon="3.5rem" class="h-svh">
       <app-sidebar [nav]="nav" />
 
       <main hlmSidebarInset class="min-h-0 min-w-0">

@@ -89,7 +89,7 @@ export class VisitorLoans {
       const library = this.library.current();
       return library && { visitorId: this.visitorId(), library };
     },
-    load: (params) => this.service.listWithBooks(params),
+    load: (params) => this.service.list(params),
     end: this.end,
   });
   protected readonly loading = computed(

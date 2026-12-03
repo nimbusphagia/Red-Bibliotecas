@@ -19,18 +19,17 @@ import { StatList, type Stat } from '../../../shared/ui/stat-list';
 import { debounced } from '../../../shared/utils/debounced';
 import { pagedList } from '../../../shared/utils/paged-list';
 import { WorkingLibrary } from '../working-library';
-import { LOAN_STATUSES, type LoanListItem, type LoanStatus } from './loan';
+import { LOAN_STATUSES, type Loan, type LoanStats, type LoanStatus } from './loan';
 import { LoanDetail } from './loan-detail';
 import { LoanItem } from './loan-item';
 import { LoanService } from './loan.service';
 
-/** Sin `status`, todos. */
-const FILTERS: { label: string; status?: LoanStatus }[] = [
-  { label: 'Todos' },
-  ...(['OPEN', 'OVERDUE', 'CLOSED'] as const).map((status) => ({
-    label: LOAN_STATUSES[status].label,
-    status,
-  })),
+/** Sin estados, todos. Los vencidos también siguen en curso. */
+const FILTERS: { label: string; status: LoanStatus[] }[] = [
+  { label: 'Todos', status: [] },
+  { label: LOAN_STATUSES.OPEN.label, status: ['OPEN', 'OVERDUE'] },
+  { label: LOAN_STATUSES.OVERDUE.label, status: ['OVERDUE'] },
+  { label: LOAN_STATUSES.CLOSED.label, status: ['CLOSED'] },
 ];
 
 /** Lista de préstamos de la biblioteca de trabajo. */
@@ -105,7 +104,7 @@ export class LoanList {
 
   protected readonly search = signal('');
   private readonly query = debounced(this.search);
-  protected readonly status = signal<LoanStatus | undefined>(undefined);
+  protected readonly status = signal(FILTERS[0].status);
   protected readonly filters = FILTERS;
 
   /** Cifras de la biblioteca de trabajo, en la cabecera. */
@@ -113,10 +112,10 @@ export class LoanList {
     params: () => this.library.current(),
     loader: ({ params }) => this.service.stats(params),
   });
-  protected readonly statCards: Stat<LoanStatus>[] = [
-    { key: 'OPEN', label: 'En curso', icon: lucideCircleDashed, color: 'var(--primary)' },
-    { key: 'CLOSED', label: 'Cerrados', icon: lucideCircleCheck, color: 'var(--reliable)' },
-    { key: 'OVERDUE', label: 'Vencidos', icon: lucideClockAlert, color: 'var(--damaged)' },
+  protected readonly statCards: Stat<keyof LoanStats>[] = [
+    { key: 'closed', label: 'Cerrados', icon: lucideCircleCheck },
+    { key: 'overdue', label: 'Vencidos', icon: lucideClockAlert },
+    { key: 'open', label: 'En curso', icon: lucideCircleDashed },
   ];
 
   private readonly page = viewChild(ListPage);
@@ -149,7 +148,7 @@ export class LoanList {
   );
 
   /** Una devolución puede cerrar el préstamo y cambiar las cifras. */
-  protected onChanged(loan: LoanListItem) {
+  protected onChanged(loan: Loan) {
     this.loans.patch(loan);
     this.stats.reload();
   }
