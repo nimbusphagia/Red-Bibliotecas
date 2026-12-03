@@ -4,6 +4,7 @@ import { NgIcon } from '@ng-icons/core';
 import { lucideGraduationCap, lucideIdCard } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmItemImports } from '@spartan-ng/helm/item';
+import { StatusBadge } from '../../../shared/ui/status-badge';
 import { REPUTATIONS, type Visitor, type VisitorFilters } from './visitor';
 
 /**
@@ -12,11 +13,10 @@ import { REPUTATIONS, type Visitor, type VisitorFilters } from './visitor';
  */
 @Component({
   selector: 'app-visitor-item',
-  imports: [HlmBadgeImports, HlmItemImports, NgIcon, RouterLink],
+  imports: [HlmBadgeImports, HlmItemImports, NgIcon, RouterLink, StatusBadge],
   host: { class: 'contents' },
   template: `
     @let v = visitor();
-    @let reputation = reputations[v.reputation];
     <div
       hlmItem
       variant="outline"
@@ -34,22 +34,7 @@ import { REPUTATIONS, type Visitor, type VisitorFilters } from './visitor';
           @if (!v.active) {
             <span hlmBadge variant="secondary" class="text-muted-foreground">Inactivo</span>
           }
-          <span
-            hlmBadge
-            variant="outline"
-            [class]="'gap-1.5 text-muted-foreground ' + (reputation.border ?? '')"
-            title="Reputación"
-          >
-            @if (reputation.dot) {
-              <span
-                class="size-1.5 shrink-0 rounded-full"
-                [class]="reputation.dot"
-                aria-hidden="true"
-              ></span>
-            }
-            <span class="sr-only">Reputación:</span>
-            {{ reputation.label }}
-          </span>
+          <app-status-badge name="Reputación" [status]="reputations[v.reputation]" />
         </div>
 
         <ul class="flex min-w-0 gap-x-4 text-xs text-muted-foreground">

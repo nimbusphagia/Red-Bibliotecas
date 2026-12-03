@@ -1,18 +1,12 @@
 import { Component, computed, ElementRef, inject, input, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
+import { StatusBadge } from '../../../shared/ui/status-badge';
 import { pagedList } from '../../../shared/utils/paged-list';
 import { WorkingLibrary } from '../working-library';
-import type { LoanLine, LoanOutcome, LoanStatus } from './visitor';
-import { VisitorService } from './visitor.service';
-
-const STATUS: Record<LoanStatus, { label: string; border?: string; dot?: string }> = {
-  OPEN: { label: 'En curso', dot: 'bg-primary' },
-  OVERDUE: { label: 'Vencido', border: 'border-damaged/50', dot: 'bg-damaged' },
-  CLOSED: { label: 'Cerrado' },
-};
+import { LOAN_STATUSES, loanDate, type LoanLine, type LoanOutcome } from '../loans/loan';
+import { LoanService } from '../loans/loan.service';
 
 const OUTCOMES: Record<LoanOutcome, string> = {
   RETURNED: 'Devuelto',
@@ -21,15 +15,13 @@ const OUTCOMES: Record<LoanOutcome, string> = {
   DISCARDED: 'Descartado',
 };
 
-const DATE = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', year: 'numeric' });
-
 /**
  * Historial de préstamos de un visitante en la biblioteca de trabajo, en su página:
  * una tarjeta por préstamo con sus fechas, su estado y qué pasó con cada libro.
  */
 @Component({
   selector: 'app-visitor-loans',
-  imports: [HlmBadgeImports, HlmButtonImports, HlmSkeletonImports, RouterLink],
+  imports: [HlmButtonImports, HlmSkeletonImports, RouterLink, StatusBadge],
   // Apilado, la página crece; en fila, hace scroll en el alto que deja la página.
   host: { class: 'block @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:overflow-y-auto' },
   template: `
@@ -53,25 +45,11 @@ const DATE = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', yea
         [attr.aria-busy]="loans.isLoading()"
       >
         @for (loan of loans.items(); track loan.id) {
-          @let status = statuses[loan.status];
           <li class="flex flex-col gap-2 rounded-md border bg-muted/40 px-3 py-2.5 text-sm">
             <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
               <span>Prestado el {{ date(loan.createdAt) }}</span>
               <span>Vence el {{ date(loan.expiresBy) }}</span>
-              <span
-                hlmBadge
-                variant="outline"
-                [class]="'ms-auto gap-1.5 text-muted-foreground ' + (status.border ?? '')"
-              >
-                @if (status.dot) {
-                  <span
-                    class="size-1.5 shrink-0 rounded-full"
-                    [class]="status.dot"
-                    aria-hidden="true"
-                  ></span>
-                }
-                {{ status.label }}
-              </span>
+              <app-status-badge class="ms-auto" name="Estado" [status]="statuses[loan.status]" />
             </div>
             <ul class="flex flex-col gap-1">
               @for (line of loan.lines; track line.id) {
@@ -106,7 +84,7 @@ const DATE = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', yea
   `,
 })
 export class VisitorLoans {
-  private readonly service = inject(VisitorService);
+  private readonly service = inject(LoanService);
   private readonly library = inject(WorkingLibrary);
 
   readonly visitorId = input.required<number>();
@@ -118,18 +96,15 @@ export class VisitorLoans {
       const library = this.library.current();
       return library && { visitorId: this.visitorId(), library };
     },
-    load: (params) => this.service.loans(params),
+    load: (params) => this.service.listWithBooks(params),
     end: this.end,
   });
   protected readonly loading = computed(
     () => !this.loans.loaded() && (this.loans.isLoading() || this.library.libraries.isLoading()),
   );
 
-  protected readonly statuses = STATUS;
-
-  protected date(iso: string): string {
-    return DATE.format(new Date(iso));
-  }
+  protected readonly statuses = LOAN_STATUSES;
+  protected readonly date = loanDate;
 
   /** Qué pasó con el ejemplar, cuándo y con cuánto retraso. */
   protected outcome(line: LoanLine): string {
