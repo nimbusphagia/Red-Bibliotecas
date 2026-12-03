@@ -117,7 +117,7 @@ const LABEL_ACTIONS: Record<LabelState, { label: string; icon: string }> = {
                   hlmBtn
                   type="button"
                   variant="outline"
-                  class="border-damaged/50 bg-damaged/5 text-damaged hover:bg-damaged/15 hover:text-damaged dark:border-damaged/50 dark:bg-damaged/10 dark:hover:bg-damaged/20"
+                  class="border-damaged/50 text-damaged hover:text-damaged dark:border-damaged/50"
                   size="icon-sm"
                   aria-label="Reparar"
                   hlmTooltip="Reparar"
@@ -152,13 +152,9 @@ const LABEL_ACTIONS: Record<LabelState, { label: string; icon: string }> = {
               <button
                 hlmBtn
                 type="button"
-                [variant]="
-                  c.label.state === 'LABELLED' || c.label.state === 'OUTDATED'
-                    ? 'outline'
-                    : 'default'
-                "
+                variant="outline"
                 size="icon-sm"
-                [class]="c.label.state === 'OUTDATED' ? outdatedButton : ''"
+                [class]="labelButton[c.label.state]"
                 [attr.aria-label]="label.label"
                 [hlmTooltip]="label.label"
               >
@@ -220,10 +216,13 @@ export class BookCopies {
   protected readonly list = 'grid grid-cols-[repeat(4,auto)] justify-between gap-x-6 gap-y-2 p-3';
   protected readonly row =
     'col-span-full grid grid-cols-subgrid items-center rounded-md border bg-muted/40 px-3 py-2 text-sm';
-  /** Actualizar: con el borde y el icono en el color de desactualizado y el fondo teñido. */
-  protected readonly outdatedButton =
-    'border-outdated/50 bg-outdated/5 text-outdated hover:bg-outdated/15 hover:text-outdated ' +
-    'dark:border-outdated/50 dark:bg-outdated/10 dark:hover:bg-outdated/20 dark:hover:text-outdated';
+  /** Etiquetar y actualizar, con el borde y el icono de color. */
+  protected readonly labelButton: Record<LabelState, string> = {
+    NO_PATTERN: 'border-primary/50 text-primary hover:text-primary dark:border-primary/50',
+    UNLABELLED: 'border-primary/50 text-primary hover:text-primary dark:border-primary/50',
+    OUTDATED: 'border-outdated/50 text-outdated hover:text-outdated dark:border-outdated/50',
+    LABELLED: '',
+  };
   /** Devolver, en blanco (en oscuro, el crema del texto). */
   protected readonly returnButton =
     '[--primary:white] [--primary-foreground:black] dark:[--primary:var(--foreground)]';

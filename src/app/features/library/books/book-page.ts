@@ -102,7 +102,8 @@ import { WorkingLibrary } from '../working-library';
               hlmBtn
               type="button"
               variant="outline"
-              size="sm"
+              size="xs"
+              class="h-7 px-2.5"
               [disabled]="!library.current()"
               (click)="editLabel()"
             >
@@ -110,7 +111,13 @@ import { WorkingLibrary } from '../working-library';
               Editar
             </button>
           } @else {
-            <a hlmBtn variant="outline" size="sm" [routerLink]="['/libros', id(), 'editar']">
+            <a
+              hlmBtn
+              variant="outline"
+              size="xs"
+              class="h-7 px-2.5"
+              [routerLink]="['/libros', id(), 'editar']"
+            >
               <ng-icon [svg]="icons.edit" />
               Editar
             </a>
@@ -176,12 +183,13 @@ import { WorkingLibrary } from '../working-library';
             <button
               hlmBtn
               type="button"
+              variant="outline"
               size="xs"
               class="h-7 px-2.5"
               [disabled]="!library.current()"
               (click)="addCopies(b.id)"
             >
-              <ng-icon [svg]="icons.add" strokeWidth="2.75" />
+              <ng-icon [svg]="icons.add" />
               Nuevo
             </button>
           </div>
