@@ -136,7 +136,7 @@ const toListItem = (b: BookResponse): BookListItem => ({
   illustrators: b.illustrators.map(toContributor),
   translators: b.translators.map(toContributor),
   editors: b.editors.map(toContributor),
-  publisherName: b.publisher?.name ?? null,
+  publisher: b.publisher,
   collection: b.collection && {
     id: b.collection.id,
     name: b.collection.name,

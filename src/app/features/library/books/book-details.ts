@@ -66,7 +66,7 @@ const groups = (b: BookListItem): Group[] => [
       people(b.illustrators, 'Ilustrador', 'Ilustradores', lucidePalette),
       people(b.translators, 'Traductor', 'Traductores', lucideLanguages),
       people(b.editors, 'Editor', 'Editores', lucideNotebookPen),
-      { label: 'Editorial', value: b.publisherName ?? '', icon: lucideBuilding2 },
+      { label: 'Editorial', value: b.publisher?.name ?? '', icon: lucideBuilding2 },
       {
         label: 'Colección',
         value: b.collection ? volumeName(b.collection) : '',
@@ -102,15 +102,18 @@ const groups = (b: BookListItem): Group[] => [
 @Component({
   selector: 'app-book-details',
   imports: [HlmButtonImports, NgIcon, PeopleField],
-  host: { class: 'flex min-h-0 flex-col gap-8' },
+  // En fila, el alto que dejan los descriptores, con scroll si no cabe.
+  host: {
+    class: 'flex flex-col gap-5 @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:overflow-y-auto',
+  },
   template: `
     @for (g of groups(); track g.title; let i = $index) {
       <section
         class="flex shrink-0 flex-col rounded-md border bg-card @4xl/main:flex-1"
         [attr.aria-labelledby]="'details-' + i"
       >
-        <div class="flex items-center justify-between gap-4 px-4 py-3.5">
-          <h2 class="text-base font-medium text-muted-foreground" [id]="'details-' + i">
+        <div class="flex h-11 shrink-0 items-center justify-between gap-4 px-4">
+          <h2 class="text-sm font-medium text-muted-foreground" [id]="'details-' + i">
             {{ g.title }}
           </h2>
           @if (g.truncate) {
@@ -119,7 +122,7 @@ const groups = (b: BookListItem): Group[] => [
               type="button"
               variant="ghost"
               size="icon-sm"
-              class="-my-1 text-muted-foreground"
+              class="size-7 text-muted-foreground"
               aria-label="Ver completos"
               title="Ver completos"
               (click)="open(g)"
@@ -129,11 +132,11 @@ const groups = (b: BookListItem): Group[] => [
           }
         </div>
         <div class="mx-4 h-px bg-border" aria-hidden="true"></div>
-        <dl class="gap-x-8 px-4 pt-4" [class]="g.fill ? byColumns : byRows">
+        <dl class="gap-x-6 px-4 pt-3" [class]="g.fill ? byColumns : byRows">
           @for (f of g.fields; track f.label) {
-            <div class="mb-4 flex min-w-0 items-center gap-3">
+            <div class="mb-3 flex min-w-0 items-center gap-2.5">
               <span
-                class="flex size-9 shrink-0 items-center justify-center rounded-full border"
+                class="flex size-8 shrink-0 items-center justify-center rounded-full border"
                 [class.text-muted-foreground]="!f.value"
                 aria-hidden="true"
               >
@@ -192,7 +195,7 @@ export class BookDetails {
       @for (f of group.fields; track f.label) {
         <div class="flex items-start gap-3">
           <span
-            class="flex size-9 shrink-0 items-center justify-center rounded-full border"
+            class="flex size-8 shrink-0 items-center justify-center rounded-full border"
             [class.text-muted-foreground]="!f.value"
             aria-hidden="true"
           >

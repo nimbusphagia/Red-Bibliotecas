@@ -14,7 +14,7 @@ import {
 } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { lucideBook, lucideCircleAlert, lucideLibraryBig, lucidePencil } from '@ng-icons/lucide';
+import { lucideBook, lucideCircleAlert, lucideLibrary, lucidePencil } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmEmptyImports } from '@spartan-ng/helm/empty';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
@@ -659,7 +659,7 @@ export class BookEditPage {
 
   constructor() {
     setBreadcrumbs(() => [
-      { label: 'Libros', link: '/libros', icon: lucideLibraryBig },
+      { label: 'Libros', link: '/libros', icon: lucideLibrary },
       {
         label: this.data.value()?.form.title ?? 'Libro',
         link: `/libros/${this.id()}`,

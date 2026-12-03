@@ -8,7 +8,7 @@ import {
   lucideChevronUp,
   lucideCircleAlert,
   lucidePencil,
-  lucideLibraryBig,
+  lucideLibrary,
   lucidePlus,
   lucideSearchX,
   lucideTag,
@@ -35,8 +35,8 @@ import { WorkingLibrary } from '../working-library';
 /**
  * Página de un libro (`libros/:id`). Arriba, las migas de vuelta a la lista; en
  * la cabecera, el título con los autores, a la derecha el tejuelo (si tiene) y
- * editar (solo el tejuelo, en un diálogo, si es del catálogo compartido), y los avisos (si hay); debajo, en una fila, la ficha (clasificación y
- * detalles) y la tabla de ejemplares.
+ * editar (solo el tejuelo, en un diálogo, si es del catálogo compartido), y los avisos (si hay); debajo, en una fila, la tabla de ejemplares y
+ * la ficha (detalles y clasificación) con los descriptores.
  */
 @Component({
   selector: 'app-book-page',
@@ -58,15 +58,19 @@ import { WorkingLibrary } from '../working-library';
   // mantiene): la ficha se ajusta a ese alto y los ejemplares hacen scroll
   // por dentro. Apilado, la página crece. El fondo, el de la zona de tarjetas
   // de la lista (surface), de borde a borde: los márgenes negativos cubren el
-  // padding del layout y el padding propio lo repone (arriba, 24px: como la
+  // padding del layout y el padding propio lo repone (arriba, 20px: como la
   // cabecera de la lista).
   host: {
     class:
-      'flex flex-1 flex-col gap-6 bg-surface -mx-6 -mt-2 -mb-6 px-6 pt-6 pb-6 md:-mx-10 md:-mt-3 md:-mb-10 md:px-10 md:pt-6 md:pb-10 @4xl/main:min-h-0',
+      'flex flex-1 flex-col gap-5 bg-surface -mx-6 -mt-2 -mb-6 px-6 py-5 md:-mx-10 md:-mt-3 md:-mb-10 md:px-10 @4xl/main:min-h-0',
   },
   template: `
     <header class="flex flex-col gap-3">
-      <app-page-header [title]="book.value()?.title ?? 'Libro'" [description]="writers()">
+      <app-page-header
+        class="[&_h1]:text-xl"
+        [title]="book.value()?.title ?? 'Libro'"
+        [description]="writers()"
+      >
         @if (catalog(); as c) {
           <span
             pageTitleAddon
@@ -85,7 +89,7 @@ import { WorkingLibrary } from '../working-library';
             <span
               hlmBadge
               variant="outline"
-              class="h-auto gap-2 bg-muted px-3 py-1 text-sm text-muted-foreground"
+              class="h-7 bg-muted px-2.5 text-muted-foreground"
               title="Tejuelo del libro"
             >
               <span class="sr-only">Tejuelo:</span>
@@ -127,7 +131,7 @@ import { WorkingLibrary } from '../working-library';
           }
           @if (loaded.outdatedLabels) {
             <li>
-              <span hlmBadge variant="outline" class="text-amber-700 dark:text-amber-500">
+              <span hlmBadge variant="outline" class="text-amber-700 dark:text-outdated">
                 <ng-icon [svg]="icons.outdated" aria-hidden="true" />
                 {{ outdated() }}
               </span>
@@ -158,51 +162,49 @@ import { WorkingLibrary } from '../working-library';
       </div>
     } @else if (book.value(); as b) {
       <div [class]="columns">
-        <app-book-details [book]="b" />
+        <section
+          aria-labelledby="copies-heading"
+          class="flex min-h-0 flex-col overflow-hidden rounded-md border bg-card"
+        >
+          <div class="flex h-11 shrink-0 items-center justify-between gap-4 px-4">
+            <h2 id="copies-heading" class="text-sm font-medium text-muted-foreground">
+              Ejemplares
+              @if (b.copies !== null) {
+                <span class="font-normal text-muted-foreground tabular-nums">({{ b.copies }})</span>
+              }
+            </h2>
+            <button
+              hlmBtn
+              type="button"
+              size="xs"
+              class="h-7 px-2.5"
+              [disabled]="!library.current()"
+              (click)="addCopies(b.id)"
+            >
+              <ng-icon [svg]="icons.add" strokeWidth="2.75" />
+              Nuevo
+            </button>
+          </div>
+          <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
+          <app-book-copies [bookId]="b.id" [count]="b.copies" />
+        </section>
 
-        <!-- Ejemplares, que ocupan lo que queda, y debajo los descriptores. -->
-        <div class="flex min-h-0 flex-col gap-8">
-          <section
-            aria-labelledby="copies-heading"
-            class="flex min-h-0 flex-col overflow-hidden rounded-md border bg-card @4xl/main:flex-1"
-          >
-            <div class="flex items-center justify-between gap-4 px-4 py-3.5">
-              <h2 id="copies-heading" class="text-base font-medium text-muted-foreground">
-                Ejemplares
-                @if (b.copies !== null) {
-                  <span class="font-normal text-muted-foreground tabular-nums"
-                    >({{ b.copies }})</span
-                  >
-                }
-              </h2>
-              <button
-                hlmBtn
-                type="button"
-                size="xs"
-                class="-my-0.5 h-7 px-3"
-                [disabled]="!library.current()"
-                (click)="addCopies(b.id)"
-              >
-                <ng-icon [svg]="icons.add" strokeWidth="2.75" />
-                Nuevo
-              </button>
-            </div>
-            <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
-            <app-book-copies [bookId]="b.id" [count]="b.copies" />
-          </section>
+        <!-- La ficha, que ocupa lo que queda, y debajo los descriptores. -->
+        <div class="flex min-h-0 min-w-0 flex-col gap-5">
+          <app-book-details [book]="b" />
 
           <!--
             Cerrada, una fila con los que caben y +n; al pulsarlo se abre hacia
-            abajo, quitándole alto a los ejemplares, con todos debajo del título.
+            arriba, quitándole alto a la ficha, con todos debajo del título.
           -->
           <section
             aria-labelledby="tags-heading"
             class="flex flex-col rounded-md border bg-card"
-            [class]="tagsOpen() ? 'min-h-0 overflow-hidden' : 'shrink-0'"
+            [class]="tagsOpen() ? 'shrink-0 overflow-hidden @4xl/main:max-h-64' : 'shrink-0'"
           >
             @if (tagsOpen()) {
-              <div class="flex items-center justify-between gap-4 px-4 py-3.5">
-                <h2 id="tags-heading" class="text-base font-medium text-muted-foreground">
+              <div class="flex h-11 shrink-0 items-center justify-between gap-4 px-4">
+                <h2 id="tags-heading" class="text-sm font-medium text-muted-foreground">
                   Descriptores
                 </h2>
                 <button
@@ -210,7 +212,7 @@ import { WorkingLibrary } from '../working-library';
                   type="button"
                   variant="ghost"
                   size="icon-sm"
-                  class="-my-1"
+                  class="size-7"
                   aria-label="Contraer"
                   title="Contraer"
                   (click)="tagsOpen.set(false)"
@@ -227,8 +229,8 @@ import { WorkingLibrary } from '../working-library';
                 }
               </ul>
             } @else {
-              <div class="flex items-center gap-4 px-4 py-3">
-                <h2 id="tags-heading" class="shrink-0 text-base font-medium text-muted-foreground">
+              <div class="flex h-11 items-center gap-3 px-4">
+                <h2 id="tags-heading" class="shrink-0 text-sm font-medium text-muted-foreground">
                   Descriptores
                 </h2>
                 <div class="h-4 w-px shrink-0 bg-border" aria-hidden="true"></div>
@@ -249,13 +251,11 @@ import { WorkingLibrary } from '../working-library';
       </div>
     } @else {
       <div role="status" aria-label="Cargando" [class]="columns">
-        <div class="flex flex-col gap-8">
+        <div hlmSkeleton class="h-[31rem] w-full @4xl/main:h-auto"></div>
+        <div class="flex flex-col gap-5">
           <div hlmSkeleton class="h-[25rem] w-full @4xl/main:h-auto @4xl/main:flex-1"></div>
           <div hlmSkeleton class="h-52 w-full @4xl/main:h-auto @4xl/main:flex-1"></div>
-        </div>
-        <div class="flex flex-col gap-8">
-          <div hlmSkeleton class="h-[31rem] w-full @4xl/main:h-auto @4xl/main:flex-1"></div>
-          <div hlmSkeleton class="h-14 w-full"></div>
+          <div hlmSkeleton class="h-11 w-full"></div>
         </div>
       </div>
     }
@@ -288,7 +288,7 @@ export class BookPage {
 
   constructor() {
     setBreadcrumbs(() => [
-      { label: 'Libros', link: '/libros', icon: lucideLibraryBig },
+      { label: 'Libros', link: '/libros', icon: lucideLibrary },
       { label: this.book.value()?.title ?? 'Libro', icon: lucideBook },
     ]);
   }
@@ -314,9 +314,9 @@ export class BookPage {
     const writers = this.book.value()?.writers ?? [];
     return writers.length ? names(writers) : undefined;
   });
-  /** Detalles y ejemplares en una fila hasta abajo (apilados si no caben); la tabla, más ancha. */
+  /** Ejemplares y detalles en una fila hasta abajo (apilados si no caben); la tabla, más ancha. */
   protected readonly columns =
-    'grid gap-8 @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:grid-cols-[30rem_minmax(0,1fr)]';
+    'grid gap-5 @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:grid-cols-[minmax(0,1fr)_27rem]';
   /** Como las etiquetas de la lista de libros. */
   protected readonly tagChip = 'h-6 px-2.5 font-normal text-muted-foreground';
   protected readonly tagChips = computed(() =>

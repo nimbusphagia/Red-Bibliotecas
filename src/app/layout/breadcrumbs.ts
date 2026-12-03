@@ -1,4 +1,4 @@
-import { DestroyRef, effect, inject, Injectable, signal } from '@angular/core';
+import { computed, DestroyRef, effect, inject, Injectable, signal } from '@angular/core';
 
 /** Un paso de las migas. Sin `link` es la página actual. */
 export interface Crumb {
@@ -12,6 +12,13 @@ export interface Crumb {
 @Injectable({ providedIn: 'root' })
 export class Breadcrumbs {
   readonly items = signal<readonly Crumb[]>([]);
+
+  /** Si alguna miga anterior a la actual enlaza a una página padre. Sin ella no hay barra. */
+  readonly hasParent = computed(() =>
+    this.items()
+      .slice(0, -1)
+      .some((c) => c.link),
+  );
 }
 
 /**

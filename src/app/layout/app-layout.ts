@@ -12,8 +12,8 @@ import { TopBar } from './top-bar';
  * El contenido tiene su propio scroll y padding: las páginas no los ponen.
  * Cada página abre con `<app-page-header>`, que en móvil trae el botón del menú.
  * El padding de arriba (pt-5) deja el título centrado con la marca del menú,
- * esté expandido o contraído. Si la página pone migas (`setBreadcrumbs`), arriba
- * va la barra con ellas y el botón del menú pasa ahí.
+ * esté expandido o contraído. Si la página tiene padre en sus migas
+ * (`setBreadcrumbs`), arriba va la barra con ellas y el botón del menú pasa ahí.
  */
 @Component({
   selector: 'app-layout',
@@ -23,8 +23,8 @@ import { TopBar } from './top-bar';
       <app-sidebar [nav]="nav" />
 
       <main hlmSidebarInset class="min-h-0 min-w-0">
-        @if (crumbs().length) {
-          <app-top-bar [home]="nav.home" />
+        @if (hasParent()) {
+          <app-top-bar />
         }
         <div
           class="@container/main flex min-h-0 flex-1 flex-col overflow-y-auto p-6 pt-2 md:p-10 md:pt-3"
@@ -37,5 +37,5 @@ import { TopBar } from './top-bar';
 })
 export class AppLayout {
   protected readonly nav = inject(ActivatedRoute).snapshot.data['nav'] as AreaNav;
-  protected readonly crumbs = inject(Breadcrumbs).items;
+  protected readonly hasParent = inject(Breadcrumbs).hasParent;
 }

@@ -7,7 +7,8 @@ export class TopBarActionsSlot {
 }
 
 /**
- * Lleva su contenido a la barra superior mientras la página está abierta:
+ * Lleva su contenido a la barra superior mientras la página está abierta
+ * (la barra solo sale en páginas con padre):
  * `<ng-template appTopBarActions>...</ng-template>`. Se pinta allí pero sigue
  * siendo de la página (bindings y rutas relativas incluidas).
  */

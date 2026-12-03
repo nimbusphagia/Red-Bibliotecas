@@ -1,16 +1,15 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { lucideChevronRight, lucideHouse } from '@ng-icons/lucide';
+import { lucideChevronRight } from '@ng-icons/lucide';
 import { HlmSidebarImports } from '@spartan-ng/helm/sidebar';
 import { Breadcrumbs } from './breadcrumbs';
 import { TopBarActionsSlot } from './top-bar-actions';
 
 /**
- * Franja de arriba del contenido: las migas de la página (con el inicio del
- * área delante si no tiene miga padre) y, a la derecha, sus acciones
- * (`appTopBarActions`).
+ * Franja de arriba del contenido: las migas de la página y, a la derecha, sus
+ * acciones (`appTopBarActions`). Solo sale en páginas con padre.
  * En móvil lleva también el botón que abre el menú.
  */
 @Component({
@@ -22,21 +21,6 @@ import { TopBarActionsSlot } from './top-bar-actions';
 
     <nav aria-label="Migas de pan" class="min-w-0 ps-1">
       <ol class="flex min-w-0 items-center gap-2.5 text-sm text-muted-foreground">
-        <!-- Sin miga padre, el inicio del área hace de padre. -->
-        @if (!hasParent()) {
-          <li class="flex shrink-0">
-            <a
-              [routerLink]="home()"
-              class="flex items-center gap-1.5 transition-colors hover:text-foreground"
-            >
-              <ng-icon [svg]="icons.home" aria-hidden="true" />
-              Inicio
-            </a>
-          </li>
-          <li aria-hidden="true" class="flex shrink-0">
-            <ng-icon [svg]="icons.separator" />
-          </li>
-        }
         @for (crumb of crumbs(); track $index; let last = $last) {
           <li class="flex min-w-0 items-center gap-1.5" [class.shrink-0]="!last">
             @if (crumb.icon) {
@@ -69,21 +53,10 @@ import { TopBarActionsSlot } from './top-bar-actions';
   `,
 })
 export class TopBar {
-  /** Inicio del área: la miga padre de las páginas que no tienen otra. */
-  readonly home = input.required<string>();
-
   protected readonly crumbs = inject(Breadcrumbs).items;
   protected readonly actions = inject(TopBarActionsSlot).template;
 
-  /** Si alguna miga anterior a la actual enlaza a una página padre. */
-  protected readonly hasParent = computed(() =>
-    this.crumbs()
-      .slice(0, -1)
-      .some((c) => c.link),
-  );
-
   protected readonly icons = {
-    home: lucideHouse,
     separator: lucideChevronRight,
   };
 }

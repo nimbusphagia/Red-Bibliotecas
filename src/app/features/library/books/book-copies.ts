@@ -72,7 +72,7 @@ const LABEL_ACTIONS: Record<LabelState, { label: string; icon: string }> = {
             <div hlmSkeleton class="h-4 w-10"></div>
             <div hlmSkeleton class="h-4 w-24"></div>
             <div hlmSkeleton class="h-4 w-20"></div>
-            <div hlmSkeleton class="h-8 w-50"></div>
+            <div hlmSkeleton class="h-7 w-34"></div>
           </li>
         }
       </ul>
@@ -99,7 +99,7 @@ const LABEL_ACTIONS: Record<LabelState, { label: string; icon: string }> = {
               hlmBtn
               variant="ghost"
               size="sm"
-              class="-mx-3 justify-self-start text-muted-foreground"
+              class="-mx-3 h-7 justify-self-start text-muted-foreground"
               [routerLink]="['/organizacion/estantes', c.shelfId]"
             >
               <ng-icon [svg]="icons.shelf" aria-hidden="true" />
@@ -109,7 +109,7 @@ const LABEL_ACTIONS: Record<LabelState, { label: string; icon: string }> = {
 
             <div
               role="group"
-              class="flex justify-end gap-2.5"
+              class="flex justify-end gap-2 [&>button]:size-7"
               [attr.aria-label]="'Acciones del ejemplar ' + c.id"
             >
               @if (c.damaged) {
@@ -217,15 +217,16 @@ export class BookCopies {
    * columnas (`justify-between`), con las acciones al final. Cada fila, una
    * tarjeta aparte.
    */
-  protected readonly list = 'grid grid-cols-[repeat(4,auto)] justify-between gap-x-8 gap-y-2 p-4';
+  protected readonly list = 'grid grid-cols-[repeat(4,auto)] justify-between gap-x-6 gap-y-2 p-3';
   protected readonly row =
-    'col-span-full grid grid-cols-subgrid items-center rounded-md border bg-muted/40 px-4 py-3 text-sm';
+    'col-span-full grid grid-cols-subgrid items-center rounded-md border bg-muted/40 px-3 py-2 text-sm';
   /** Actualizar: con el borde y el icono en el color de desactualizado y el fondo teñido. */
   protected readonly outdatedButton =
     'border-outdated/50 bg-outdated/5 text-outdated hover:bg-outdated/15 hover:text-outdated ' +
     'dark:border-outdated/50 dark:bg-outdated/10 dark:hover:bg-outdated/20 dark:hover:text-outdated';
-  /** Devolver, en blanco. */
-  protected readonly returnButton = '[--primary:white] [--primary-foreground:black]';
+  /** Devolver, en blanco (en oscuro, el crema del texto). */
+  protected readonly returnButton =
+    '[--primary:white] [--primary-foreground:black] dark:[--primary:var(--foreground)]';
   protected readonly labelActions = LABEL_ACTIONS;
   protected readonly icons = {
     report: lucideFlag,

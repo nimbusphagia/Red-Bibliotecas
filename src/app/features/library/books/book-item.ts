@@ -64,9 +64,9 @@ export const BOOK_COLUMNS = {
     <div
       hlmItem
       variant="outline"
-      class="relative items-stretch rounded-sm border-foreground/15 bg-card p-5"
+      class="relative items-stretch rounded-sm border-foreground/15 bg-card p-4"
     >
-      <div hlmItemContent class="min-w-0 gap-4">
+      <div hlmItemContent class="min-w-0 gap-3">
         <!--
           El título se encoge a la par que los avisos; los ejemplares y el catálogo
           no. Los avisos van pegados a la derecha, antes de los ejemplares y
@@ -74,7 +74,7 @@ export const BOOK_COLUMNS = {
         -->
         <div class="flex min-w-0 items-center gap-1.5">
           <a
-            class="min-w-0 truncate rounded-sm text-base leading-snug font-medium outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            class="min-w-0 truncate rounded-sm text-sm font-medium outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
             [title]="b.title"
             [routerLink]="['/libros', b.id]"
           >
@@ -111,7 +111,7 @@ export const BOOK_COLUMNS = {
           </span>
         </div>
 
-        <ul appOverflowRow class="gap-x-5 text-sm text-muted-foreground">
+        <ul appOverflowRow class="gap-x-4 text-xs text-muted-foreground">
           @if (b.writers.length) {
             <li class="flex max-w-full min-w-0 items-center gap-1.5" [title]="writers()">
               <ng-icon [svg]="icons.author" class="shrink-0" aria-hidden="true" />
@@ -127,11 +127,20 @@ export const BOOK_COLUMNS = {
               </button>
             </li>
           }
-          @if (b.publisherName) {
+          @if (b.publisher; as p) {
             <li class="flex max-w-full min-w-0 items-center gap-1.5">
               <ng-icon [svg]="icons.publisher" class="shrink-0" aria-hidden="true" />
               <span class="sr-only">Editorial:</span>
-              <span class="truncate">{{ b.publisherName }}</span>
+              <button
+                type="button"
+                [class]="filterLink + ' truncate'"
+                [attr.aria-label]="'Filtrar por la editorial ' + p.name"
+                (click)="
+                  filterBy.emit({ publisher: { id: p.id, label: p.name }, collection: undefined })
+                "
+              >
+                {{ p.name }}
+              </button>
             </li>
           }
           @if (b.series; as s) {
@@ -178,14 +187,14 @@ export const BOOK_COLUMNS = {
           }
         </ul>
 
-        <div class="mt-auto border-t pt-4">
-          <ul appOverflowRow class="gap-2">
+        <div class="mt-auto border-t pt-3">
+          <ul appOverflowRow class="gap-1.5">
             @for (s of specs(); track s.label) {
               <li class="flex min-w-0">
                 <span
                   hlmBadge
                   variant="outline"
-                  class="h-7 min-w-0 shrink rounded-full px-3 font-normal text-muted-foreground tabular-nums"
+                  class="h-6 min-w-0 shrink rounded-full px-2.5 font-normal text-muted-foreground tabular-nums"
                   [title]="s.label"
                 >
                   <ng-icon [svg]="s.icon" aria-hidden="true" />
@@ -199,7 +208,7 @@ export const BOOK_COLUMNS = {
                 <span
                   hlmBadge
                   variant="outline"
-                  class="h-7 min-w-0 shrink rounded-full px-3 font-normal text-muted-foreground"
+                  class="h-6 min-w-0 shrink rounded-full px-2.5 font-normal text-muted-foreground"
                   [title]="tag"
                 >
                   <span class="truncate">{{ tag }}</span>
@@ -215,7 +224,7 @@ export const BOOK_COLUMNS = {
 export class BookItem {
   readonly book = input.required<BookListItem>();
   protected readonly catalogOf = catalogOf;
-  /** Filtro que pide al pulsar un autor, la serie o la colección. */
+  /** Filtro que pide al pulsar un autor, la editorial, la serie o la colección. */
   readonly filterBy = output<Partial<CatalogFilters>>();
 
   protected readonly filterLink =

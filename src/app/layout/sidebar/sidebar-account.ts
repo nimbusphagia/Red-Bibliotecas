@@ -6,21 +6,21 @@ import {
   lucideChevronsUpDown,
   lucideCircleHelp,
   lucideLogOut,
-  lucideMoon,
+  lucidePalette,
   lucideSettings,
-  lucideSun,
   lucideUserRound,
 } from '@ng-icons/lucide';
 import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
 import { HlmSidebarFooter, HlmSidebarImports } from '@spartan-ng/helm/sidebar';
 import { LOGIN_PATH, ROLE_LABEL } from '../../core/auth/account';
 import { Session } from '../../core/auth/session';
-import { Theme } from '../../core/theme';
+import { Theme, THEMES } from '../../core/theme';
 import type { NavItem } from '../nav';
 
 /**
- * Pie del menú: configuración, cambio de tema, ayuda y, tras un separador, la cuenta (rol y usuario),
- * que abre un menú con el enlace a la cuenta y cerrar sesión.
+ * Pie del menú: configuración, selector de tema (si hay varios), ayuda y, tras un
+ * separador, la cuenta (rol y usuario), que abre un menú con el enlace a la cuenta
+ * y cerrar sesión.
  */
 @Component({
   selector: 'app-sidebar-account',
@@ -55,17 +55,21 @@ import type { NavItem } from '../nav';
 
     <ul hlmSidebarMenu>
       <ng-container *ngTemplateOutlet="navLink; context: { $implicit: settingsLink() }" />
-      <li hlmSidebarMenuItem>
-        <button
-          hlmSidebarMenuButton
-          class="text-sidebar-muted-foreground hover:text-sidebar-accent-foreground"
-          [tooltip]="themeLabel()"
-          (click)="theme.toggle()"
-        >
-          <ng-icon [svg]="theme.dark() ? icons.light : icons.dark" />
-          <span>{{ themeLabel() }}</span>
-        </button>
-      </li>
+      @if (themes.length > 1) {
+        <li hlmSidebarMenuItem>
+          <button
+            hlmSidebarMenuButton
+            class="text-sidebar-muted-foreground hover:text-sidebar-accent-foreground"
+            tooltip="Tema"
+            [hlmDropdownMenuTrigger]="themeMenu"
+            side="right"
+            align="end"
+          >
+            <ng-icon [svg]="icons.theme" />
+            <span>Tema</span>
+          </button>
+        </li>
+      }
       <ng-container *ngTemplateOutlet="navLink; context: { $implicit: helpLink() }" />
       <li hlmSidebarMenuItem>
         <hlm-sidebar-separator class="mx-0 my-2 flex" />
@@ -94,6 +98,24 @@ import type { NavItem } from '../nav';
       </li>
     </ul>
 
+    <ng-template #themeMenu>
+      <div hlmDropdownMenu class="min-w-48">
+        <hlm-dropdown-menu-group>
+          @for (option of themes; track option.id) {
+            <button
+              hlmDropdownMenuRadio
+              type="button"
+              [checked]="theme.current() === option.id"
+              (triggered)="theme.select(option.id)"
+            >
+              {{ option.label }}
+              <hlm-dropdown-menu-radio-indicator />
+            </button>
+          }
+        </hlm-dropdown-menu-group>
+      </div>
+    </ng-template>
+
     <ng-template #menu>
       <div hlmDropdownMenu class="min-w-48">
         <a hlmDropdownMenuItem [routerLink]="href()">
@@ -117,6 +139,7 @@ export class SidebarAccount {
   private readonly session = inject(Session);
   private readonly router = inject(Router);
   protected readonly theme = inject(Theme);
+  protected readonly themes = THEMES;
 
   protected readonly role = computed(() => {
     const role = this.session.account()?.role;
@@ -133,15 +156,11 @@ export class SidebarAccount {
     href: this.settings(),
     icon: lucideSettings,
   }));
-  protected readonly themeLabel = computed(() =>
-    this.theme.dark() ? 'Tema claro' : 'Tema oscuro',
-  );
   protected readonly icons = {
     account: lucideUserRound,
     expand: lucideChevronsUpDown,
     logout: lucideLogOut,
-    light: lucideSun,
-    dark: lucideMoon,
+    theme: lucidePalette,
   };
 
   protected async logout() {
