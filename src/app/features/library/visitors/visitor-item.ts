@@ -41,27 +41,35 @@ import { REPUTATIONS, type Visitor, type VisitorFilters } from './visitor';
           <li class="flex min-w-0 items-center gap-1.5">
             <ng-icon [svg]="icons.role" class="shrink-0" aria-hidden="true" />
             <span class="sr-only">Rol:</span>
-            <button
-              type="button"
-              [class]="filterLink"
-              [attr.aria-label]="'Filtrar por el rol ' + v.role.label"
-              (click)="filterBy.emit({ role: v.role })"
-            >
+            @if (filterable()) {
+              <button
+                type="button"
+                [class]="filterLink"
+                [attr.aria-label]="'Filtrar por el rol ' + v.role.label"
+                (click)="filterBy.emit({ role: v.role })"
+              >
+                {{ v.role.label }}
+              </button>
+            } @else {
               {{ v.role.label }}
-            </button>
+            }
           </li>
           @if (v.grade; as grade) {
             <li class="flex min-w-0 items-center gap-1.5">
               <ng-icon [svg]="icons.grade" class="shrink-0" aria-hidden="true" />
               <span class="sr-only">Grado:</span>
-              <button
-                type="button"
-                [class]="filterLink"
-                [attr.aria-label]="'Filtrar por el grado ' + grade.label"
-                (click)="filterBy.emit({ grade })"
-              >
+              @if (filterable()) {
+                <button
+                  type="button"
+                  [class]="filterLink"
+                  [attr.aria-label]="'Filtrar por el grado ' + grade.label"
+                  (click)="filterBy.emit({ grade })"
+                >
+                  {{ grade.label }}
+                </button>
+              } @else {
                 {{ grade.label }}
-              </button>
+              }
             </li>
           }
         </ul>
@@ -71,6 +79,8 @@ import { REPUTATIONS, type Visitor, type VisitorFilters } from './visitor';
 })
 export class VisitorItem {
   readonly visitor = input.required<Visitor>();
+  /** Si el rol y el grado filtran; fuera de la lista, son solo texto. */
+  readonly filterable = input(true);
   /** Filtro que pide al pulsar el rol o el grado. */
   readonly filterBy = output<VisitorFilters>();
 

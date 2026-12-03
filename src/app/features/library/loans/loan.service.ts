@@ -39,10 +39,22 @@ export class LoanService {
   /** Como `list`, con los libros de cada préstamo: SpringLMS solo los da de uno en uno. */
   async listWithBooks(p: LoanListParams): Promise<Page<Loan>> {
     const page = await this.list(p);
-    const items = await Promise.all(
-      page.items.map((l) => firstValueFrom(this.http.get<Loan>(`${this.url(p.library)}/${l.id}`))),
-    );
+    const items = await Promise.all(page.items.map((l) => this.detail(l.id, p.library)));
     return { items, total: page.total };
+  }
+
+  /** Un préstamo con sus ejemplares. */
+  detail(loanId: number, library: Library): Promise<Loan> {
+    return firstValueFrom(this.http.get<Loan>(`${this.url(library)}/${loanId}`));
+  }
+
+  /** Devuelve un ejemplar, en buen estado; da el préstamo como queda. */
+  returnLine(loanId: number, lineId: number, library: Library): Promise<Loan> {
+    return firstValueFrom(
+      this.http.post<Loan>(`${this.url(library)}/${loanId}/resolutions`, {
+        lines: [{ lineId, outcome: 'RETURNED' }],
+      }),
+    );
   }
 
   private url(library: Library): string {

@@ -5,6 +5,7 @@ export type LoanOutcome = 'RETURNED' | 'RETURNED_DAMAGED' | 'LOST' | 'DISCARDED'
 
 export interface LoanLine {
   id: number;
+  copyId: number;
   bookId: number;
   bookTitle: string | null;
   /** `null` si aún no se devuelve; las fechas, en ISO. */
@@ -25,6 +26,7 @@ export interface Loan {
 /** Un préstamo en la lista: cuántos ejemplares tiene, sin decir cuáles. */
 export interface LoanListItem {
   id: number;
+  libraryId: number;
   visitorId: number;
   visitorName: string;
   createdAt: string;
@@ -40,6 +42,14 @@ export const LOAN_STATUSES: Record<LoanStatus, Status> = {
   OPEN: { label: 'En curso', dot: 'bg-primary' },
   OVERDUE: { label: 'Vencido', border: 'border-damaged/50', dot: 'bg-damaged' },
   CLOSED: { label: 'Cerrado' },
+};
+
+/** Qué pasó con cada ejemplar. */
+export const LOAN_OUTCOMES: Record<LoanOutcome, string> = {
+  RETURNED: 'Devuelto',
+  RETURNED_DAMAGED: 'Devuelto con daños',
+  LOST: 'Perdido',
+  DISCARDED: 'Descartado',
 };
 
 const DATE = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', year: 'numeric' });

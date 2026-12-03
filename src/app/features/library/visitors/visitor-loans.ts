@@ -5,15 +5,8 @@ import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { StatusBadge } from '../../../shared/ui/status-badge';
 import { pagedList } from '../../../shared/utils/paged-list';
 import { WorkingLibrary } from '../working-library';
-import { LOAN_STATUSES, loanDate, type LoanLine, type LoanOutcome } from '../loans/loan';
+import { LOAN_OUTCOMES, LOAN_STATUSES, loanDate, type LoanLine } from '../loans/loan';
 import { LoanService } from '../loans/loan.service';
-
-const OUTCOMES: Record<LoanOutcome, string> = {
-  RETURNED: 'Devuelto',
-  RETURNED_DAMAGED: 'Devuelto con daños',
-  LOST: 'Perdido',
-  DISCARDED: 'Descartado',
-};
 
 /**
  * Historial de préstamos de un visitante en la biblioteca de trabajo, en su página:
@@ -109,7 +102,7 @@ export class VisitorLoans {
   /** Qué pasó con el ejemplar, cuándo y con cuánto retraso. */
   protected outcome(line: LoanLine): string {
     if (!line.outcome || !line.resolvedAt) return 'Sin devolver';
-    const text = `${OUTCOMES[line.outcome]} el ${this.date(line.resolvedAt)}`;
+    const text = `${LOAN_OUTCOMES[line.outcome]} el ${this.date(line.resolvedAt)}`;
     if (!line.daysLate) return text;
     return `${text} (${line.daysLate} ${line.daysLate === 1 ? 'día' : 'días'} tarde)`;
   }

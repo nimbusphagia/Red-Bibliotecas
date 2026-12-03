@@ -7,7 +7,7 @@ export type Reputation = 'NEW' | 'RELIABLE' | 'REGULAR' | 'AT_RISK';
 /** Cómo se muestra cada reputación. */
 export const REPUTATIONS: Record<Reputation, Status> = {
   NEW: { label: 'Nuevo' },
-  RELIABLE: { label: 'Confiable' },
+  RELIABLE: { label: 'Confiable', border: 'border-reliable/50', dot: 'bg-reliable' },
   REGULAR: { label: 'Regular', border: 'border-outdated/50', dot: 'bg-outdated' },
   AT_RISK: { label: 'En riesgo', border: 'border-damaged/50', dot: 'bg-damaged' },
 };
