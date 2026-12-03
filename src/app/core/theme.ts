@@ -5,24 +5,40 @@ import { inject, Injectable, signal } from '@angular/core';
 const STORAGE_KEY = 'theme';
 
 /**
- * Tema claro/oscuro: la clase `dark` en `<html>` activa los tokens oscuros de
- * `styles.css`. El script de `index.html` la pone antes de que arranque
- * Angular (preferencia guardada o, si no hay, la del sistema), así que aquí
- * solo se lee ese estado inicial. Se guarda solo cuando el usuario elige.
+ * Temas disponibles. Para añadir uno, se agrega aquí y se definen sus tokens en `styles.css` bajo
+ * `:root[data-theme='<id>']`. El id de los claros termina en `-light` (así se sabe cuándo quitar la
+ * clase `dark`, que activa las variantes `dark:` de Tailwind) y sus tokens llevan además
+ * `color-scheme: light`.
+ */
+export const THEMES = [
+  { id: 'catppuccin-frappe', label: 'Catppuccin Frappé' },
+  { id: 'catppuccin-mocha', label: 'Catppuccin Mocha' },
+  { id: 'cendre', label: 'Cendre' },
+  { id: 'nord', label: 'Nord' },
+] as const;
+
+export type ThemeId = (typeof THEMES)[number]['id'];
+
+/**
+ * Tema de la aplicación: `data-theme` y la clase `dark` en `<html>`. El script de `index.html`
+ * los pone antes de que arranque Angular (el tema guardado o, si no hay, el primero de la
+ * lista), así que aquí solo se lee ese estado inicial. Se guarda solo cuando el usuario elige.
  */
 @Injectable({ providedIn: 'root' })
 export class Theme {
   private readonly root = inject(DOCUMENT).documentElement;
-  private readonly isDark = signal(this.root.classList.contains('dark'));
+  private readonly selected = signal<ThemeId>(
+    THEMES.find(({ id }) => id === this.root.dataset['theme'])?.id ?? 'catppuccin-frappe',
+  );
 
-  readonly dark = this.isDark.asReadonly();
+  readonly current = this.selected.asReadonly();
 
-  toggle() {
-    const dark = !this.isDark();
-    this.isDark.set(dark);
-    this.root.classList.toggle('dark', dark);
+  select(id: ThemeId) {
+    this.selected.set(id);
+    this.root.dataset['theme'] = id;
+    this.root.classList.toggle('dark', !id.endsWith('-light'));
     try {
-      localStorage.setItem(STORAGE_KEY, dark ? 'dark' : 'light');
+      localStorage.setItem(STORAGE_KEY, id);
     } catch {
       // Sin almacenamiento (modo privado, bloqueado): el cambio vale solo para esta visita.
     }

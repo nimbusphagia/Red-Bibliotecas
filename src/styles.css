@@ -1,58 +1,98 @@
 @import 'tailwindcss';
 @import '@spartan-ng/brain/hlm-tailwind-preset.css';
 
-/* Tema neutral de shadcn (generado con `ng g @spartan-ng/cli:init --theme=neutral`)
-   con el fondo más intenso que las superficies: en los dos temas el fondo es el tono más oscuro y
-   las tarjetas, popovers y el sidebar se despegan de él, más claros. */
-:root {
-  color-scheme: light;
-  --font-sans: ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+/* Los temas se eligen en el menú lateral (lista en core/theme.ts). `:root` es el de por defecto,
+   oscuro, y los demás redefinen sus tokens. En todos, el fondo es el tono más oscuro y las
+   tarjetas, popovers y el sidebar se despegan de él, más claros.
 
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
+   Paleta Catppuccin (https://catppuccin.com/palette), variantes Frappé y Mocha: `background`, `card`
+   y `popover` son sus Mantle, Base y Surface 0; el acento es Blue en Frappé y Mauve en Mocha. */
+:root {
+  color-scheme: dark;
+  --font-sans: ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
   --radius: 0.625rem;
-  --background: oklch(0.93 0 0);
-  --foreground: oklch(0.145 0 0);
-  --surface: oklch(0.955 0 0);
-  --top-bar: oklch(0.943 0 0);
-  --card: oklch(0.99 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(0.99 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.92 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.95 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.91 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --damaged: oklch(0.6 0.17 20);
-  --outdated: oklch(0.66 0.11 70);
-  --border: oklch(0.88 0 0);
-  --input: oklch(0.88 0 0);
-  --ring: oklch(0.708 0 0);
-  --sidebar: oklch(0.975 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-muted-foreground: oklch(0.45 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.93 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.88 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+
+  --chart-1: #8caaee;
+  --chart-2: #a6d189;
+  --chart-3: #ef9f76;
+  --chart-4: #ca9ee6;
+  --chart-5: #e78284;
+  --background: #292c3c;
+  --foreground: #c6d0f5;
+  --surface: #2d3041;
+  --top-bar: #2b2e3f;
+  --card: #303446;
+  --card-foreground: #c6d0f5;
+  --popover: #414559;
+  --popover-foreground: #c6d0f5;
+  --primary: #8caaee;
+  --primary-foreground: #232634;
+  --secondary: #414559;
+  --secondary-foreground: #c6d0f5;
+  --muted: #414559;
+  --muted-foreground: #a5adce;
+  --accent: #51576d;
+  --accent-foreground: #c6d0f5;
+  --destructive: #e78284;
+  --damaged: #e78284;
+  --outdated: #e5c890;
+  --border: rgb(198 208 245 / 8%);
+  --input: rgb(198 208 245 / 15%);
+  --ring: #8caaee;
+  --sidebar: #303446;
+  --sidebar-foreground: #c6d0f5;
+  --sidebar-muted-foreground: #b5bfe2;
+  --sidebar-primary: #8caaee;
+  --sidebar-primary-foreground: #232634;
+  --sidebar-accent: #414559;
+  --sidebar-accent-foreground: #c6d0f5;
+  --sidebar-border: rgb(198 208 245 / 8%);
+  --sidebar-ring: #8caaee;
+}
+
+:root[data-theme='catppuccin-mocha'] {
+  --chart-1: #cba6f7;
+  --chart-2: #a6e3a1;
+  --chart-3: #fab387;
+  --chart-4: #89b4fa;
+  --chart-5: #f38ba8;
+  --background: #181825;
+  --foreground: #cdd6f4;
+  --surface: #1b1b2a;
+  --top-bar: #1a1a27;
+  --card: #1e1e2e;
+  --card-foreground: #cdd6f4;
+  --popover: #313244;
+  --popover-foreground: #cdd6f4;
+  --primary: #cba6f7;
+  --primary-foreground: #11111b;
+  --secondary: #313244;
+  --secondary-foreground: #cdd6f4;
+  --muted: #313244;
+  --muted-foreground: #a6adc8;
+  --accent: #45475a;
+  --accent-foreground: #cdd6f4;
+  --destructive: #f38ba8;
+  --damaged: #f38ba8;
+  --outdated: #f9e2af;
+  --border: rgb(205 214 244 / 8%);
+  --input: rgb(205 214 244 / 15%);
+  --ring: #cba6f7;
+  --sidebar: #1e1e2e;
+  --sidebar-foreground: #cdd6f4;
+  --sidebar-muted-foreground: #bac2de;
+  --sidebar-primary: #cba6f7;
+  --sidebar-primary-foreground: #11111b;
+  --sidebar-accent: #313244;
+  --sidebar-accent-foreground: #cdd6f4;
+  --sidebar-border: rgb(205 214 244 / 8%);
+  --sidebar-ring: #cba6f7;
 }
 
 /* Paleta Cendre, versión soft (https://cendretheme.com), menos cálida: los fondos y textos
    llevan un quinto del croma, con la misma luminosidad; los acentos, como el naranja (ember) del
    primario, son los originales. */
-:root.dark {
-  color-scheme: dark;
-
+:root[data-theme='cendre'] {
   --chart-1: #ea9875;
   --chart-2: #99af6b;
   --chart-3: #fcba81;
@@ -89,6 +129,48 @@
   --sidebar-accent-foreground: #dbd7d4;
   --sidebar-border: rgb(219 215 212 / 8%);
   --sidebar-ring: #ea9875;
+}
+
+/* Paleta Nord (https://www.nordtheme.com) con los tonos del modo oscuro de su web, más oscuros que
+   Polar Night: `surface` y `card` son los de sus secciones y `background` baja un paso más. El rojo
+   (Aurora) va aclarado para que se lea como texto sobre las tarjetas. */
+:root[data-theme='nord'] {
+  --chart-1: #88c0d0;
+  --chart-2: #a3be8c;
+  --chart-3: #ebcb8b;
+  --chart-4: #b48ead;
+  --chart-5: #d08770;
+  --background: #1f232d;
+  --foreground: #eceff4;
+  --surface: #242933;
+  --top-bar: #222630;
+  --card: #292e39;
+  --card-foreground: #eceff4;
+  --popover: #2e3440;
+  --popover-foreground: #eceff4;
+  --primary: #88c0d0;
+  --primary-foreground: #242933;
+  --secondary: #343b49;
+  --secondary-foreground: #eceff4;
+  --muted: #343b49;
+  --muted-foreground: #abb9cf;
+  --accent: #3b4252;
+  --accent-foreground: #eceff4;
+  --destructive: #d98a92;
+  --damaged: #d98a92;
+  --outdated: #ebcb8b;
+  --border: rgb(216 222 233 / 10%);
+  --input: rgb(216 222 233 / 18%);
+  --ring: #88c0d0;
+  --sidebar: #292e39;
+  --sidebar-foreground: #eceff4;
+  --sidebar-muted-foreground: #c2c9d6;
+  --sidebar-primary: #88c0d0;
+  --sidebar-primary-foreground: #242933;
+  --sidebar-accent: #343b49;
+  --sidebar-accent-foreground: #eceff4;
+  --sidebar-border: rgb(216 222 233 / 10%);
+  --sidebar-ring: #88c0d0;
 }
 
 /* Enlaces del menú lateral que no son la página actual: un gris algo más
