@@ -217,15 +217,16 @@ export class BookCopies {
    * columnas (`justify-between`), con las acciones al final. Cada fila, una
    * tarjeta aparte.
    */
-  protected readonly list = 'grid grid-cols-[repeat(4,auto)] justify-between gap-x-8 gap-y-2 p-4';
+  protected readonly list = 'grid grid-cols-[repeat(4,auto)] justify-between gap-x-6 gap-y-2 p-4';
   protected readonly row =
     'col-span-full grid grid-cols-subgrid items-center rounded-md border bg-muted/40 px-4 py-3 text-sm';
   /** Actualizar: con el borde y el icono en el color de desactualizado y el fondo teñido. */
   protected readonly outdatedButton =
     'border-outdated/50 bg-outdated/5 text-outdated hover:bg-outdated/15 hover:text-outdated ' +
     'dark:border-outdated/50 dark:bg-outdated/10 dark:hover:bg-outdated/20 dark:hover:text-outdated';
-  /** Devolver, en blanco. */
-  protected readonly returnButton = '[--primary:white] [--primary-foreground:black]';
+  /** Devolver, en blanco (en oscuro, el crema del texto). */
+  protected readonly returnButton =
+    '[--primary:white] [--primary-foreground:black] dark:[--primary:var(--foreground)]';
   protected readonly labelActions = LABEL_ACTIONS;
   protected readonly icons = {
     report: lucideFlag,

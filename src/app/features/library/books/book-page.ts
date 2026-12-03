@@ -35,8 +35,8 @@ import { WorkingLibrary } from '../working-library';
 /**
  * Página de un libro (`libros/:id`). Arriba, las migas de vuelta a la lista; en
  * la cabecera, el título con los autores, a la derecha el tejuelo (si tiene) y
- * editar (solo el tejuelo, en un diálogo, si es del catálogo compartido), y los avisos (si hay); debajo, en una fila, la ficha (clasificación y
- * detalles) y la tabla de ejemplares.
+ * editar (solo el tejuelo, en un diálogo, si es del catálogo compartido), y los avisos (si hay); debajo, en una fila, la tabla de ejemplares y
+ * la ficha (clasificación y detalles).
  */
 @Component({
   selector: 'app-book-page',
@@ -127,7 +127,7 @@ import { WorkingLibrary } from '../working-library';
           }
           @if (loaded.outdatedLabels) {
             <li>
-              <span hlmBadge variant="outline" class="text-amber-700 dark:text-amber-500">
+              <span hlmBadge variant="outline" class="text-amber-700 dark:text-outdated">
                 <ng-icon [svg]="icons.outdated" aria-hidden="true" />
                 {{ outdated() }}
               </span>
@@ -158,8 +158,6 @@ import { WorkingLibrary } from '../working-library';
       </div>
     } @else if (book.value(); as b) {
       <div [class]="columns">
-        <app-book-details [book]="b" />
-
         <!-- Ejemplares, que ocupan lo que queda, y debajo los descriptores. -->
         <div class="flex min-h-0 flex-col gap-8">
           <section
@@ -246,16 +244,18 @@ import { WorkingLibrary } from '../working-library';
             }
           </section>
         </div>
+
+        <app-book-details [book]="b" />
       </div>
     } @else {
       <div role="status" aria-label="Cargando" [class]="columns">
         <div class="flex flex-col gap-8">
-          <div hlmSkeleton class="h-[25rem] w-full @4xl/main:h-auto @4xl/main:flex-1"></div>
-          <div hlmSkeleton class="h-52 w-full @4xl/main:h-auto @4xl/main:flex-1"></div>
-        </div>
-        <div class="flex flex-col gap-8">
           <div hlmSkeleton class="h-[31rem] w-full @4xl/main:h-auto @4xl/main:flex-1"></div>
           <div hlmSkeleton class="h-14 w-full"></div>
+        </div>
+        <div class="flex flex-col gap-8">
+          <div hlmSkeleton class="h-[25rem] w-full @4xl/main:h-auto @4xl/main:flex-1"></div>
+          <div hlmSkeleton class="h-52 w-full @4xl/main:h-auto @4xl/main:flex-1"></div>
         </div>
       </div>
     }
@@ -314,9 +314,9 @@ export class BookPage {
     const writers = this.book.value()?.writers ?? [];
     return writers.length ? names(writers) : undefined;
   });
-  /** Detalles y ejemplares en una fila hasta abajo (apilados si no caben); la tabla, más ancha. */
+  /** Ejemplares y detalles en una fila hasta abajo (apilados si no caben); la tabla, más ancha. */
   protected readonly columns =
-    'grid gap-8 @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:grid-cols-[30rem_minmax(0,1fr)]';
+    'grid gap-8 @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:grid-cols-[minmax(0,1fr)_27rem]';
   /** Como las etiquetas de la lista de libros. */
   protected readonly tagChip = 'h-6 px-2.5 font-normal text-muted-foreground';
   protected readonly tagChips = computed(() =>
