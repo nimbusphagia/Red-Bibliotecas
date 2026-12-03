@@ -22,7 +22,7 @@ import { debounced } from '../../../../shared/utils/debounced';
         hlmBadge
         type="button"
         variant="outline"
-        class="h-7 max-w-full px-3 text-sm hover:bg-accent hover:text-accent-foreground"
+        class="h-7 max-w-full px-2.5 hover:bg-accent hover:text-accent-foreground"
         [attr.aria-label]="'Quitar filtro ' + name() + ': ' + selected.label"
         (click)="cleared.emit()"
       >
@@ -37,7 +37,7 @@ import { debounced } from '../../../../shared/utils/debounced';
           hlmBadge
           type="button"
           variant="outline"
-          class="h-7 border-dashed border-foreground/35 px-3 text-sm text-foreground/80 hover:bg-accent hover:text-accent-foreground"
+          class="h-7 border-dashed border-foreground/35 px-2.5 text-foreground/80 hover:bg-accent hover:text-accent-foreground"
         >
           <ng-icon [svg]="icons.add" aria-hidden="true" />
           {{ name() }}

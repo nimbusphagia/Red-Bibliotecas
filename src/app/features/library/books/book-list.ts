@@ -105,15 +105,15 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
   // Con libros, sin el padding inferior del layout: la lista llega al borde de
   // la pantalla. Sin libros (o con error) se queda, para que el aviso respire.
   host: {
-    class: 'flex flex-1 flex-col gap-6',
+    class: 'flex flex-1 flex-col gap-5',
     '[class.-mb-6]': 'showList()',
     '[class.md:-mb-10]': 'showList()',
   },
   template: `
-    <!-- Con el padding del layout, 24px arriba: los mismos que bajo el buscador. -->
+    <!-- Con el padding del layout, 20px arriba: los mismos que bajo el buscador. -->
     <app-page-header
       #header
-      class="pt-4 md:pt-3"
+      class="pt-3 md:pt-2 [&_h1]:text-xl"
       title="Libros"
       [icon]="icons.books"
       description="Busca en el catálogo de la biblioteca y consulta los ejemplares de cada libro."
@@ -123,7 +123,7 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
         icono y número (el nombre, en un tooltip); si fallan, no se muestran.
       -->
       @if (!stats.error()) {
-        <dl class="ms-auto flex gap-x-5" aria-label="Resumen de la biblioteca">
+        <dl class="ms-auto flex gap-x-4" aria-label="Resumen de la biblioteca">
           @for (s of statCards; track s.key) {
             <div class="flex items-center gap-2 text-muted-foreground" [hlmTooltip]="s.label">
               <span
@@ -148,7 +148,7 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
       }
       <a
         hlmBtn
-        size="icon"
+        size="icon-sm"
         class="shrink-0"
         [class.ms-auto]="stats.error()"
         routerLink="nuevo"
@@ -172,15 +172,15 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
       -->
     <div
       #bar
-      class="sticky -top-2 z-10 -mx-6 -mt-6 flex flex-wrap items-start gap-x-3 gap-y-3 bg-background px-6 transition-[padding,margin] md:-top-3 md:-mx-10 md:px-10"
-      [class]="stuck() ? '-mb-1 border-b pt-3 pb-4' : '-mb-6 border-b border-transparent py-6'"
+      class="sticky -top-2 z-10 -mx-6 -mt-5 flex flex-wrap items-start gap-x-3 gap-y-3 bg-background px-6 transition-[padding,margin] md:-top-3 md:-mx-10 md:px-10"
+      [class]="stuck() ? '-mb-1 border-b py-3' : '-mb-5 border-b border-transparent py-5'"
     >
       <div class="flex min-w-0 flex-1 items-start gap-3">
         <button
           hlmBtn
           type="button"
           variant="outline"
-          size="icon"
+          size="icon-sm"
           class="relative shrink-0"
           [attr.aria-label]="
             activeFilters() > 0 ? 'Filtros (' + activeFilters() + ' activos)' : 'Filtros'
@@ -204,7 +204,7 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
             Filtros rápidos, cada uno en su sitio esté puesto o no, y tras ellos el
             resto de los aplicados (clic en uno lo quita).
           -->
-        <ul class="flex min-w-0 flex-1 flex-wrap gap-2 py-1" aria-label="Filtros">
+        <ul class="flex min-w-0 flex-1 flex-wrap gap-2 py-0.5" aria-label="Filtros">
           @for (q of quickFilters; track q.key) {
             <li class="flex max-w-full">
               <app-quick-filter
@@ -228,7 +228,7 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
                   hlmBadge
                   type="button"
                   variant="outline"
-                  class="h-7 max-w-full px-3 text-sm hover:bg-accent hover:text-accent-foreground"
+                  class="h-7 max-w-full px-2.5 hover:bg-accent hover:text-accent-foreground"
                   [attr.aria-label]="'Quitar filtro ' + chip.name + ': ' + chip.label"
                   (click)="removeFilter(chip.key)"
                 >
@@ -242,10 +242,14 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
         </ul>
       </div>
 
-      <div hlmInputGroup class="order-first w-full shrink-0 @2xl/main:order-none @2xl/main:w-120">
+      <div
+        hlmInputGroup
+        class="order-first h-8 w-full shrink-0 @2xl/main:order-none @2xl/main:w-120"
+      >
         <input
           #searchBox
           hlmInputGroupInput
+          class="h-8"
           type="search"
           aria-label="Buscar libros"
           placeholder="Buscar por título, autor, editorial, serie..."
@@ -277,7 +281,7 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
         un fondo algo más claro y de borde a borde que la separa de la cabecera
         y el buscador, pegada al borde inferior de la barra sticky.
       -->
-      <div class="-mx-6 flex flex-1 gap-6 border-t bg-surface px-6 pt-6 md:-mx-10 md:px-10">
+      <div class="-mx-6 flex flex-1 gap-6 border-t bg-surface px-6 pt-5 md:-mx-10 md:px-10">
         <!--
           Cabecera y tarjetas en una misma columna; el scroll lo lleva la página.
           Las listas son \`relative\` para que los \`sr-only\` (absolutos) de las filas
@@ -318,42 +322,42 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
               <ul
                 role="status"
                 aria-label="Cargando"
-                class="relative grid grid-cols-1 content-start gap-8 pb-6 md:pt-4 md:pb-10 @2xl/main:grid-cols-2"
+                class="relative grid grid-cols-1 content-start gap-5 pb-5 @2xl/main:grid-cols-2"
               >
                 @for (i of placeholders; track i) {
                   <!-- Las tres líneas de la tarjeta, con sus mismas medidas. -->
-                  <li [class]="cardCell + ' flex-col gap-4 rounded-sm border bg-card p-5'">
-                    <div class="flex h-5.5 items-center">
+                  <li [class]="cardCell + ' flex-col gap-3 rounded-sm border bg-card p-4'">
+                    <div class="flex h-5 items-center">
                       <div hlmSkeleton class="h-4 w-2/5"></div>
                     </div>
-                    <div class="flex h-5 items-center gap-5">
-                      <div hlmSkeleton class="h-3.5 w-32"></div>
-                      <div hlmSkeleton class="h-3.5 w-24"></div>
-                      <div hlmSkeleton class="h-3.5 w-20"></div>
+                    <div class="flex h-4 items-center gap-4">
+                      <div hlmSkeleton class="h-3 w-32"></div>
+                      <div hlmSkeleton class="h-3 w-24"></div>
+                      <div hlmSkeleton class="h-3 w-20"></div>
                     </div>
-                    <div class="flex gap-2 border-t pt-4">
-                      <div hlmSkeleton class="h-7 w-28 rounded-full"></div>
-                      <div hlmSkeleton class="h-7 w-20 rounded-full"></div>
-                      <div hlmSkeleton class="h-7 w-16 rounded-full"></div>
+                    <div class="flex gap-1.5 border-t pt-3">
+                      <div hlmSkeleton class="h-6 w-28 rounded-full"></div>
+                      <div hlmSkeleton class="h-6 w-20 rounded-full"></div>
+                      <div hlmSkeleton class="h-6 w-16 rounded-full"></div>
                     </div>
                   </li>
                 }
               </ul>
             } @else {
               <!--
-                Las filas de la rejilla miden lo que la tarjeta más alta. Arriba (con el
-                hueco bajo el buscador) y abajo, lo mismo que a los lados: 24px / md:40px.
+                Las filas de la rejilla miden lo que la tarjeta más alta. Arriba y
+                abajo, lo mismo que entre ellas: 20px.
               -->
               <!--
                 Con otra búsqueda en camino se siguen viendo los resultados anteriores,
                 atenuados (con un retraso, para que una respuesta rápida no parpadee).
               -->
               <div
-                class="relative flex flex-col gap-y-8 pb-6 transition-opacity md:pt-4 md:pb-10"
+                class="relative flex flex-col gap-y-5 pb-5 transition-opacity"
                 [class]="books.isLoading() ? 'opacity-50 delay-200' : 'delay-0'"
                 [attr.aria-busy]="books.isLoading()"
               >
-                <ul hlmItemGroup class="grid auto-rows-fr grid-cols-1 gap-8 @2xl/main:grid-cols-2">
+                <ul hlmItemGroup class="grid auto-rows-fr grid-cols-1 gap-5 @2xl/main:grid-cols-2">
                   @for (book of items(); track book.id) {
                     <li [class]="cardCell">
                       <app-book-item [book]="book" (filterBy)="toggleFilter($event)" />
@@ -365,7 +369,7 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
                   -->
                   @if (items().length % 2) {
                     <li
-                      class="hidden items-center justify-center rounded-sm border border-dashed border-foreground/15 p-5 text-center text-sm text-muted-foreground @2xl/main:flex"
+                      class="hidden items-center justify-center rounded-sm border border-dashed border-foreground/15 p-4 text-center text-sm text-muted-foreground @2xl/main:flex"
                     >
                       {{ items().length.toLocaleString('es') }}/{{ total().toLocaleString('es') }}
                       libros
