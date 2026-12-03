@@ -8,14 +8,9 @@ const STORAGE_KEY = 'theme';
  * Temas disponibles. Para añadir uno, se agrega aquí y se definen sus tokens en `styles.css` bajo
  * `:root[data-theme='<id>']`. El id de los claros termina en `-light` (así se sabe cuándo quitar la
  * clase `dark`, que activa las variantes `dark:` de Tailwind) y sus tokens llevan además
- * `color-scheme: light`.
+ * `color-scheme: light`. El selector del menú lateral sale cuando hay más de uno.
  */
-export const THEMES = [
-  { id: 'catppuccin-frappe', label: 'Catppuccin Frappé' },
-  { id: 'catppuccin-mocha', label: 'Catppuccin Mocha' },
-  { id: 'cendre', label: 'Cendre' },
-  { id: 'nord', label: 'Nord' },
-] as const;
+export const THEMES = [{ id: 'catppuccin-frappe', label: 'Catppuccin Frappé' }] as const;
 
 export type ThemeId = (typeof THEMES)[number]['id'];
 

@@ -18,8 +18,9 @@ import { Theme, THEMES } from '../../core/theme';
 import type { NavItem } from '../nav';
 
 /**
- * Pie del menú: configuración, selector de tema, ayuda y, tras un separador, la cuenta (rol y usuario),
- * que abre un menú con el enlace a la cuenta y cerrar sesión.
+ * Pie del menú: configuración, selector de tema (si hay varios), ayuda y, tras un
+ * separador, la cuenta (rol y usuario), que abre un menú con el enlace a la cuenta
+ * y cerrar sesión.
  */
 @Component({
   selector: 'app-sidebar-account',
@@ -54,19 +55,21 @@ import type { NavItem } from '../nav';
 
     <ul hlmSidebarMenu>
       <ng-container *ngTemplateOutlet="navLink; context: { $implicit: settingsLink() }" />
-      <li hlmSidebarMenuItem>
-        <button
-          hlmSidebarMenuButton
-          class="text-sidebar-muted-foreground hover:text-sidebar-accent-foreground"
-          tooltip="Tema"
-          [hlmDropdownMenuTrigger]="themeMenu"
-          side="right"
-          align="end"
-        >
-          <ng-icon [svg]="icons.theme" />
-          <span>Tema</span>
-        </button>
-      </li>
+      @if (themes.length > 1) {
+        <li hlmSidebarMenuItem>
+          <button
+            hlmSidebarMenuButton
+            class="text-sidebar-muted-foreground hover:text-sidebar-accent-foreground"
+            tooltip="Tema"
+            [hlmDropdownMenuTrigger]="themeMenu"
+            side="right"
+            align="end"
+          >
+            <ng-icon [svg]="icons.theme" />
+            <span>Tema</span>
+          </button>
+        </li>
+      }
       <ng-container *ngTemplateOutlet="navLink; context: { $implicit: helpLink() }" />
       <li hlmSidebarMenuItem>
         <hlm-sidebar-separator class="mx-0 my-2 flex" />

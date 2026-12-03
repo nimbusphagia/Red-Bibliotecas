@@ -1,12 +1,12 @@
 @import 'tailwindcss';
 @import '@spartan-ng/brain/hlm-tailwind-preset.css';
 
-/* Los temas se eligen en el menú lateral (lista en core/theme.ts). `:root` es el de por defecto,
-   oscuro, y los demás redefinen sus tokens. En todos, el fondo es el tono más oscuro y las
+/* `:root` es el tema por defecto, oscuro. Para añadir otro (lista en core/theme.ts), se redefinen sus
+   tokens bajo `:root[data-theme='<id>']`. El fondo es el tono más oscuro y las
    tarjetas, popovers y el sidebar se despegan de él, más claros.
 
-   Paleta Catppuccin (https://catppuccin.com/palette), variantes Frappé y Mocha: `background`, `card`
-   y `popover` son sus Mantle, Base y Surface 0; el acento es Blue en Frappé y Mauve en Mocha. */
+   Paleta Catppuccin (https://catppuccin.com/palette), variante Frappé: `background`, `card` y
+   `popover` son sus Mantle, Base y Surface 0; el acento es Blue. */
 :root {
   color-scheme: dark;
   --font-sans: ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
@@ -50,129 +50,6 @@
   --sidebar-ring: #8caaee;
 }
 
-:root[data-theme='catppuccin-mocha'] {
-  --chart-1: #cba6f7;
-  --chart-2: #a6e3a1;
-  --chart-3: #fab387;
-  --chart-4: #89b4fa;
-  --chart-5: #f38ba8;
-  --background: #181825;
-  --foreground: #cdd6f4;
-  --surface: #1b1b2a;
-  --top-bar: #1a1a27;
-  --card: #1e1e2e;
-  --card-foreground: #cdd6f4;
-  --popover: #313244;
-  --popover-foreground: #cdd6f4;
-  --primary: #cba6f7;
-  --primary-foreground: #11111b;
-  --secondary: #313244;
-  --secondary-foreground: #cdd6f4;
-  --muted: #313244;
-  --muted-foreground: #a6adc8;
-  --accent: #45475a;
-  --accent-foreground: #cdd6f4;
-  --destructive: #f38ba8;
-  --damaged: #f38ba8;
-  --outdated: #f9e2af;
-  --border: rgb(205 214 244 / 8%);
-  --input: rgb(205 214 244 / 15%);
-  --ring: #cba6f7;
-  --sidebar: #1e1e2e;
-  --sidebar-foreground: #cdd6f4;
-  --sidebar-muted-foreground: #bac2de;
-  --sidebar-primary: #cba6f7;
-  --sidebar-primary-foreground: #11111b;
-  --sidebar-accent: #313244;
-  --sidebar-accent-foreground: #cdd6f4;
-  --sidebar-border: rgb(205 214 244 / 8%);
-  --sidebar-ring: #cba6f7;
-}
-
-/* Paleta Cendre, versión soft (https://cendretheme.com), menos cálida: los fondos y textos
-   llevan un quinto del croma, con la misma luminosidad; los acentos, como el naranja (ember) del
-   primario, son los originales. */
-:root[data-theme='cendre'] {
-  --chart-1: #ea9875;
-  --chart-2: #99af6b;
-  --chart-3: #fcba81;
-  --chart-4: #4e89a2;
-  --chart-5: #d1766e;
-  --background: #21201f;
-  --foreground: #dbd7d4;
-  --surface: #252424;
-  --top-bar: #232221;
-  --card: #292828;
-  --card-foreground: #dbd7d4;
-  --popover: #333231;
-  --popover-foreground: #dbd7d4;
-  --primary: #ea9875;
-  --primary-foreground: #181817;
-  --secondary: #333231;
-  --secondary-foreground: #dbd7d4;
-  --muted: #333231;
-  --muted-foreground: #979592;
-  --accent: #3f3e3d;
-  --accent-foreground: #dbd7d4;
-  --destructive: #d1766e;
-  --damaged: #d1766e;
-  --outdated: #fcba81;
-  --border: rgb(219 215 212 / 8%);
-  --input: rgb(219 215 212 / 15%);
-  --ring: #ea9875;
-  --sidebar: #292828;
-  --sidebar-foreground: #dbd7d4;
-  --sidebar-muted-foreground: #b0ada9;
-  --sidebar-primary: #ea9875;
-  --sidebar-primary-foreground: #181817;
-  --sidebar-accent: #333231;
-  --sidebar-accent-foreground: #dbd7d4;
-  --sidebar-border: rgb(219 215 212 / 8%);
-  --sidebar-ring: #ea9875;
-}
-
-/* Paleta Nord (https://www.nordtheme.com) con los tonos del modo oscuro de su web, más oscuros que
-   Polar Night: `surface` y `card` son los de sus secciones y `background` baja un paso más. El rojo
-   (Aurora) va aclarado para que se lea como texto sobre las tarjetas. */
-:root[data-theme='nord'] {
-  --chart-1: #88c0d0;
-  --chart-2: #a3be8c;
-  --chart-3: #ebcb8b;
-  --chart-4: #b48ead;
-  --chart-5: #d08770;
-  --background: #1f232d;
-  --foreground: #eceff4;
-  --surface: #242933;
-  --top-bar: #222630;
-  --card: #292e39;
-  --card-foreground: #eceff4;
-  --popover: #2e3440;
-  --popover-foreground: #eceff4;
-  --primary: #88c0d0;
-  --primary-foreground: #242933;
-  --secondary: #343b49;
-  --secondary-foreground: #eceff4;
-  --muted: #343b49;
-  --muted-foreground: #abb9cf;
-  --accent: #3b4252;
-  --accent-foreground: #eceff4;
-  --destructive: #d98a92;
-  --damaged: #d98a92;
-  --outdated: #ebcb8b;
-  --border: rgb(216 222 233 / 10%);
-  --input: rgb(216 222 233 / 18%);
-  --ring: #88c0d0;
-  --sidebar: #292e39;
-  --sidebar-foreground: #eceff4;
-  --sidebar-muted-foreground: #c2c9d6;
-  --sidebar-primary: #88c0d0;
-  --sidebar-primary-foreground: #242933;
-  --sidebar-accent: #343b49;
-  --sidebar-accent-foreground: #eceff4;
-  --sidebar-border: rgb(216 222 233 / 10%);
-  --sidebar-ring: #88c0d0;
-}
-
 /* Enlaces del menú lateral que no son la página actual: un gris algo más
    apagado que el texto del sidebar, sin transparencia. `surface`: zona de
    contenido entre el fondo y las tarjetas (la rejilla de libros). `top-bar`:
@@ -195,21 +72,21 @@
   }
   /* Tailwind v4 deja el cursor por defecto en los botones; todo lo pulsable lleva la mano. */
   :is(
-      button,
-      select,
-      summary,
-      label[for],
-      input:is([type='checkbox'], [type='radio'], [type='file']),
-      [role='button'],
-      [role='checkbox'],
-      [role='radio'],
-      [role='switch'],
-      [role='tab'],
-      [role='option'],
-      [role='menuitem'],
-      [role='menuitemcheckbox'],
-      [role='menuitemradio']
-    ):not(:disabled, [aria-disabled='true']) {
+    button,
+    select,
+    summary,
+    label[for],
+    input:is([type='checkbox'], [type='radio'], [type='file']),
+    [role='button'],
+    [role='checkbox'],
+    [role='radio'],
+    [role='switch'],
+    [role='tab'],
+    [role='option'],
+    [role='menuitem'],
+    [role='menuitemcheckbox'],
+    [role='menuitemradio']
+  ):not(:disabled, [aria-disabled='true']) {
     cursor: pointer;
   }
 }
