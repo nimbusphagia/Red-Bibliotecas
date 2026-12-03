@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Session } from '../../../core/auth/session';
-import type { Option, Page } from '../../../shared/models';
+import type { Option, Page, PagedModel } from '../../../shared/models';
 import type { Library } from '../working-library';
 import {
   fullName,
@@ -20,12 +20,6 @@ import {
   type LabelState,
   type Shelf,
 } from './book';
-
-/** Página de Spring Data (`PagedModel`). */
-interface PagedModel<T> {
-  content: T[];
-  page: { size: number; number: number; totalElements: number; totalPages: number };
-}
 
 interface BookResponse {
   id: number;

@@ -4,8 +4,8 @@ import { lucideCirclePlus, lucideCircleX, lucideSearch } from '@ng-icons/lucide'
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
 import { HlmPopoverImports } from '@spartan-ng/helm/popover';
-import type { Option } from '../../../../shared/models';
-import { debounced } from '../../../../shared/utils/debounced';
+import type { Option } from '../models';
+import { debounced } from '../utils/debounced';
 
 /**
  * Filtro rápido sobre la lista: sin valor, un chip discontinuo que abre un
