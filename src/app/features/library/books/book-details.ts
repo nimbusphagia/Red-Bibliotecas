@@ -66,7 +66,7 @@ const groups = (b: BookListItem): Group[] => [
       people(b.illustrators, 'Ilustrador', 'Ilustradores', lucidePalette),
       people(b.translators, 'Traductor', 'Traductores', lucideLanguages),
       people(b.editors, 'Editor', 'Editores', lucideNotebookPen),
-      { label: 'Editorial', value: b.publisherName ?? '', icon: lucideBuilding2 },
+      { label: 'Editorial', value: b.publisher?.name ?? '', icon: lucideBuilding2 },
       {
         label: 'Colección',
         value: b.collection ? volumeName(b.collection) : '',

@@ -31,7 +31,7 @@ export interface BookListItem {
   illustrators: Contributor[];
   translators: Contributor[];
   editors: Contributor[];
-  publisherName: string | null;
+  publisher: { id: number; name: string } | null;
   collection: Volume | null;
   series: Volume | null;
   category: string | null;

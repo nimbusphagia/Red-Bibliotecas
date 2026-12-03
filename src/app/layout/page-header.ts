@@ -7,7 +7,7 @@ import { Breadcrumbs } from './breadcrumbs';
  * Cabecera de una página del layout: icono (opcional), título, descripción y
  * acciones (contenido proyectado, junto al título). Lo marcado con
  * `pageTitleAddon` va dentro del título, detrás del texto. En móvil lleva el botón que
- * abre el menú, que ahí no se ve, salvo que la página tenga migas: entonces va
+ * abre el menú, que ahí no se ve, salvo que la página tenga padre: entonces va
  * en la barra de arriba.
  */
 @Component({
@@ -15,7 +15,7 @@ import { Breadcrumbs } from './breadcrumbs';
   imports: [HlmSidebarImports, NgIcon],
   host: { class: 'flex flex-wrap items-center gap-x-4 gap-y-3' },
   template: `
-    @if (!crumbs().length) {
+    @if (!hasParent()) {
       <button hlmSidebarTrigger class="-ms-2 md:hidden" aria-label="Abrir menú"></button>
     }
     <div class="min-w-0">
@@ -39,5 +39,5 @@ export class PageHeader {
   /** SVG de @ng-icons/lucide: el de la ruta, junto al título. */
   readonly icon = input<string>();
 
-  protected readonly crumbs = inject(Breadcrumbs).items;
+  protected readonly hasParent = inject(Breadcrumbs).hasParent;
 }

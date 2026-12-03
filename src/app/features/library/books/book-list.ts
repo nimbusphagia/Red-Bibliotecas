@@ -18,13 +18,15 @@ import {
   lucideArrowUp,
   lucideBookCopy,
   lucideCircleAlert,
-  lucideLibraryBig,
+  lucideCircleX,
+  lucideHammer,
+  lucideLibrary,
   lucideLoaderCircle,
   lucidePlus,
+  lucideRefreshCw,
   lucideSearch,
   lucideSearchX,
   lucideSlidersHorizontal,
-  lucideCircleX,
 } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -34,7 +36,6 @@ import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
 import { HlmItemImports } from '@spartan-ng/helm/item';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
-import { setBreadcrumbs } from '../../../layout/breadcrumbs';
 import { PageHeader } from '../../../layout/page-header';
 import type { Option, Page, Sort, SortOption } from '../../../shared/models';
 import { debounced } from '../../../shared/utils/debounced';
@@ -110,28 +111,22 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
     '[class.md:-mb-10]': 'showList()',
   },
   template: `
-    <!-- Con el padding del layout, 20px arriba: los mismos que bajo el buscador. -->
     <app-page-header
       #header
-      class="pt-3 md:pt-2 [&_h1]:text-xl"
+      class="pt-2 md:pt-3 [&_p]:mt-1.5"
       title="Libros"
       [icon]="icons.books"
       description="Busca en el catálogo de la biblioteca y consulta los ejemplares de cada libro."
     >
       <!--
-        Cifras de la biblioteca, sin filtros, a la izquierda del botón de registrar:
-        icono y número (el nombre, en un tooltip); si fallan, no se muestran.
+        Cifras de la biblioteca, sin filtros: icono y número (el nombre, en
+        un tooltip); si fallan, no se muestran.
       -->
       @if (!stats.error()) {
-        <dl class="ms-auto flex gap-x-4" aria-label="Resumen de la biblioteca">
+        <dl class="ms-auto flex flex-wrap gap-x-4 gap-y-2" aria-label="Resumen de la biblioteca">
           @for (s of statCards; track s.key) {
             <div class="flex items-center gap-2 text-muted-foreground" [hlmTooltip]="s.label">
-              <span
-                class="flex size-8 shrink-0 items-center justify-center rounded-full border"
-                aria-hidden="true"
-              >
-                <ng-icon [svg]="s.icon" class="text-base" />
-              </span>
+              <ng-icon [svg]="s.icon" class="shrink-0 text-base" aria-hidden="true" />
               <!-- El nombre, para lectores de pantalla; a la vista, en el tooltip. -->
               <dt class="sr-only">{{ s.label }}</dt>
               <dd class="text-sm tabular-nums">
@@ -144,19 +139,19 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
             </div>
           }
         </dl>
-        <div class="h-6 w-px bg-border" aria-hidden="true"></div>
       }
-      <a
-        hlmBtn
-        size="icon-sm"
-        class="shrink-0"
-        [class.ms-auto]="stats.error()"
-        routerLink="nuevo"
-        aria-label="Registrar libro"
-        title="Registrar libro"
-      >
-        <ng-icon [svg]="icons.add" strokeWidth="2.75" />
-      </a>
+      @if (showAdd) {
+        <a
+          hlmBtn
+          size="icon-sm"
+          class="shrink-0"
+          routerLink="nuevo"
+          aria-label="Registrar libro"
+          title="Registrar libro"
+        >
+          <ng-icon [svg]="icons.add" strokeWidth="2.75" />
+        </a>
+      }
     </app-page-header>
 
     <!--
@@ -167,13 +162,13 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
         compensan el padding del layout y el suyo propio). El sticky se pega
         dentro del padding superior del layout (pt-2 / md:pt-3): el top negativo
         lo anula para que no quede una franja por la que se vean las tarjetas.
-        Ya pegada, lleva menos padding; el margen inferior compensa lo que quita
+        Ya pegada, lleva sombra y menos padding; el margen inferior compensa lo que quita
         (el superior no cambia) para que su hueco en la página no varíe y nada salte.
       -->
     <div
       #bar
-      class="sticky -top-2 z-10 -mx-6 -mt-5 flex flex-wrap items-start gap-x-3 gap-y-3 bg-background px-6 transition-[padding,margin] md:-top-3 md:-mx-10 md:px-10"
-      [class]="stuck() ? '-mb-1 border-b py-3' : '-mb-5 border-b border-transparent py-5'"
+      class="sticky -top-2 z-10 -mx-6 -mt-5 flex flex-wrap items-start gap-x-3 gap-y-3 bg-background px-6 transition-[padding,margin,box-shadow] md:-top-3 md:-mx-10 md:px-10"
+      [class]="stuck() ? '-mb-1 border-b py-4 shadow-lg' : '-mb-5 border-b border-transparent py-6'"
     >
       <div class="flex min-w-0 flex-1 items-start gap-3">
         <button
@@ -181,7 +176,7 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
           type="button"
           variant="outline"
           size="icon-sm"
-          class="relative shrink-0"
+          class="relative mt-0.5 size-7 shrink-0"
           [attr.aria-label]="
             activeFilters() > 0 ? 'Filtros (' + activeFilters() + ' activos)' : 'Filtros'
           "
@@ -281,7 +276,7 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
         un fondo algo más claro y de borde a borde que la separa de la cabecera
         y el buscador, pegada al borde inferior de la barra sticky.
       -->
-      <div class="-mx-6 flex flex-1 gap-6 border-t bg-surface px-6 pt-5 md:-mx-10 md:px-10">
+      <div class="-mx-6 flex flex-1 gap-6 border-t bg-surface px-6 pt-7 md:-mx-10 md:px-10">
         <!--
           Cabecera y tarjetas en una misma columna; el scroll lo lleva la página.
           Las listas son \`relative\` para que los \`sr-only\` (absolutos) de las filas
@@ -363,18 +358,6 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
                       <app-book-item [book]="book" (filterBy)="toggleFilter($event)" />
                     </li>
                   }
-                  <!--
-                    Con dos columnas, un hueco completa la última fila si queda impar;
-                    muestra cuántos libros van cargados de los que hay.
-                  -->
-                  @if (items().length % 2) {
-                    <li
-                      class="hidden items-center justify-center rounded-sm border border-dashed border-foreground/15 p-4 text-center text-sm text-muted-foreground @2xl/main:flex"
-                    >
-                      {{ items().length.toLocaleString('es') }}/{{ total().toLocaleString('es') }}
-                      libros
-                    </li>
-                  }
                 </ul>
                 <!--
                   La siguiente página se pide cuando esta fila entra en pantalla; el
@@ -423,8 +406,6 @@ export class BookList {
   private readonly dialog = inject(HlmDialogService);
 
   constructor() {
-    setBreadcrumbs(() => [{ label: 'Libros', icon: lucideLibraryBig }]);
-
     // El scroll lo lleva el contenedor del layout, padre de la página.
     // En el constructor el host aún no está en el DOM: se busca al renderizar.
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -465,10 +446,12 @@ export class BookList {
    * Lo que no cabe se recorta o hace scroll en la tarjeta.
    */
   protected readonly cardCell = 'flex min-w-0';
+  /** Botón de registrar libro; oculto por ahora. */
+  protected readonly showAdd: boolean = false;
   /** Cabecera con el orden; oculta mientras se prueban las filas como tarjetas. */
   protected readonly showHeader = false;
   protected readonly icons = {
-    books: lucideLibraryBig,
+    books: lucideLibrary,
     add: lucidePlus,
     search: lucideSearch,
     asc: lucideArrowUp,
@@ -553,8 +536,10 @@ export class BookList {
     loader: ({ params }) => this.service.stats(params),
   });
   protected readonly statCards: { key: keyof CatalogStats; label: string; icon: string }[] = [
-    { key: 'books', label: 'Libros', icon: lucideLibraryBig },
+    { key: 'books', label: 'Libros', icon: lucideLibrary },
     { key: 'copies', label: 'Ejemplares', icon: lucideBookCopy },
+    { key: 'outdatedLabels', label: 'Tejuelos desactualizados', icon: lucideRefreshCw },
+    { key: 'damaged', label: 'Dañados', icon: lucideHammer },
   ];
 
   protected readonly books = resource({
@@ -649,13 +634,13 @@ export class BookList {
   }
 
   /**
-   * Filtro pedido desde una fila (autor, serie o colección). Si ya se filtra
+   * Filtro pedido desde una fila (autor, editorial, serie o colección). Si ya se filtra
    * por ese mismo, lo quita.
    */
   protected toggleFilter(patch: Partial<CatalogFilters>) {
     this.filters.update((f) => {
       const next = { ...f, ...patch };
-      for (const key of ['author', 'series', 'collection'] as const) {
+      for (const key of ['author', 'publisher', 'series', 'collection'] as const) {
         if (patch[key] && patch[key].id === f[key]?.id) next[key] = undefined;
       }
       return next;

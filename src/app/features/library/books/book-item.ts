@@ -127,11 +127,20 @@ export const BOOK_COLUMNS = {
               </button>
             </li>
           }
-          @if (b.publisherName) {
+          @if (b.publisher; as p) {
             <li class="flex max-w-full min-w-0 items-center gap-1.5">
               <ng-icon [svg]="icons.publisher" class="shrink-0" aria-hidden="true" />
               <span class="sr-only">Editorial:</span>
-              <span class="truncate">{{ b.publisherName }}</span>
+              <button
+                type="button"
+                [class]="filterLink + ' truncate'"
+                [attr.aria-label]="'Filtrar por la editorial ' + p.name"
+                (click)="
+                  filterBy.emit({ publisher: { id: p.id, label: p.name }, collection: undefined })
+                "
+              >
+                {{ p.name }}
+              </button>
             </li>
           }
           @if (b.series; as s) {
@@ -215,7 +224,7 @@ export const BOOK_COLUMNS = {
 export class BookItem {
   readonly book = input.required<BookListItem>();
   protected readonly catalogOf = catalogOf;
-  /** Filtro que pide al pulsar un autor, la serie o la colección. */
+  /** Filtro que pide al pulsar un autor, la editorial, la serie o la colección. */
   readonly filterBy = output<Partial<CatalogFilters>>();
 
   protected readonly filterLink =

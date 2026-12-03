@@ -18,7 +18,6 @@ export interface Place {
 /** El menú de un área: se pasa al layout por `data.nav` en su ruta. */
 export interface AreaNav {
   name: string;
-  home: string;
   items: readonly NavItem[];
   /**
    * Servicio con el lugar en el que se trabaja (p. ej. la biblioteca): su

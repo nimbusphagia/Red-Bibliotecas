@@ -10,7 +10,6 @@ import type { AreaNav } from '../../layout/nav';
 
 export const PLATFORM_NAV: AreaNav = {
   name: 'Plataforma',
-  home: AREA_HOME.platform,
   items: [
     { label: 'Inicio', href: AREA_HOME.platform, icon: lucideHouse },
     { label: 'Instituciones', href: '/plataforma/instituciones', icon: lucideBuilding2 },

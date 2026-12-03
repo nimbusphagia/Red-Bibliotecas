@@ -2,7 +2,7 @@ import {
   lucideClipboardClock,
   lucideHouse,
   lucideLayoutGrid,
-  lucideLibraryBig,
+  lucideLibrary,
   lucideNotebookPen,
   lucideRows3,
   lucideTags,
@@ -14,13 +14,12 @@ import { WorkingLibrary } from './working-library';
 
 export const LIBRARY_NAV: AreaNav = {
   name: 'Biblioteca',
-  home: AREA_HOME.library,
   items: [
     { label: 'Inicio', href: AREA_HOME.library, icon: lucideHouse },
     {
       label: 'Libros',
       href: '/libros',
-      icon: lucideLibraryBig,
+      icon: lucideLibrary,
       children: [
         { label: 'Tejuelos', href: '/libros/tejuelos', icon: lucideTags },
         { label: 'Estantería', href: '/libros/estanteria', icon: lucideRows3 },

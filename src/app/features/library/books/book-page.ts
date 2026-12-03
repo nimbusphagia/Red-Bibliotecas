@@ -8,7 +8,7 @@ import {
   lucideChevronUp,
   lucideCircleAlert,
   lucidePencil,
-  lucideLibraryBig,
+  lucideLibrary,
   lucidePlus,
   lucideSearchX,
   lucideTag,
@@ -288,7 +288,7 @@ export class BookPage {
 
   constructor() {
     setBreadcrumbs(() => [
-      { label: 'Libros', link: '/libros', icon: lucideLibraryBig },
+      { label: 'Libros', link: '/libros', icon: lucideLibrary },
       { label: this.book.value()?.title ?? 'Libro', icon: lucideBook },
     ]);
   }
