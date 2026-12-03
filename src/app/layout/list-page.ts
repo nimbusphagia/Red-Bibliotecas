@@ -74,7 +74,8 @@ import { PageHeader } from './page-header';
 
       <div
         hlmInputGroup
-        class="order-first h-8 w-full shrink-0 @2xl/main:order-none @2xl/main:w-120"
+        class="order-first h-8 w-full shrink-0 @2xl/main:w-120"
+        [class]="searchFirst() ? '' : '@2xl/main:order-none'"
       >
         <input
           #searchBox
@@ -206,6 +207,8 @@ export class ListPage {
   readonly searchLabel = input.required<string>();
   readonly searchPlaceholder = input.required<string>();
   readonly search = model.required<string>();
+  /** Buscador a la izquierda, con los filtros a continuación. */
+  readonly searchFirst = input(false, { transform: booleanAttribute });
   readonly list =
     input.required<Omit<ReturnType<typeof pagedList<object, { id: number }>>, 'patch'>>();
   /** Si aún falta algo para poder pedir la lista, p. ej. la biblioteca. */

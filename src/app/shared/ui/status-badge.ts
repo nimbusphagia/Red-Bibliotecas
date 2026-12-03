@@ -1,9 +1,12 @@
 import { Component, input } from '@angular/core';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
+import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 
 /** Cómo se muestra un estado; `border` y `dot` son clases de color. */
 export interface Status {
   label: string;
+  /** Qué significa, en un tooltip. */
+  description?: string;
   border?: string;
   dot?: string;
 }
@@ -11,7 +14,7 @@ export interface Status {
 /** Estado en un chip, con un punto de color si lo lleva. */
 @Component({
   selector: 'app-status-badge',
-  imports: [HlmBadgeImports],
+  imports: [HlmBadgeImports, HlmTooltipImports],
   host: { class: 'flex shrink-0' },
   template: `
     @let s = status();
@@ -19,7 +22,8 @@ export interface Status {
       hlmBadge
       variant="outline"
       [class]="'gap-1.5 text-muted-foreground ' + (s.border ?? '')"
-      [title]="name()"
+      [attr.title]="s.description ? null : name()"
+      [hlmTooltip]="s.description ?? null"
     >
       @if (s.dot) {
         <span class="size-1.5 shrink-0 rounded-full" [class]="s.dot" aria-hidden="true"></span>

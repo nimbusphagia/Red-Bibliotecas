@@ -31,10 +31,10 @@ import { HlmEmptyImports } from '@spartan-ng/helm/empty';
 import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
 import { HlmItemImports } from '@spartan-ng/helm/item';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
-import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { PageHeader } from '../../../layout/page-header';
 import { QuickFilter } from '../../../shared/forms/quick-filter';
 import type { Option, Sort, SortOption } from '../../../shared/models';
+import { StatList, type Stat } from '../../../shared/ui/stat-list';
 import { debounced } from '../../../shared/utils/debounced';
 import { matching } from '../../../shared/utils/matching';
 import { pagedList } from '../../../shared/utils/paged-list';
@@ -79,11 +79,11 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
     HlmInputGroupImports,
     HlmItemImports,
     HlmSkeletonImports,
-    HlmTooltipImports,
     NgIcon,
     PageHeader,
     QuickFilter,
     RouterLink,
+    StatList,
   ],
   // Con libros, sin el padding inferior del layout: la lista llega al borde de
   // la pantalla. Sin libros (o con error) se queda, para que el aviso respire.
@@ -100,27 +100,13 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
       [icon]="icons.books"
       description="Busca en el catálogo de la biblioteca y consulta los ejemplares de cada libro."
     >
-      <!--
-        Cifras de la biblioteca, sin filtros: icono y número (el nombre, en
-        un tooltip); si fallan, no se muestran.
-      -->
+      <!-- Cifras de la biblioteca, sin filtros; si fallan, no se muestran. -->
       @if (!stats.error()) {
-        <dl class="ms-auto flex flex-wrap gap-x-4 gap-y-2" aria-label="Resumen de la biblioteca">
-          @for (s of statCards; track s.key) {
-            <div class="flex items-center gap-2 text-muted-foreground" [hlmTooltip]="s.label">
-              <ng-icon [svg]="s.icon" class="shrink-0 text-base" aria-hidden="true" />
-              <!-- El nombre, para lectores de pantalla; a la vista, en el tooltip. -->
-              <dt class="sr-only">{{ s.label }}</dt>
-              <dd class="text-sm tabular-nums">
-                @if (stats.value(); as value) {
-                  {{ value[s.key].toLocaleString('es') }}
-                } @else {
-                  <div hlmSkeleton class="h-4 w-8"></div>
-                }
-              </dd>
-            </div>
-          }
-        </dl>
+        <app-stat-list
+          label="Resumen de la biblioteca"
+          [stats]="statCards"
+          [values]="stats.value()"
+        />
       }
       @if (showAdd) {
         <a
@@ -506,7 +492,7 @@ export class BookList {
     params: () => this.library.current(),
     loader: ({ params }) => this.service.stats(params),
   });
-  protected readonly statCards: { key: keyof CatalogStats; label: string; icon: string }[] = [
+  protected readonly statCards: Stat<keyof CatalogStats>[] = [
     { key: 'books', label: 'Libros', icon: lucideLibrary },
     { key: 'copies', label: 'Ejemplares', icon: lucideBookCopy },
     { key: 'outdatedLabels', label: 'Tejuelos desactualizados', icon: lucideRefreshCw },

@@ -102,7 +102,7 @@ export class VisitorLoans {
   /** Qué pasó con el ejemplar, cuándo y con cuánto retraso. */
   protected outcome(line: LoanLine): string {
     if (!line.outcome || !line.resolvedAt) return 'Sin devolver';
-    const text = `${LOAN_OUTCOMES[line.outcome]} el ${this.date(line.resolvedAt)}`;
+    const text = `${LOAN_OUTCOMES[line.outcome].label} el ${this.date(line.resolvedAt)}`;
     if (!line.daysLate) return text;
     return `${text} (${line.daysLate} ${line.daysLate === 1 ? 'día' : 'días'} tarde)`;
   }

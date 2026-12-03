@@ -60,17 +60,11 @@ export class LoanItem {
   protected readonly statuses = LOAN_STATUSES;
   protected readonly facts = computed(() => {
     const l = this.loan();
+    const copies = l.lineCount === 1 ? '1 ejemplar' : `${l.lineCount} ejemplares`;
     return [
-      { label: 'Ejemplares', icon: lucideBookCopy, value: this.copies() },
+      { label: 'Ejemplares', icon: lucideBookCopy, value: copies },
       { label: 'Prestado', icon: lucideCalendar, value: loanDate(l.createdAt) },
       { label: 'Vence', icon: lucideCalendarClock, value: loanDate(l.expiresBy) },
     ];
-  });
-
-  /** Cuántos son y, si solo se devolvió una parte, cuántos faltan. */
-  private readonly copies = computed(() => {
-    const { lineCount: total, openLineCount: open } = this.loan();
-    const text = total === 1 ? '1 ejemplar' : `${total} ejemplares`;
-    return open > 0 && open < total ? `${text}, ${open} sin devolver` : text;
   });
 }

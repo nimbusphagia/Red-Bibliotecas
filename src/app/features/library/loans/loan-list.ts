@@ -1,11 +1,25 @@
-import { Component, computed, inject, linkedSignal, signal, viewChild } from '@angular/core';
-import { lucideNotebookPen } from '@ng-icons/lucide';
+import {
+  Component,
+  computed,
+  inject,
+  linkedSignal,
+  resource,
+  signal,
+  viewChild,
+} from '@angular/core';
+import {
+  lucideCircleDashed,
+  lucideCircleCheck,
+  lucideClockAlert,
+  lucideNotebookPen,
+} from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { ListPage } from '../../../layout/list-page';
+import { StatList, type Stat } from '../../../shared/ui/stat-list';
 import { debounced } from '../../../shared/utils/debounced';
 import { pagedList } from '../../../shared/utils/paged-list';
 import { WorkingLibrary } from '../working-library';
-import { LOAN_STATUSES, type LoanStatus } from './loan';
+import { LOAN_STATUSES, type LoanListItem, type LoanStatus } from './loan';
 import { LoanDetail } from './loan-detail';
 import { LoanItem } from './loan-item';
 import { LoanService } from './loan.service';
@@ -22,7 +36,7 @@ const FILTERS: { label: string; status?: LoanStatus }[] = [
 /** Lista de préstamos de la biblioteca de trabajo. */
 @Component({
   selector: 'app-loan-list',
-  imports: [HlmBadgeImports, ListPage, LoanDetail, LoanItem],
+  imports: [HlmBadgeImports, ListPage, LoanDetail, LoanItem, StatList],
   host: { class: 'contents' },
   template: `
     <app-list-page
@@ -30,12 +44,22 @@ const FILTERS: { label: string; status?: LoanStatus }[] = [
       description="Consulta los préstamos de la biblioteca y cuáles faltan devolver."
       searchLabel="Buscar préstamos"
       searchPlaceholder="Buscar por visitante..."
+      searchFirst
       [icon]="icon"
       [list]="loans"
       [waiting]="library.libraries.isLoading()"
       [detailOpen]="!!picked()"
       [(search)]="search"
     >
+      <!-- Cifras de la biblioteca, sin filtros; si fallan, no se muestran. -->
+      @if (!stats.error()) {
+        <app-stat-list
+          pageAction
+          label="Resumen de préstamos"
+          [stats]="statCards"
+          [values]="stats.value()"
+        />
+      }
       @for (filter of filters; track filter.label) {
         <li class="flex max-w-full">
           <button
@@ -66,7 +90,7 @@ const FILTERS: { label: string; status?: LoanStatus }[] = [
         @if (selected(); as loan) {
           <app-loan-detail
             [loan]="loan"
-            (changed)="loans.patch($event)"
+            (changed)="onChanged($event)"
             (closed)="pickedId.set(undefined)"
           />
         }
@@ -83,6 +107,17 @@ export class LoanList {
   private readonly query = debounced(this.search);
   protected readonly status = signal<LoanStatus | undefined>(undefined);
   protected readonly filters = FILTERS;
+
+  /** Cifras de la biblioteca de trabajo, en la cabecera. */
+  protected readonly stats = resource({
+    params: () => this.library.current(),
+    loader: ({ params }) => this.service.stats(params),
+  });
+  protected readonly statCards: Stat<LoanStatus>[] = [
+    { key: 'OPEN', label: 'En curso', icon: lucideCircleDashed, color: 'var(--primary)' },
+    { key: 'CLOSED', label: 'Cerrados', icon: lucideCircleCheck, color: 'var(--reliable)' },
+    { key: 'OVERDUE', label: 'Vencidos', icon: lucideClockAlert, color: 'var(--damaged)' },
+  ];
 
   private readonly page = viewChild(ListPage);
   protected readonly loans = pagedList({
@@ -112,4 +147,10 @@ export class LoanList {
     () =>
       this.picked() ?? this.loans.items().find((l) => l.libraryId === this.library.current()?.id),
   );
+
+  /** Una devolución puede cerrar el préstamo y cambiar las cifras. */
+  protected onChanged(loan: LoanListItem) {
+    this.loans.patch(loan);
+    this.stats.reload();
+  }
 }
