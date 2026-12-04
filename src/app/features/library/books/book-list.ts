@@ -30,10 +30,12 @@ import { HlmDialogService } from '@spartan-ng/helm/dialog';
 import { HlmEmptyImports } from '@spartan-ng/helm/empty';
 import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
 import { HlmItemImports } from '@spartan-ng/helm/item';
+import { HlmSeparatorImports } from '@spartan-ng/helm/separator';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { PageHeader } from '../../../layout/page-header';
 import { QuickFilter } from '../../../shared/forms/quick-filter';
 import type { Option, Sort, SortOption } from '../../../shared/models';
+import { lucideShelvingUnit } from '../../../shared/ui/icons';
 import { StatList, type Stat } from '../../../shared/ui/stat-list';
 import { debounced } from '../../../shared/utils/debounced';
 import { matching } from '../../../shared/utils/matching';
@@ -78,6 +80,7 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
     HlmEmptyImports,
     HlmInputGroupImports,
     HlmItemImports,
+    HlmSeparatorImports,
     HlmSkeletonImports,
     NgIcon,
     PageHeader,
@@ -100,26 +103,28 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
       [icon]="icons.books"
       description="Busca en el catálogo de la biblioteca y consulta los ejemplares de cada libro."
     >
-      <!-- Cifras de la biblioteca, sin filtros; si fallan, no se muestran. -->
-      @if (!stats.error()) {
-        <app-stat-list
-          label="Resumen de la biblioteca"
-          [stats]="statCards"
-          [values]="stats.value()"
-        />
-      }
-      @if (showAdd) {
-        <a
-          hlmBtn
-          size="icon-sm"
-          class="shrink-0"
-          routerLink="nuevo"
-          aria-label="Registrar libro"
-          title="Registrar libro"
-        >
-          <ng-icon [svg]="icons.add" strokeWidth="2.75" />
-        </a>
-      }
+      <div class="ms-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-3">
+        <!-- Cifras de la biblioteca, sin filtros; si fallan, no se muestran. -->
+        @if (!stats.error()) {
+          <app-stat-list
+            label="Resumen de la biblioteca"
+            [stats]="statCards"
+            [values]="stats.value()"
+          />
+          <hlm-separator orientation="vertical" />
+        }
+        <div class="flex gap-2">
+          <a hlmBtn variant="outline" size="sm" routerLink="estanteria">
+            <ng-icon [svg]="icons.shelves" />
+            Estantes
+          </a>
+          <!-- Temporal: \`libros/nuevo\` aún muestra el inicio. -->
+          <a hlmBtn size="sm" routerLink="nuevo">
+            <ng-icon [svg]="icons.add" strokeWidth="2.75" />
+            Nuevo
+          </a>
+        </div>
+      </div>
     </app-page-header>
 
     <!--
@@ -207,7 +212,7 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
 
       <div
         hlmInputGroup
-        class="order-first h-8 w-full shrink-0 @2xl/main:order-none @2xl/main:w-120"
+        class="order-first h-8 w-full shrink-0 @2xl/main:order-none @2xl/main:w-112"
       >
         <input
           #searchBox
@@ -404,13 +409,12 @@ export class BookList {
    * Lo que no cabe se recorta o hace scroll en la tarjeta.
    */
   protected readonly cardCell = 'flex min-w-0';
-  /** Botón de registrar libro; oculto por ahora. */
-  protected readonly showAdd: boolean = false;
   /** Cabecera con el orden; oculta mientras se prueban las filas como tarjetas. */
   protected readonly showHeader = false;
   protected readonly icons = {
     books: lucideLibrary,
     add: lucidePlus,
+    shelves: lucideShelvingUnit,
     search: lucideSearch,
     asc: lucideArrowUp,
     desc: lucideArrowDown,

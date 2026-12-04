@@ -4,12 +4,12 @@ import {
   lucideLayoutGrid,
   lucideLibrary,
   lucideNotebookPen,
-  lucideRows3,
   lucideTags,
   lucideUsers,
 } from '@ng-icons/lucide';
 import { AREA_HOME } from '../../core/auth/account';
 import type { AreaNav } from '../../layout/nav';
+import { lucideShelvingUnit } from '../../shared/ui/icons';
 import { WorkingLibrary } from './working-library';
 
 export const LIBRARY_NAV: AreaNav = {
@@ -22,7 +22,7 @@ export const LIBRARY_NAV: AreaNav = {
       icon: lucideLibrary,
       children: [
         { label: 'Tejuelos', href: '/libros/tejuelos', icon: lucideTags },
-        { label: 'Estantería', href: '/libros/estanteria', icon: lucideRows3 },
+        { label: 'Estantería', href: '/libros/estanteria', icon: lucideShelvingUnit },
       ],
     },
     {
