@@ -7,13 +7,19 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { NgIcon } from '@ng-icons/core';
 import {
   lucideCircleDashed,
   lucideCircleCheck,
   lucideClockAlert,
   lucideNotebookPen,
+  lucidePlus,
+  lucideUsers,
 } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmSeparatorImports } from '@spartan-ng/helm/separator';
 import { ListPage } from '../../../layout/list-page';
 import { StatList, type Stat } from '../../../shared/ui/stat-list';
 import { debounced } from '../../../shared/utils/debounced';
@@ -35,7 +41,17 @@ const FILTERS: { label: string; status: LoanStatus[] }[] = [
 /** Lista de préstamos de la biblioteca de trabajo. */
 @Component({
   selector: 'app-loan-list',
-  imports: [HlmBadgeImports, ListPage, LoanDetail, LoanItem, StatList],
+  imports: [
+    HlmBadgeImports,
+    HlmButtonImports,
+    HlmSeparatorImports,
+    ListPage,
+    LoanDetail,
+    LoanItem,
+    NgIcon,
+    RouterLink,
+    StatList,
+  ],
   host: { class: 'contents' },
   template: `
     <app-list-page
@@ -50,15 +66,28 @@ const FILTERS: { label: string; status: LoanStatus[] }[] = [
       [detailOpen]="!!picked()"
       [(search)]="search"
     >
-      <!-- Cifras de la biblioteca, sin filtros; si fallan, no se muestran. -->
-      @if (!stats.error()) {
-        <app-stat-list
-          pageAction
-          label="Resumen de préstamos"
-          [stats]="statCards"
-          [values]="stats.value()"
-        />
-      }
+      <div pageAction class="ms-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-3">
+        <!-- Cifras de la biblioteca, sin filtros; si fallan, no se muestran. -->
+        @if (!stats.error()) {
+          <app-stat-list
+            label="Resumen de préstamos"
+            [stats]="statCards"
+            [values]="stats.value()"
+          />
+          <hlm-separator orientation="vertical" />
+        }
+        <div class="flex gap-2">
+          <a hlmBtn variant="outline" size="sm" routerLink="visitantes">
+            <ng-icon [svg]="icons.visitors" />
+            Visitantes
+          </a>
+          <!-- Temporal: aún no hace nada. -->
+          <button hlmBtn type="button" size="sm">
+            <ng-icon [svg]="icons.add" strokeWidth="2.75" />
+            Nuevo
+          </button>
+        </div>
+      </div>
       @for (filter of filters; track filter.label) {
         <li class="flex max-w-full">
           <button
@@ -101,10 +130,11 @@ export class LoanList {
   private readonly service = inject(LoanService);
   protected readonly library = inject(WorkingLibrary);
   protected readonly icon = lucideNotebookPen;
+  protected readonly icons = { visitors: lucideUsers, add: lucidePlus };
 
   protected readonly search = signal('');
   private readonly query = debounced(this.search);
-  protected readonly status = signal(FILTERS[0].status);
+  protected readonly status = signal(FILTERS[1].status);
   protected readonly filters = FILTERS;
 
   /** Cifras de la biblioteca de trabajo, en la cabecera. */

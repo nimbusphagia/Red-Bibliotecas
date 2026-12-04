@@ -1,8 +1,9 @@
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import { lucidePlus, lucideUsers } from '@ng-icons/lucide';
+import { lucideNotebookPen, lucidePlus, lucideUsers } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialogService } from '@spartan-ng/helm/dialog';
+import { setBreadcrumbs } from '../../../layout/breadcrumbs';
 import { ListPage } from '../../../layout/list-page';
 import { QuickFilter } from '../../../shared/forms/quick-filter';
 import type { Option } from '../../../shared/models';
@@ -76,6 +77,13 @@ export class VisitorList {
     load: (params) => this.service.list(params),
     end: () => this.page()?.end(),
   });
+
+  constructor() {
+    setBreadcrumbs(() => [
+      { label: 'Préstamos', link: '/prestamos', icon: lucideNotebookPen },
+      { label: 'Visitantes', icon: lucideUsers },
+    ]);
+  }
 
   protected setFilter(key: keyof VisitorFilters, value: Option | undefined) {
     this.applyFilter({ [key]: value });

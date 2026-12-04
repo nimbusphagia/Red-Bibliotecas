@@ -27,7 +27,7 @@ import { REPUTATIONS, type Visitor, type VisitorFilters } from './visitor';
           <a
             class="me-auto min-w-0 truncate rounded-sm text-sm font-medium outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
             [title]="v.name"
-            [routerLink]="['/visitantes', v.id]"
+            [routerLink]="['/prestamos/visitantes', v.id]"
           >
             {{ v.name }}
           </a>

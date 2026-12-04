@@ -8,6 +8,7 @@ import {
   lucideCircleCheck,
   lucideGraduationCap,
   lucideIdCard,
+  lucideNotebookPen,
   lucideSearchX,
   lucideStar,
   lucideUser,
@@ -23,7 +24,7 @@ import { VisitorLoans } from './visitor-loans';
 import { VisitorService } from './visitor.service';
 
 /**
- * Página de un visitante (`visitantes/:id`), con la estructura de la de un libro:
+ * Página de un visitante (`prestamos/visitantes/:id`), con la estructura de la de un libro:
  * el historial de préstamos y, a su lado, los datos.
  */
 @Component({
@@ -145,7 +146,8 @@ export class VisitorPage {
 
   constructor() {
     setBreadcrumbs(() => [
-      { label: 'Visitantes', link: '/visitantes', icon: lucideUsers },
+      { label: 'Préstamos', link: '/prestamos', icon: lucideNotebookPen },
+      { label: 'Visitantes', link: '/prestamos/visitantes', icon: lucideUsers },
       { label: this.name(), icon: lucideUser },
     ]);
   }
