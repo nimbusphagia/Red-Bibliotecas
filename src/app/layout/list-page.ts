@@ -76,7 +76,7 @@ import { PageHeader } from './page-header';
 
       <div
         hlmInputGroup
-        class="order-first h-8 w-full shrink-0 @2xl/main:w-120"
+        class="order-first h-8 w-full shrink-0 @2xl/main:w-96"
         [class]="searchFirst() ? '' : '@2xl/main:order-none'"
       >
         <input

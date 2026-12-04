@@ -4,7 +4,6 @@ import { firstValueFrom } from 'rxjs';
 import { Session } from '../../../core/auth/session';
 import type { Option, Page, PagedModel } from '../../../shared/models';
 import {
-  STATUSES,
   type Reputation,
   type Visitor,
   type VisitorFilters,
@@ -77,13 +76,14 @@ export class VisitorService {
     let params = new HttpParams()
       .set('page', Math.floor(p.offset / p.limit))
       .set('size', p.limit)
+      // Solo los activos: los inactivos no se listan.
+      .set('active', true)
       // El id desempata los nombres repetidos, para que no salten de página.
       .append('sort', 'name,asc')
       .append('sort', 'id,asc');
     if (p.search) params = params.set('search', p.search);
     if (p.role) params = params.set('roleId', p.role.id);
     if (p.grade) params = params.set('gradeId', p.grade.id);
-    if (p.status) params = params.set('active', p.status.id === STATUSES.active.id);
 
     const page = await firstValueFrom(
       this.http.get<PagedModel<VisitorResponse>>(this.url('visitors'), { params }),

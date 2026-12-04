@@ -35,9 +35,4 @@ export interface VisitorForm {
 export interface VisitorFilters {
   role?: Option;
   grade?: Option;
-  status?: Option;
 }
-
-const ACTIVE: Option = { id: 1, label: 'Activos' };
-const INACTIVE: Option = { id: 0, label: 'Inactivos' };
-export const STATUSES = { active: ACTIVE, inactive: INACTIVE };

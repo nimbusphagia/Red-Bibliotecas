@@ -1,24 +1,32 @@
-import { Component, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, inject, resource, signal, viewChild } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import { lucideNotebookPen, lucidePlus, lucideUsers } from '@ng-icons/lucide';
+import {
+  lucideCircleX,
+  lucideNotebookPen,
+  lucidePlus,
+  lucideSlidersHorizontal,
+  lucideUsers,
+} from '@ng-icons/lucide';
+import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialogService } from '@spartan-ng/helm/dialog';
 import { setBreadcrumbs } from '../../../layout/breadcrumbs';
 import { ListPage } from '../../../layout/list-page';
-import { QuickFilter } from '../../../shared/forms/quick-filter';
-import type { Option } from '../../../shared/models';
 import { debounced } from '../../../shared/utils/debounced';
-import { matching } from '../../../shared/utils/matching';
 import { pagedList } from '../../../shared/utils/paged-list';
 import { NewVisitorDialog } from './new-visitor-dialog';
-import { STATUSES, type VisitorFilters } from './visitor';
+import type { VisitorFilters } from './visitor';
+import { VisitorFilterPanel, type VisitorFilterPanelData } from './visitor-filter-panel';
 import { VisitorItem } from './visitor-item';
 import { VisitorService } from './visitor.service';
+
+/** Filtros del diálogo, con su nombre en los chips; el rol va aparte, en la lista. */
+const PANEL_FILTERS: ['grade', string][] = [['grade', 'Grado']];
 
 /** Lista de visitantes de la institución. */
 @Component({
   selector: 'app-visitor-list',
-  imports: [HlmButtonImports, NgIcon, ListPage, QuickFilter, VisitorItem],
+  imports: [HlmBadgeImports, HlmButtonImports, NgIcon, ListPage, VisitorItem],
   host: { class: 'contents' },
   template: `
     <app-list-page
@@ -26,6 +34,7 @@ import { VisitorService } from './visitor.service';
       description="Busca a quienes usan la biblioteca y registra a los nuevos."
       searchLabel="Buscar visitantes"
       searchPlaceholder="Buscar por nombre..."
+      searchFirst
       [icon]="icons.visitors"
       [list]="visitors"
       [(search)]="search"
@@ -34,15 +43,67 @@ import { VisitorService } from './visitor.service';
         <ng-icon [svg]="icons.add" strokeWidth="2.75" />
         Nuevo
       </button>
-      @for (q of quickFilters; track q.key) {
+      <li class="flex">
+        <button
+          hlmBtn
+          type="button"
+          variant="outline"
+          size="icon-sm"
+          class="relative size-7 shrink-0"
+          [attr.aria-label]="
+            activeFilters() > 0 ? 'Filtros (' + activeFilters() + ' activos)' : 'Filtros'
+          "
+          title="Filtros"
+          (click)="openFilters()"
+        >
+          <ng-icon [svg]="icons.filters" />
+          @if (activeFilters() > 0) {
+            <span
+              hlmBadge
+              aria-hidden="true"
+              class="absolute -end-1.5 -top-1.5 h-4 min-w-4 px-1 tabular-nums"
+            >
+              {{ activeFilters() }}
+            </span>
+          }
+        </button>
+      </li>
+      <!-- Sin rol, todos. -->
+      @for (role of roleOptions(); track role?.id) {
+        @let pressed = filters().role?.id === role?.id;
         <li class="flex max-w-full">
-          <app-quick-filter
-            [name]="q.name"
-            [value]="filters()[q.key]"
-            [fetchOptions]="q.fetch"
-            (picked)="setFilter(q.key, $event)"
-            (cleared)="setFilter(q.key, undefined)"
-          />
+          <button
+            hlmBadge
+            type="button"
+            variant="outline"
+            class="h-7 px-2.5 hover:bg-accent hover:text-accent-foreground"
+            [class]="
+              pressed
+                ? 'border-primary bg-accent text-accent-foreground'
+                : 'border-foreground/35 text-foreground/80'
+            "
+            [attr.aria-pressed]="pressed"
+            (click)="applyFilter({ role })"
+          >
+            {{ role?.label ?? 'Todos' }}
+          </button>
+        </li>
+      }
+      <!-- Los del diálogo que estén puestos; clic en uno lo quita. -->
+      @for (chip of chips(); track chip.key) {
+        <li>
+          <button
+            hlmBadge
+            type="button"
+            variant="outline"
+            class="h-7 max-w-full px-2.5 hover:bg-accent hover:text-accent-foreground"
+            [attr.aria-label]="'Quitar filtro ' + chip.name + ': ' + chip.label"
+            (click)="removeFilter(chip.key)"
+          >
+            <ng-icon [svg]="icons.remove" class="text-muted-foreground" aria-hidden="true" />
+            <span class="text-muted-foreground">{{ chip.name }}:</span>
+            <span class="truncate">{{ chip.label }}</span>
+          </button>
         </li>
       }
       <ng-template #card let-visitor>
@@ -55,21 +116,34 @@ export class VisitorList {
   private readonly service = inject(VisitorService);
   private readonly dialog = inject(HlmDialogService);
 
-  protected readonly icons = { visitors: lucideUsers, add: lucidePlus };
+  protected readonly icons = {
+    visitors: lucideUsers,
+    add: lucidePlus,
+    filters: lucideSlidersHorizontal,
+    remove: lucideCircleX,
+  };
 
   protected readonly search = signal('');
   private readonly query = debounced(this.search);
-  /** De entrada, solo los activos. */
-  protected readonly filters = signal<VisitorFilters>({ status: STATUSES.active });
-  protected readonly quickFilters: {
-    key: keyof VisitorFilters;
-    name: string;
-    fetch: (search: string) => Promise<Option[]>;
-  }[] = [
-    { key: 'role', name: 'Rol', fetch: async (s) => matching(await this.service.roles(), s) },
-    { key: 'grade', name: 'Grado', fetch: async (s) => matching(await this.service.grades(), s) },
-    { key: 'status', name: 'Estado', fetch: async (s) => matching(Object.values(STATUSES), s) },
-  ];
+  protected readonly filters = signal<VisitorFilters>({});
+
+  private readonly roles = resource({
+    loader: () => this.service.roles(),
+    defaultValue: [],
+  });
+  /** "Todos" (sin rol) y cada rol. */
+  protected readonly roleOptions = computed(() => [undefined, ...this.roles.value()]);
+
+  protected readonly activeFilters = computed(
+    () => PANEL_FILTERS.filter(([key]) => this.filters()[key]).length,
+  );
+  protected readonly chips = computed(() => {
+    const f = this.filters();
+    return PANEL_FILTERS.flatMap(([key, name]) => {
+      const value = f[key];
+      return value ? [{ key, name, label: value.label }] : [];
+    });
+  });
 
   private readonly page = viewChild(ListPage);
   protected readonly visitors = pagedList({
@@ -85,12 +159,19 @@ export class VisitorList {
     ]);
   }
 
-  protected setFilter(key: keyof VisitorFilters, value: Option | undefined) {
-    this.applyFilter({ [key]: value });
-  }
-
   protected applyFilter(patch: VisitorFilters) {
     this.filters.update((f) => ({ ...f, ...patch }));
+  }
+
+  protected removeFilter(key: keyof VisitorFilters) {
+    this.applyFilter({ [key]: undefined });
+  }
+
+  protected openFilters() {
+    this.dialog.open(VisitorFilterPanel, {
+      closeLabel: 'Cerrar',
+      context: { filters: this.filters } satisfies VisitorFilterPanelData,
+    });
   }
 
   protected add() {
