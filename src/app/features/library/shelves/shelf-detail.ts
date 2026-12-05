@@ -118,7 +118,7 @@ import { ShelfService } from './shelf.service';
         </p>
       </header>
       <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
-      <div hlmInputGroup class="mx-3 mt-3 h-8 w-auto shrink-0">
+      <div hlmInputGroup class="mx-3 mt-3 mb-2 h-8 w-auto shrink-0">
         <input
           #searchBox
           hlmInputGroupInput
