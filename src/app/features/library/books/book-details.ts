@@ -180,7 +180,21 @@ export class BookDetails {
   }
 }
 
-/** Los datos de una tarjeta de la ficha, sin cortar. */
+/** Los tonos de la paleta (ver `styles.css`), enteros para que Tailwind los vea. */
+const HUES = [
+  'border-hue-1/40 bg-hue-1/15 text-hue-1',
+  'border-hue-2/40 bg-hue-2/15 text-hue-2',
+  'border-hue-3/40 bg-hue-3/15 text-hue-3',
+  'border-hue-4/40 bg-hue-4/15 text-hue-4',
+  'border-hue-5/40 bg-hue-5/15 text-hue-5',
+  'border-hue-6/40 bg-hue-6/15 text-hue-6',
+  'border-hue-7/40 bg-hue-7/15 text-hue-7',
+  'border-hue-8/40 bg-hue-8/15 text-hue-8',
+  'border-hue-9/40 bg-hue-9/15 text-hue-9',
+  'border-hue-10/40 bg-hue-10/15 text-hue-10',
+];
+
+/** Los datos de una tarjeta de la ficha, sin cortar; el icono de cada uno, de un color. */
 @Component({
   selector: 'app-details-dialog',
   imports: [HlmDialogImports, NgIcon],
@@ -192,11 +206,11 @@ export class BookDetails {
     </div>
     <div class="h-px bg-border" aria-hidden="true"></div>
     <dl class="grid gap-x-10 gap-y-5 sm:grid-cols-2">
-      @for (f of group.fields; track f.label) {
+      @for (f of group.fields; track f.label; let i = $index) {
         <div class="flex min-w-0 items-start gap-3">
           <span
             class="flex size-8 shrink-0 items-center justify-center rounded-full border"
-            [class.text-muted-foreground]="!f.value"
+            [class]="f.value ? hues[i % hues.length] : 'text-muted-foreground'"
             aria-hidden="true"
           >
             <ng-icon [svg]="f.icon" />
@@ -214,4 +228,6 @@ export class BookDetails {
 })
 class DetailsDialog {
   protected readonly group = injectBrnDialogContext<Group>();
+  /** Un tono de la paleta por dato, en el icono de los que tienen valor. */
+  protected readonly hues = HUES;
 }

@@ -49,6 +49,17 @@
   --sidebar-accent-foreground: #c6d0f5;
   --sidebar-border: rgb(198 208 245 / 8%);
   --sidebar-ring: #8caaee;
+  /* Tonos de la paleta para dar color a datos sueltos (p. ej. los iconos de la ficha). */
+  --hue-1: #8caaee;
+  --hue-2: #a6d189;
+  --hue-3: #ef9f76;
+  --hue-4: #ca9ee6;
+  --hue-5: #81c8be;
+  --hue-6: #e5c890;
+  --hue-7: #f4b8e4;
+  --hue-8: #85c1dc;
+  --hue-9: #ea999c;
+  --hue-10: #babbf1;
 }
 
 /* Enlaces del menú lateral que no son la página actual: un gris algo más
@@ -56,7 +67,9 @@
    contenido entre el fondo y las tarjetas (la rejilla de libros). `top-bar`:
    entre el fondo (la cabecera de la página) y `surface`. `damaged` y `outdated`:
    tonos pastel apagados para los ejemplares dañados y los tejuelos desactualizados.
-   `reliable`: el verde de los visitantes confiables. */
+   `reliable`: el verde de los visitantes confiables. `hue-1`…`hue-10`: tonos
+   distintos de la paleta (blue, green, peach, mauve, teal, yellow, pink,
+   sapphire, maroon, lavender) para datos que no tienen un significado propio. */
 @theme inline {
   --color-sidebar-muted-foreground: var(--sidebar-muted-foreground);
   --color-surface: var(--surface);
@@ -64,6 +77,16 @@
   --color-damaged: var(--damaged);
   --color-outdated: var(--outdated);
   --color-reliable: var(--reliable);
+  --color-hue-1: var(--hue-1);
+  --color-hue-2: var(--hue-2);
+  --color-hue-3: var(--hue-3);
+  --color-hue-4: var(--hue-4);
+  --color-hue-5: var(--hue-5);
+  --color-hue-6: var(--hue-6);
+  --color-hue-7: var(--hue-7);
+  --color-hue-8: var(--hue-8);
+  --color-hue-9: var(--hue-9);
+  --color-hue-10: var(--hue-10);
 }
 
 /* Anillo de foco de enlaces y botones sin estilo de botón, como el de spartan. */
