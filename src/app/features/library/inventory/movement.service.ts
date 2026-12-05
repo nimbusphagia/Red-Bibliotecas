@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { pageParams, toPage, type Page, type PagedModel } from '../../../shared/models';
 import type { Library } from '../working-library';
-import type { Movement, MovementDetail, MovementType } from './movement';
+import type { Movement, MovementDetail, MovementStats, MovementType } from './movement';
 
 export interface MovementListParams {
   library: Library;
@@ -33,6 +33,11 @@ export class MovementService {
   /** Con sus ejemplares, por libro y número. */
   detail(movementId: number, library: Library): Promise<MovementDetail> {
     return firstValueFrom(this.http.get<MovementDetail>(`${this.url(library)}/${movementId}`));
+  }
+
+  /** Cifras de la biblioteca, de todos sus movimientos. */
+  stats(library: Library): Promise<MovementStats> {
+    return firstValueFrom(this.http.get<MovementStats>(`${this.url(library)}/summary`));
   }
 
   private url(library: Library): string {

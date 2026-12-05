@@ -33,7 +33,7 @@ export const LIBRARY_NAV: AreaNav = {
       children: [{ label: 'Visitantes', href: '/prestamos/visitantes', icon: lucideUsers }],
     },
     {
-      label: 'Inventario',
+      label: 'Movimientos',
       href: '/inventario',
       icon: lucideClipboardClock,
       children: [

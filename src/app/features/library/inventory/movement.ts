@@ -34,6 +34,9 @@ export interface MovementDetail extends Omit<Movement, 'copyCount'> {
   copies: MovementCopy[];
 }
 
+/** Ejemplares movidos por motivo; las pérdidas recuperadas ya no cuentan. */
+export type MovementStats = Record<MovementReason, number>;
+
 /** Cómo se muestra cada tipo. */
 export const MOVEMENT_TYPES: Record<MovementType, Status> = {
   ENTRY: { label: 'Entrada', dot: 'bg-reliable' },
