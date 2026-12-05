@@ -21,7 +21,7 @@ export const LIBRARY_NAV: AreaNav = {
       icon: lucideLibrary,
       children: [
         { label: 'Tejuelos', href: '/libros/tejuelos', icon: lucideTags },
-        { label: 'Estantería', href: '/libros/estanteria', icon: lucideShelvingUnit },
+        { label: 'Estantes', href: '/libros/estantes', icon: lucideShelvingUnit },
       ],
     },
     {

@@ -21,7 +21,7 @@ import type { Shelf } from './shelf';
           <a
             class="me-auto min-w-0 truncate rounded-sm text-sm font-medium outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
             [title]="s.name"
-            [routerLink]="['/libros/estanteria', s.id]"
+            [routerLink]="['/libros/estantes', s.id]"
           >
             {{ s.name }}
           </a>

@@ -114,7 +114,7 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
           <hlm-separator orientation="vertical" />
         }
         <div class="flex gap-2">
-          <a hlmBtn variant="outline" size="sm" routerLink="estanteria">
+          <a hlmBtn variant="outline" size="sm" routerLink="estantes">
             <ng-icon [svg]="icons.shelves" />
             Estantes
           </a>

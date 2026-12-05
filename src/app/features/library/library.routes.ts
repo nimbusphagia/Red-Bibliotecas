@@ -20,11 +20,11 @@ export const libraryRoutes: Routes = [
       { path: 'libros/nuevo', loadComponent: home },
       { path: 'libros/tejuelos', loadComponent: home },
       {
-        path: 'libros/estanteria',
+        path: 'libros/estantes',
         loadComponent: () => import('./shelves/shelf-list').then((m) => m.ShelfList),
       },
       {
-        path: 'libros/estanteria/:id',
+        path: 'libros/estantes/:id',
         loadComponent: () => import('./shelves/shelf-page').then((m) => m.ShelfPage),
       },
       {
