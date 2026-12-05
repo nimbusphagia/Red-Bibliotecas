@@ -13,6 +13,11 @@ interface PagedListOptions<C, T> {
   load: (criteria: C & { limit: number; offset: number }) => Promise<Page<T>>;
   /** Fila del final de la lista (con su loader o botón), mientras haya más páginas. */
   end: () => ElementRef<HTMLElement> | undefined;
+  /**
+   * Si al pasar de `previous` a `next` se siguen viendo los resultados anteriores
+   * mientras llegan los nuevos; si no, se vacía. Sin él, siempre.
+   */
+  keep?: (previous: C, next: C) => boolean;
 }
 
 /** Lista que pide más páginas al llegar al final. Requiere contexto de inyección. */
@@ -20,6 +25,7 @@ export function pagedList<C extends object, T extends { id: number }>({
   criteria,
   load,
   end,
+  keep,
 }: PagedListOptions<C, T>) {
   /** La primera página. Las siguientes se suman en `extra` y se descartan cuando esta cambia. */
   const first = resource({
@@ -28,11 +34,22 @@ export function pagedList<C extends object, T extends { id: number }>({
   });
   /**
    * La última primera página que llegó. Mientras se carga otra se queda la
-   * anterior, en vez de vaciar la lista y mostrar el esqueleto en cada búsqueda.
+   * anterior (si `keep` lo dice), en vez de vaciar la lista y mostrar el esqueleto
+   * en cada búsqueda.
    */
-  const page = linkedSignal<Page<T> | undefined, Page<T> | undefined>({
-    source: () => (first.status() === 'resolved' ? first.value() : undefined),
-    computation: (value, previous) => value ?? previous?.value,
+  const page = linkedSignal<
+    { params: C | undefined; value: Page<T> | undefined },
+    Page<T> | undefined
+  >({
+    source: () => ({
+      params: criteria(),
+      value: first.status() === 'resolved' ? first.value() : undefined,
+    }),
+    computation: ({ params, value }, previous) => {
+      if (value || !keep) return value ?? previous?.value;
+      const before = previous?.source.params;
+      return before && params && keep(before, params) ? previous.value : undefined;
+    },
   });
   const extra = linkedSignal<unknown, T[]>({ source: page, computation: () => [] });
   const more = linkedSignal<unknown, 'idle' | 'loading' | 'error'>({

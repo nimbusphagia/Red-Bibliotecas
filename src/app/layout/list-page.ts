@@ -11,12 +11,12 @@ import {
   viewChild,
 } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import { lucideLoaderCircle, lucideSearch, lucideSearchX } from '@ng-icons/lucide';
-import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { lucideSearch, lucideSearchX } from '@ng-icons/lucide';
 import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
 import { HlmItemImports } from '@spartan-ng/helm/item';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { EmptyState, ErrorState } from '../shared/ui/empty-state';
+import { LoadMore } from '../shared/ui/load-more';
 import type { pagedList } from '../shared/utils/paged-list';
 import { stuckBar } from '../shared/utils/stuck-bar';
 import { PageHeader } from './page-header';
@@ -34,10 +34,10 @@ import { PageHeader } from './page-header';
   imports: [
     EmptyState,
     ErrorState,
-    HlmButtonImports,
     HlmInputGroupImports,
     HlmItemImports,
     HlmSkeletonImports,
+    LoadMore,
     NgIcon,
     NgTemplateOutlet,
     PageHeader,
@@ -144,29 +144,7 @@ import { PageHeader } from './page-header';
                 }
               </ul>
               @if (list().hasMore()) {
-                <div
-                  #end
-                  role="status"
-                  class="flex items-center justify-center gap-3 px-4 py-3 text-sm text-muted-foreground"
-                >
-                  @if (list().more() === 'loading') {
-                    <ng-icon [svg]="icons.loading" class="animate-spin" aria-hidden="true" />
-                    Cargando más...
-                  } @else {
-                    @if (list().more() === 'error') {
-                      No se pudieron cargar más
-                    }
-                    <button
-                      hlmBtn
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      (click)="list().loadMore()"
-                    >
-                      {{ list().more() === 'error' ? 'Reintentar' : 'Cargar más' }}
-                    </button>
-                  }
-                </div>
+                <app-load-more #end [list]="list()" />
               }
             </div>
           }
@@ -232,7 +210,7 @@ export class ListPage {
   protected readonly narrowListColumn =
     '@4xl/main:-ms-1 @4xl/main:-me-7 @4xl/main:block @4xl/main:max-w-88 @4xl/main:overflow-y-auto @4xl/main:ps-1 @4xl/main:pe-7 @5xl/main:max-w-96';
   /** Fila del final de la lista, para `pagedList`. */
-  readonly end = viewChild<ElementRef<HTMLElement>>('end');
+  readonly end = viewChild('end', { read: ElementRef<HTMLElement> });
 
   private readonly bar = viewChild.required<ElementRef<HTMLElement>>('bar');
   private readonly header = viewChild.required('header', { read: ElementRef<HTMLElement> });
@@ -250,7 +228,6 @@ export class ListPage {
   protected readonly placeholders = [1, 2, 3, 4, 5, 6];
   protected readonly icons = {
     search: lucideSearch,
-    loading: lucideLoaderCircle,
     empty: lucideSearchX,
   };
 }
