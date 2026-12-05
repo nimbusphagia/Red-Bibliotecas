@@ -184,14 +184,16 @@ export class BookDetails {
 @Component({
   selector: 'app-details-dialog',
   imports: [HlmDialogImports, NgIcon],
-  host: { class: 'flex flex-col gap-6' },
+  // El título separado de los datos por una línea, como en las tarjetas.
+  host: { class: 'flex flex-col gap-5' },
   template: `
     <div hlmDialogHeader>
       <h2 hlmDialogTitle class="text-lg">{{ group.title }}</h2>
     </div>
-    <dl class="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+    <div class="h-px bg-border" aria-hidden="true"></div>
+    <dl class="grid gap-x-10 gap-y-5 sm:grid-cols-2">
       @for (f of group.fields; track f.label) {
-        <div class="flex items-start gap-3">
+        <div class="flex min-w-0 items-start gap-3">
           <span
             class="flex size-8 shrink-0 items-center justify-center rounded-full border"
             [class.text-muted-foreground]="!f.value"
@@ -199,9 +201,9 @@ export class BookDetails {
           >
             <ng-icon [svg]="f.icon" />
           </span>
-          <div class="min-w-0 text-sm">
+          <div class="flex min-w-0 flex-col gap-0.5 text-sm">
             <dt class="text-xs text-muted-foreground">{{ f.label }}</dt>
-            <dd class="break-words" [class.text-muted-foreground]="!f.value">
+            <dd class="leading-snug break-words" [class.text-muted-foreground]="!f.value">
               {{ f.value || '---' }}
             </dd>
           </div>
