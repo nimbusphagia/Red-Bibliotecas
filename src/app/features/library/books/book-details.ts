@@ -55,6 +55,23 @@ interface Group {
 const BY_ROWS = 'grid @md/main:grid-cols-2';
 const BY_COLUMNS = 'grid grid-flow-col grid-cols-2 grid-rows-5';
 
+/**
+ * Los tonos de la paleta (ver `styles.css`) para los iconos de los detalles, en
+ * la tarjeta y en el diálogo; enteros para que Tailwind los vea.
+ */
+const HUES = [
+  'border-hue-1/40 bg-hue-1/15 text-hue-1',
+  'border-hue-2/40 bg-hue-2/15 text-hue-2',
+  'border-hue-3/40 bg-hue-3/15 text-hue-3',
+  'border-hue-4/40 bg-hue-4/15 text-hue-4',
+  'border-hue-5/40 bg-hue-5/15 text-hue-5',
+  'border-hue-6/40 bg-hue-6/15 text-hue-6',
+  'border-hue-7/40 bg-hue-7/15 text-hue-7',
+  'border-hue-8/40 bg-hue-8/15 text-hue-8',
+  'border-hue-9/40 bg-hue-9/15 text-hue-9',
+  'border-hue-10/40 bg-hue-10/15 text-hue-10',
+];
+
 /** Campos de la ficha por tarjetas; salen todos, aunque estén vacíos. */
 const groups = (b: BookListItem): Group[] => [
   {
@@ -131,11 +148,11 @@ const groups = (b: BookListItem): Group[] => [
         </div>
         <div class="mx-4 h-px bg-border" aria-hidden="true"></div>
         <dl class="gap-x-6 px-4 pt-3" [class]="g.fill ? byColumns : byRows">
-          @for (f of g.fields; track f.label) {
+          @for (f of g.fields; track f.label; let j = $index) {
             <div class="mb-3 flex min-w-0 items-center gap-2.5">
               <span
                 class="flex size-8 shrink-0 items-center justify-center rounded-full border"
-                [class.text-muted-foreground]="!f.value"
+                [class]="!f.value ? 'text-muted-foreground' : g.fill ? hues[j % hues.length] : ''"
                 aria-hidden="true"
               >
                 <ng-icon [svg]="f.icon" />
@@ -167,6 +184,8 @@ export class BookDetails {
   protected readonly groups = computed(() => groups(this.book()));
   protected readonly byColumns = BY_COLUMNS;
   protected readonly byRows = BY_ROWS;
+  /** En los detalles, el icono de cada dato con valor, del mismo tono que en el diálogo. */
+  protected readonly hues = HUES;
   protected readonly icons = { expand: lucideArrowUpRight };
   private readonly dialog = inject(HlmDialogService);
 
@@ -182,20 +201,6 @@ export class BookDetails {
     });
   }
 }
-
-/** Los tonos de la paleta (ver `styles.css`), enteros para que Tailwind los vea. */
-const HUES = [
-  'border-hue-1/40 bg-hue-1/15 text-hue-1',
-  'border-hue-2/40 bg-hue-2/15 text-hue-2',
-  'border-hue-3/40 bg-hue-3/15 text-hue-3',
-  'border-hue-4/40 bg-hue-4/15 text-hue-4',
-  'border-hue-5/40 bg-hue-5/15 text-hue-5',
-  'border-hue-6/40 bg-hue-6/15 text-hue-6',
-  'border-hue-7/40 bg-hue-7/15 text-hue-7',
-  'border-hue-8/40 bg-hue-8/15 text-hue-8',
-  'border-hue-9/40 bg-hue-9/15 text-hue-9',
-  'border-hue-10/40 bg-hue-10/15 text-hue-10',
-];
 
 /** Los datos de una tarjeta de la ficha, sin cortar; el icono de cada uno, de un color. */
 @Component({
