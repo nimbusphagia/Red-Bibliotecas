@@ -166,7 +166,7 @@ const groups = (b: BookListItem): Group[] => [
             <div class="mb-3 flex min-w-0 items-center gap-2.5">
               <span
                 class="flex size-8 shrink-0 items-center justify-center rounded-full border transition-colors duration-300"
-                [class]="!f.value ? 'text-muted-foreground' : g.fill ? hues[j % hues.length] : ''"
+                [class]="f.value ? hues[j % hues.length] : 'text-muted-foreground'"
                 aria-hidden="true"
               >
                 <ng-icon [svg]="f.icon" />
@@ -199,8 +199,8 @@ export class BookDetails {
   protected readonly byColumns = BY_COLUMNS;
   protected readonly byRows = BY_ROWS;
   /**
-   * En los detalles, el icono de cada dato con valor, del mismo tono que en el
-   * diálogo, al pasar el ratón por la tarjeta.
+   * El icono de cada dato con valor, de un tono de la paleta (en los detalles, el
+   * mismo que en el diálogo), al pasar el ratón por la tarjeta.
    */
   protected readonly hues = HOVER_HUES;
   protected readonly icons = { expand: lucideArrowUpRight };
