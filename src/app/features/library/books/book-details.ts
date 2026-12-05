@@ -21,6 +21,7 @@ import {
   lucidePenLine,
 } from '@ng-icons/lucide';
 import { volumeName, names, type BookListItem, type Contributor } from './book';
+import { hue } from '../../../shared/ui/hues';
 import { PeopleField } from './people-field';
 
 interface Field {
@@ -54,23 +55,6 @@ interface Group {
  */
 const BY_ROWS = 'grid @md/main:grid-cols-2';
 const BY_COLUMNS = 'grid grid-flow-col grid-cols-2 grid-rows-5';
-
-/**
- * Los tonos de la paleta (ver `styles.css`) para los iconos de los detalles, en
- * la tarjeta y en el diálogo; enteros para que Tailwind los vea.
- */
-const HUES = [
-  'border-hue-1/40 bg-hue-1/15 text-hue-1',
-  'border-hue-2/40 bg-hue-2/15 text-hue-2',
-  'border-hue-3/40 bg-hue-3/15 text-hue-3',
-  'border-hue-4/40 bg-hue-4/15 text-hue-4',
-  'border-hue-5/40 bg-hue-5/15 text-hue-5',
-  'border-hue-6/40 bg-hue-6/15 text-hue-6',
-  'border-hue-7/40 bg-hue-7/15 text-hue-7',
-  'border-hue-8/40 bg-hue-8/15 text-hue-8',
-  'border-hue-9/40 bg-hue-9/15 text-hue-9',
-  'border-hue-10/40 bg-hue-10/15 text-hue-10',
-];
 
 /** Campos de la ficha por tarjetas; salen todos, aunque estén vacíos. */
 const groups = (b: BookListItem): Group[] => [
@@ -152,7 +136,7 @@ const groups = (b: BookListItem): Group[] => [
             <div class="mb-3 flex min-w-0 items-center gap-2.5">
               <span
                 class="flex size-8 shrink-0 items-center justify-center rounded-full border"
-                [class]="f.value ? hues[j % hues.length] : 'text-muted-foreground'"
+                [class]="f.value ? hue(j) : 'text-muted-foreground'"
                 aria-hidden="true"
               >
                 <ng-icon [svg]="f.icon" />
@@ -188,7 +172,7 @@ export class BookDetails {
    * El icono de cada dato con valor, de un tono de la paleta (en los detalles,
    * el mismo que en el diálogo).
    */
-  protected readonly hues = HUES;
+  protected readonly hue = hue;
   protected readonly icons = { expand: lucideArrowUpRight };
   private readonly dialog = inject(HlmDialogService);
 
@@ -221,7 +205,7 @@ export class BookDetails {
         <div class="flex min-w-0 items-start gap-3">
           <span
             class="flex size-8 shrink-0 items-center justify-center rounded-full border"
-            [class]="f.value ? hues[i % hues.length] : 'text-muted-foreground'"
+            [class]="f.value ? hue(i) : 'text-muted-foreground'"
             aria-hidden="true"
           >
             <ng-icon [svg]="f.icon" />
@@ -240,5 +224,5 @@ export class BookDetails {
 class DetailsDialog {
   protected readonly group = injectBrnDialogContext<Group>();
   /** Un tono de la paleta por dato, en el icono de los que tienen valor. */
-  protected readonly hues = HUES;
+  protected readonly hue = hue;
 }

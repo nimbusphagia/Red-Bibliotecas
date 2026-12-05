@@ -21,6 +21,7 @@ import { HlmDialogService } from '@spartan-ng/helm/dialog';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { EmptyState, ErrorState } from '../../../shared/ui/empty-state';
+import { hue } from '../../../shared/ui/hues';
 import { StatList, type Stat } from '../../../shared/ui/stat-list';
 import { originCrumbs, setBreadcrumbs } from '../../../layout/breadcrumbs';
 import { PageHeader } from '../../../layout/page-header';
@@ -190,7 +191,7 @@ import { WorkingLibrary } from '../working-library';
               <ul class="flex min-h-0 flex-wrap content-start gap-1.5 overflow-y-auto p-4">
                 @for (tag of b.tags; track tag) {
                   <li>
-                    <span hlmBadge variant="outline" [class]="tagChip">{{ tag }}</span>
+                    <span hlmBadge variant="outline" [class]="tagChip($index)">{{ tag }}</span>
                   </li>
                 }
               </ul>
@@ -282,8 +283,8 @@ export class BookPage {
    */
   protected readonly columns =
     'grid gap-5 @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:grid-cols-[31rem_minmax(0,1fr)]';
-  /** Como las etiquetas de la lista de libros. */
-  protected readonly tagChip = 'h-6 px-2.5 font-normal text-muted-foreground';
+  /** Como las etiquetas de la lista de libros, cada una de un tono de la paleta. */
+  protected readonly tagChip = (i: number) => `h-6 px-2.5 font-normal ${hue(i)}`;
   private readonly copies = viewChild(BookCopies);
 
   /** Pide cuántos ejemplares agregar y, si se agregaron, recarga la lista y las cifras. */
