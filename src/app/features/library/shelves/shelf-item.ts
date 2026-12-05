@@ -1,19 +1,18 @@
 import { Component, computed, input, output } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import { lucideBookCopy, lucideHammer, lucideTag } from '@ng-icons/lucide';
+import { lucideBadgeCheck, lucideBookCopy } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmItemImports } from '@spartan-ng/helm/item';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
-import { StatusBadge } from '../../../shared/ui/status-badge';
 import { GENERAL_SHELF, type Shelf } from './shelf';
 
 /**
- * Tarjeta de la lista de estantes: el nombre, los avisos y los ejemplares. Al pulsarla se
+ * Tarjeta de la lista de estantes: el nombre y los ejemplares. Al pulsarla se
  * elige, para ver sus ejemplares y la descripción.
  */
 @Component({
   selector: 'app-shelf-item',
-  imports: [HlmBadgeImports, HlmItemImports, HlmTooltipImports, NgIcon, StatusBadge],
+  imports: [HlmBadgeImports, HlmItemImports, HlmTooltipImports, NgIcon],
   host: { class: 'contents' },
   template: `
     @let s = shelf();
@@ -36,27 +35,19 @@ import { GENERAL_SHELF, type Shelf } from './shelf';
             <span class="block truncate" [title]="s.name">{{ s.name }}</span>
           </button>
           @if (s.default) {
-            <app-status-badge class="relative" name="Estante" [status]="general" />
-          }
-          <!-- Como el de los ejemplares, aunque sean 0. El primero lleva las cifras a la derecha. -->
-          @for (a of alerts(); track a.label; let first = $first) {
             <span
-              hlmBadge
-              variant="outline"
-              class="relative text-muted-foreground tabular-nums"
-              [class.ms-auto]="first"
+              class="relative flex shrink-0 rounded-sm text-primary outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
               tabindex="0"
-              [hlmTooltip]="a.label"
+              [hlmTooltip]="general.description"
             >
-              <ng-icon [svg]="a.icon" aria-hidden="true" />
-              <span aria-hidden="true">{{ a.count }}</span>
-              <span class="sr-only">{{ a.label }}</span>
+              <ng-icon [svg]="icons.general" aria-hidden="true" />
+              <span class="sr-only">{{ general.label }}</span>
             </span>
           }
           <span
             hlmBadge
             variant="outline"
-            class="relative text-muted-foreground tabular-nums"
+            class="relative ms-auto text-muted-foreground tabular-nums"
             tabindex="0"
             [hlmTooltip]="copiesLabel()"
           >
@@ -75,27 +66,10 @@ export class ShelfItem {
   readonly picked = output<void>();
 
   protected readonly general = GENERAL_SHELF;
-  protected readonly icons = { copies: lucideBookCopy };
+  protected readonly icons = { copies: lucideBookCopy, general: lucideBadgeCheck };
 
   protected readonly copiesLabel = computed(() => {
     const n = this.shelf().copies;
     return n === 1 ? '1 ejemplar' : `${n} ejemplares`;
-  });
-
-  /** Los iconos, los de la página de un libro. */
-  protected readonly alerts = computed(() => {
-    const s = this.shelf();
-    return [
-      {
-        count: s.damagedCopies,
-        label: s.damagedCopies === 1 ? '1 dañado' : `${s.damagedCopies} dañados`,
-        icon: lucideHammer,
-      },
-      {
-        count: s.outdatedLabels,
-        label: s.outdatedLabels === 1 ? '1 desactualizado' : `${s.outdatedLabels} desactualizados`,
-        icon: lucideTag,
-      },
-    ];
   });
 }

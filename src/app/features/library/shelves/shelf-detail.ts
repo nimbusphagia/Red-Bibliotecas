@@ -1,22 +1,38 @@
-import { Component, computed, inject, input, output, resource } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  output,
+  resource,
+  signal,
+  untracked,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
   lucideArrowLeft,
   lucideArrowRightLeft,
+  lucideBadgeCheck,
   lucideBookCopy,
+  lucideHammer,
   lucidePencil,
-  lucidePrinter,
+  lucideRefreshCw,
+  lucideSearch,
 } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { lucideShelvingUnit } from '../../../shared/ui/icons';
-import { StatusBadge } from '../../../shared/ui/status-badge';
+import { debounced } from '../../../shared/utils/debounced';
+import { LABEL_ACTIONS, LABEL_BUTTON } from '../books/book';
 import { LabelText } from '../books/label-text';
 import { WorkingLibrary } from '../working-library';
-import { GENERAL_SHELF, type Shelf } from './shelf';
+import { GENERAL_SHELF, type Shelf, type ShelfCopy } from './shelf';
 import { ShelfService } from './shelf.service';
 
 /** Detalles del estante elegido en la lista: sus ejemplares, con el título y el tejuelo. */
@@ -25,12 +41,12 @@ import { ShelfService } from './shelf.service';
   imports: [
     HlmBadgeImports,
     HlmButtonImports,
+    HlmInputGroupImports,
     HlmSkeletonImports,
     HlmTooltipImports,
     LabelText,
     NgIcon,
     RouterLink,
-    StatusBadge,
   ],
   // Con la lista al lado, ocupa el alto de la columna y solo los ejemplares hacen scroll.
   host: { class: '@container flex flex-col gap-5 @4xl/main:h-full' },
@@ -60,27 +76,46 @@ import { ShelfService } from './shelf.service';
           </h2>
           <!-- Como en la tarjeta del estante, junto al nombre. -->
           @if (s.default) {
-            <app-status-badge name="Estante" [status]="general" />
-          }
-          @if (copies.value(); as list) {
             <span
-              hlmBadge
-              variant="outline"
-              class="text-muted-foreground tabular-nums"
+              class="flex shrink-0 rounded-sm text-primary outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
               tabindex="0"
-              [hlmTooltip]="copiesLabel(list.length)"
+              [hlmTooltip]="general.description"
             >
-              <ng-icon [svg]="icons.copies" aria-hidden="true" />
-              <span aria-hidden="true">{{ list.length }}</span>
-              <span class="sr-only">{{ copiesLabel(list.length) }}</span>
+              <ng-icon [svg]="icons.general" aria-hidden="true" />
+              <span class="sr-only">{{ general.label }}</span>
             </span>
           }
+          <span
+            hlmBadge
+            variant="outline"
+            class="text-muted-foreground tabular-nums"
+            tabindex="0"
+            [hlmTooltip]="copiesLabel(s.copies)"
+          >
+            <ng-icon [svg]="icons.copies" aria-hidden="true" />
+            <span aria-hidden="true">{{ s.copies }}</span>
+            <span class="sr-only">{{ copiesLabel(s.copies) }}</span>
+          </span>
+          <!-- Como las cifras de la cabecera, aunque sean 0. -->
+          <div class="ms-auto flex shrink-0 items-center gap-4 ps-2">
+            @for (a of alerts(); track a.label) {
+              <span
+                class="flex items-center gap-2 rounded-sm text-sm text-muted-foreground tabular-nums outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                tabindex="0"
+                [hlmTooltip]="a.label"
+              >
+                <ng-icon [svg]="a.icon" class="shrink-0 text-base" aria-hidden="true" />
+                <span aria-hidden="true">{{ a.count }}</span>
+                <span class="sr-only">{{ a.label }}</span>
+              </span>
+            }
+          </div>
           <button
             hlmBtn
             type="button"
             variant="outline"
             size="xs"
-            class="ms-auto h-7 px-2.5"
+            class="ms-2 h-7 px-2.5"
             (click)="edit.emit()"
           >
             <ng-icon [svg]="icons.edit" />
@@ -92,6 +127,21 @@ import { ShelfService } from './shelf.service';
         </p>
       </header>
       <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
+      <div hlmInputGroup class="mx-3 mt-3 h-8 w-auto shrink-0">
+        <input
+          #searchBox
+          hlmInputGroupInput
+          class="h-8"
+          type="search"
+          aria-label="Buscar ejemplares del estante"
+          placeholder="Buscar por título o tejuelo..."
+          [value]="search()"
+          (input)="search.set(searchBox.value)"
+        />
+        <div hlmInputGroupAddon>
+          <ng-icon [svg]="icons.search" />
+        </div>
+      </div>
       @if (copies.error()) {
         <div role="alert" class="flex items-center gap-3 p-4 text-sm text-muted-foreground">
           No se pudieron cargar los ejemplares
@@ -99,7 +149,7 @@ import { ShelfService } from './shelf.service';
             Reintentar
           </button>
         </div>
-      } @else if (copies.isLoading()) {
+      } @else if (!shown()) {
         <ul role="status" aria-label="Cargando ejemplares" [class]="list">
           @for (i of placeholders; track i) {
             <li [class]="row">
@@ -115,9 +165,9 @@ import { ShelfService } from './shelf.service';
             </li>
           }
         </ul>
-      } @else if (copies.value()?.length) {
+      } @else if (shown()?.length) {
         <ul [class]="list" aria-label="Ejemplares del estante">
-          @for (c of copies.value(); track c.id) {
+          @for (c of shown(); track c.id) {
             <li [class]="row" class="bg-muted/40">
               <span class="tabular-nums">#{{ c.id }}</span>
               <div [class]="cell">
@@ -152,22 +202,30 @@ import { ShelfService } from './shelf.service';
                 >
                   <ng-icon [svg]="icons.move" />
                 </button>
+                @let label = labelActions[c.labelState];
                 <button
                   hlmBtn
                   type="button"
                   variant="outline"
                   size="icon-sm"
-                  aria-label="Imprimir"
-                  hlmTooltip="Imprimir"
+                  [class]="labelButton[c.labelState]"
+                  [attr.aria-label]="label.label"
+                  [hlmTooltip]="label.label"
                 >
-                  <ng-icon [svg]="icons.print" />
+                  <ng-icon [svg]="label.icon" />
                 </button>
               </div>
             </li>
           }
         </ul>
       } @else {
-        <p class="p-4 text-sm text-muted-foreground">No hay ejemplares en este estante.</p>
+        <p class="p-4 text-sm text-muted-foreground">
+          {{
+            query()
+              ? 'Ningún ejemplar coincide con la búsqueda.'
+              : 'No hay ejemplares en este estante.'
+          }}
+        </p>
       }
     </section>
   `,
@@ -184,24 +242,75 @@ export class ShelfDetail {
 
   /** Aparte, para no volver a pedirlos si solo cambia el estante. */
   private readonly shelfId = computed(() => this.shelf().id);
+  /**
+   * Una señal suelta y no `linkedSignal` del estante: `debounced` la lee al crearse,
+   * antes de que llegue el input.
+   */
+  protected readonly search = signal('');
+  private readonly typed = debounced(computed(() => this.search().trim()));
+  /** Al vaciarla (o cambiar de estante) no espera a la pausa. */
+  protected readonly query = computed(() => (this.search().trim() ? this.typed() : ''));
   protected readonly copies = resource({
     params: () => {
       const library = this.library.current();
-      return library && { id: this.shelfId(), library };
+      return library && { id: this.shelfId(), library, search: this.query() };
     },
-    loader: ({ params }) => this.service.copies(params.id, params.library),
+    loader: ({ params }) => this.service.copies(params.id, params.library, params.search),
+  });
+  /**
+   * Los últimos que llegaron. Mientras se busca se quedan los anteriores, en vez
+   * del esqueleto en cada tecla; al cambiar de estante sí se vacía.
+   */
+  protected readonly shown = linkedSignal<
+    { id: number; value: ShelfCopy[] | undefined },
+    ShelfCopy[] | undefined
+  >({
+    source: () => ({
+      id: this.shelfId(),
+      value: this.copies.status() === 'resolved' ? this.copies.value() : undefined,
+    }),
+    computation: ({ id, value }, previous) =>
+      value ?? (previous?.source.id === id ? previous.value : undefined),
   });
 
   protected readonly general = GENERAL_SHELF;
+  protected readonly labelActions = LABEL_ACTIONS;
+  protected readonly labelButton = LABEL_BUTTON;
   protected readonly placeholders = [1, 2, 3];
   protected readonly icons = {
     back: lucideArrowLeft,
     edit: lucidePencil,
     copies: lucideBookCopy,
     move: lucideArrowRightLeft,
-    print: lucidePrinter,
     shelf: lucideShelvingUnit,
+    general: lucideBadgeCheck,
+    search: lucideSearch,
   };
+
+  constructor() {
+    // Se vacía al cambiar de estante.
+    effect(() => {
+      this.shelfId();
+      untracked(() => this.search.set(''));
+    });
+  }
+
+  /** Dañados, con el icono de reparar, y desactualizados, con el de actualizar el tejuelo. */
+  protected readonly alerts = computed(() => {
+    const s = this.shelf();
+    return [
+      {
+        count: s.damagedCopies,
+        label: s.damagedCopies === 1 ? '1 dañado' : `${s.damagedCopies} dañados`,
+        icon: lucideHammer,
+      },
+      {
+        count: s.outdatedLabels,
+        label: s.outdatedLabels === 1 ? '1 desactualizado' : `${s.outdatedLabels} desactualizados`,
+        icon: lucideRefreshCw,
+      },
+    ];
+  });
 
   protected copiesLabel(n: number) {
     return n === 1 ? '1 ejemplar' : `${n} ejemplares`;

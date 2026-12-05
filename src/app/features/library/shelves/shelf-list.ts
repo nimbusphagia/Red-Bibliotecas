@@ -49,6 +49,7 @@ import { ShelfService } from './shelf.service';
       searchLabel="Buscar estantes"
       searchPlaceholder="Buscar por nombre o descripción..."
       searchFirst
+      narrowList
       [icon]="icons.shelves"
       [list]="shelves"
       [waiting]="library.libraries.isLoading()"

@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { Page, PagedModel } from '../../../shared/models';
-import type { CopyStatus } from '../books/book';
+import type { LabelState } from '../books/book';
 import type { Library } from '../working-library';
 import type { Shelf, ShelfCopy, ShelfForm, ShelfStats } from './shelf';
 
@@ -12,27 +12,18 @@ interface ShelfResponse {
   name: string;
   description: string | null;
   defaultShelf: boolean;
-  /** Temporal: SpringLMS aún no los cuenta; sin ellos se usa `mockCopies`. */
-  copies?: { total: number; damaged: number; outdatedLabels: number };
+  /** Contados como en el catálogo de libros; `available` no se usa. */
+  copies: { total: number; damaged: number; outdatedLabels: number };
 }
-
-/** Temporal: cifras inventadas pero estables por estante, hasta que las dé SpringLMS. */
-const mockCopies = (id: number) => {
-  const total = (id * 37) % 120;
-  return { total, damaged: (id * 7) % 4 ? 0 : id % 5, outdatedLabels: id % 3 ? 0 : id % 9 };
-};
 
 interface CopyResponse {
   id: number;
   bookId: number;
   bookTitle: string | null;
   copyNumber: number;
-  status: CopyStatus;
-  label: { text: string | null; placedText: string | null };
+  label: { state: LabelState; text: string | null; placedText: string | null };
 }
 
-/** Los que siguen en el inventario, como en la página de un libro. */
-const HELD: CopyStatus[] = ['AVAILABLE', 'ON_LOAN'];
 const ALL_LIMIT = 200;
 
 export interface ShelfListParams {
@@ -42,19 +33,16 @@ export interface ShelfListParams {
   offset: number;
 }
 
-const toShelf = (s: ShelfResponse): Shelf => {
-  const copies = s.copies ?? mockCopies(s.id);
-  return {
-    id: s.id,
-    libraryId: s.libraryId,
-    name: s.name,
-    description: s.description,
-    default: s.defaultShelf,
-    copies: copies.total,
-    damagedCopies: copies.damaged,
-    outdatedLabels: copies.outdatedLabels,
-  };
-};
+const toShelf = (s: ShelfResponse): Shelf => ({
+  id: s.id,
+  libraryId: s.libraryId,
+  name: s.name,
+  description: s.description,
+  default: s.defaultShelf,
+  copies: s.copies.total,
+  damagedCopies: s.copies.damaged,
+  outdatedLabels: s.copies.outdatedLabels,
+});
 
 /** Para buscar sin mayúsculas ni tildes. */
 const fold = (text: string) =>
@@ -93,25 +81,27 @@ export class ShelfService {
     return { total: (await this.all(library)).length };
   }
 
-  /** Ejemplares del estante, por título y número. */
-  async copies(shelfId: number, library: Library): Promise<ShelfCopy[]> {
-    const params = new HttpParams({ fromObject: { shelfId, size: ALL_LIMIT } });
+  /**
+   * Los que siguen en el inventario (disponibles o prestados), en el orden en que
+   * están puestos: por tejuelo y número, y los que no tienen al final, por título.
+   * `search` busca en el título o el tejuelo puesto, sin mayúsculas ni tildes.
+   */
+  async copies(shelfId: number, library: Library, search = ''): Promise<ShelfCopy[]> {
+    let params = new HttpParams({ fromObject: { size: ALL_LIMIT } });
+    if (search) params = params.set('q', search);
     const page = await firstValueFrom(
-      this.http.get<PagedModel<CopyResponse>>(`/api/libraries/${library.id}/copies`, { params }),
+      this.http.get<PagedModel<CopyResponse>>(`${this.url(library)}/${shelfId}/copies`, {
+        params,
+      }),
     );
-    return page.content
-      .filter((c) => HELD.includes(c.status))
-      .map((c) => ({
-        id: c.id,
-        bookId: c.bookId,
-        bookTitle: c.bookTitle,
-        copyNumber: c.copyNumber,
-        label: c.label.placedText ?? c.label.text,
-      }))
-      .sort(
-        (a, b) =>
-          (a.bookTitle ?? '').localeCompare(b.bookTitle ?? '') || a.copyNumber - b.copyNumber,
-      );
+    return page.content.map((c) => ({
+      id: c.id,
+      bookId: c.bookId,
+      bookTitle: c.bookTitle,
+      copyNumber: c.copyNumber,
+      labelState: c.label.state,
+      label: c.label.placedText ?? c.label.text,
+    }));
   }
 
   /** Con un nombre que ya tiene otro de la biblioteca, falla con 409. */

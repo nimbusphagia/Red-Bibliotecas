@@ -1,4 +1,4 @@
-import type { Status } from '../../../shared/ui/status-badge';
+import type { LabelState } from '../books/book';
 
 export interface Shelf {
   id: number;
@@ -21,6 +21,7 @@ export interface ShelfCopy {
   bookId: number;
   bookTitle: string | null;
   copyNumber: number;
+  labelState: LabelState;
   /** El tejuelo que tiene puesto o, sin él, el que toca; `null` sin patrón. */
   label: string | null;
 }
@@ -34,8 +35,8 @@ export interface ShelfForm {
   description: string | null;
 }
 
-/** Badge del estante general, en la tarjeta y en el detalle. */
-export const GENERAL_SHELF: Status = {
-  label: 'General',
+/** Icono del estante general, en la tarjeta y en el detalle: el nombre se lee y la descripción va en un tooltip. */
+export const GENERAL_SHELF = {
+  label: 'Estante general',
   description: 'Donde van los ejemplares nuevos si no se elige otro estante.',
 };

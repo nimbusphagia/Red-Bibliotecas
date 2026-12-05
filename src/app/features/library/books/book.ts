@@ -1,4 +1,10 @@
-import { lucideGlobe, lucideBuilding2 } from '@ng-icons/lucide';
+import {
+  lucideBuilding2,
+  lucideGlobe,
+  lucidePrinter,
+  lucideRefreshCw,
+  lucideTag,
+} from '@ng-icons/lucide';
 import type { Option, SortDirection } from '../../../shared/models';
 import { roman } from '../../../shared/utils/roman';
 
@@ -60,6 +66,22 @@ export type CopyStatus = 'AVAILABLE' | 'ON_LOAN' | 'LOST' | 'DISCARDED' | 'TRANS
  * libro para su número.
  */
 export type LabelState = 'NO_PATTERN' | 'UNLABELLED' | 'LABELLED' | 'OUTDATED';
+
+/** Acción del tejuelo según su estado, en los ejemplares de un libro o de un estante. */
+export const LABEL_ACTIONS: Record<LabelState, { label: string; icon: string }> = {
+  LABELLED: { label: 'Imprimir', icon: lucidePrinter },
+  OUTDATED: { label: 'Actualizar', icon: lucideRefreshCw },
+  UNLABELLED: { label: 'Etiquetar', icon: lucideTag },
+  NO_PATTERN: { label: 'Etiquetar', icon: lucideTag },
+};
+
+/** Etiquetar y actualizar, con el borde y el icono de color. */
+export const LABEL_BUTTON: Record<LabelState, string> = {
+  NO_PATTERN: 'border-primary/50 text-primary hover:text-primary dark:border-primary/50',
+  UNLABELLED: 'border-primary/50 text-primary hover:text-primary dark:border-primary/50',
+  OUTDATED: 'border-outdated/50 text-outdated hover:text-outdated dark:border-outdated/50',
+  LABELLED: '',
+};
 
 /** Un ejemplar de un libro en una de las bibliotecas de la institución. */
 export interface BookCopy {

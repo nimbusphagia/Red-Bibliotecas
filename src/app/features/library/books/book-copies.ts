@@ -16,15 +16,12 @@ import {
   lucideArrowUp,
   lucideFlag,
   lucideHammer,
-  lucidePrinter,
-  lucideRefreshCw,
-  lucideTag,
 } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
-import type { BookCopy, LabelState } from './book';
+import { type BookCopy, LABEL_ACTIONS, LABEL_BUTTON } from './book';
 import { BookService } from './book.service';
 import { lucideShelvingUnit } from '../../../shared/ui/icons';
 import { LabelText } from './label-text';
@@ -34,14 +31,6 @@ import { WorkingLibrary } from '../working-library';
 const MAX_PLACEHOLDERS = 5;
 /** Lo que dura resaltado el ejemplar de `highlight`. */
 const FLASH_MS = 2500;
-
-/** Acción del tejuelo según su estado. */
-const LABEL_ACTIONS: Record<LabelState, { label: string; icon: string }> = {
-  LABELLED: { label: 'Imprimir', icon: lucidePrinter },
-  OUTDATED: { label: 'Actualizar', icon: lucideRefreshCw },
-  UNLABELLED: { label: 'Etiquetar', icon: lucideTag },
-  NO_PATTERN: { label: 'Etiquetar', icon: lucideTag },
-};
 
 /**
  * Ejemplares de un libro, en la página del libro, en una lista de alto fijo
@@ -246,17 +235,11 @@ export class BookCopies {
     'col-span-full grid grid-cols-subgrid items-center rounded-md border bg-muted/40 px-3 py-2 text-sm transition-[background-color,border-color,box-shadow] duration-700';
   /** La fila de `highlight`, mientras dura el resaltado. */
   protected readonly flashRow = `${this.row} border-primary/60 bg-primary/10 ring-2 ring-primary/30`;
-  /** Etiquetar y actualizar, con el borde y el icono de color. */
-  protected readonly labelButton: Record<LabelState, string> = {
-    NO_PATTERN: 'border-primary/50 text-primary hover:text-primary dark:border-primary/50',
-    UNLABELLED: 'border-primary/50 text-primary hover:text-primary dark:border-primary/50',
-    OUTDATED: 'border-outdated/50 text-outdated hover:text-outdated dark:border-outdated/50',
-    LABELLED: '',
-  };
   /** Devolver, en blanco (en oscuro, el crema del texto). */
   protected readonly returnButton =
     '[--primary:white] [--primary-foreground:black] dark:[--primary:var(--foreground)]';
   protected readonly labelActions = LABEL_ACTIONS;
+  protected readonly labelButton = LABEL_BUTTON;
   protected readonly icons = {
     report: lucideFlag,
     repair: lucideHammer,
