@@ -1,12 +1,10 @@
 import { Component, computed, inject, input, output, resource } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { lucideArrowLeft } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { CopiesBadge } from '../../../shared/ui/copies-badge';
-import { lucideShelvingUnit } from '../../../shared/ui/icons';
 import { RetryAlert } from '../../../shared/ui/retry-alert';
 import { formatDateTime } from '../../../shared/utils/date';
 import { CopyTitle } from '../copies/copy-title';
@@ -17,7 +15,7 @@ import { MovementService } from './movement.service';
 
 /**
  * Detalles del movimiento elegido en la lista: quién lo firmó, las notas y sus ejemplares, cada uno
- * con su tejuelo y su estante.
+ * con su tejuelo.
  */
 @Component({
   selector: 'app-movement-detail',
@@ -29,7 +27,6 @@ import { MovementService } from './movement.service';
     CopyTitle,
     NgIcon,
     RetryAlert,
-    RouterLink,
   ],
   // Como el detalle de un estante: ocupa el alto de la columna y solo los ejemplares hacen scroll.
   host: { class: '@container flex flex-col gap-5 @4xl/main:h-full' },
@@ -86,15 +83,6 @@ import { MovementService } from './movement.service';
                 [label]="shownLabel(c)"
                 [highlight]="c.copyId"
               />
-              <a
-                class="flex max-w-48 items-center gap-1 justify-self-end rounded-sm text-xs text-muted-foreground focus-ring hover:underline"
-                [title]="'Estante: ' + c.shelfName"
-                [routerLink]="['/libros/estantes', c.shelfId]"
-              >
-                <ng-icon [svg]="icons.shelf" class="shrink-0" aria-hidden="true" />
-                <span class="sr-only">Estante:</span>
-                <span class="truncate">{{ c.shelfName }}</span>
-              </a>
             </li>
           }
         </ul>
@@ -107,7 +95,6 @@ import { MovementService } from './movement.service';
                 <div hlmSkeleton class="h-4 w-40"></div>
                 <div hlmSkeleton class="h-3 w-24"></div>
               </div>
-              <div hlmSkeleton class="h-3 w-24 justify-self-end"></div>
             </li>
           }
         </ul>
@@ -140,10 +127,9 @@ export class MovementDetail {
   protected readonly placeholders = [1, 2, 3];
   protected readonly icons = {
     back: lucideArrowLeft,
-    shelf: lucideShelvingUnit,
   };
 
-  /** Como los ejemplares de un estante: número, título (tejuelo debajo) y, a la derecha, el estante. */
-  protected readonly list = `${COPY_LIST} min-h-0 grid-cols-[auto_minmax(0,1fr)_auto] content-start gap-x-5 overflow-y-auto`;
+  /** Como los ejemplares de un estante: número y título (tejuelo debajo). */
+  protected readonly list = `${COPY_LIST} min-h-0 grid-cols-[auto_minmax(0,1fr)] content-start gap-x-5 overflow-y-auto`;
   protected readonly row = COPY_ROW;
 }
