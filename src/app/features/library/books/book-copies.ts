@@ -1,4 +1,13 @@
-import { Component, computed, inject, input, resource } from '@angular/core';
+import {
+  afterRenderEffect,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  resource,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
@@ -23,6 +32,8 @@ import { WorkingLibrary } from '../working-library';
 
 /** Placeholders al cargar: tantos como ejemplares, sin pasarse. */
 const MAX_PLACEHOLDERS = 5;
+/** Lo que dura resaltado el ejemplar de `highlight`. */
+const FLASH_MS = 2500;
 
 /** Acción del tejuelo según su estado. */
 const LABEL_ACTIONS: Record<LabelState, { label: string; icon: string }> = {
@@ -76,7 +87,7 @@ const LABEL_ACTIONS: Record<LabelState, { label: string; icon: string }> = {
     } @else {
       <ul [class]="list">
         @for (c of copies.value(); track c.id) {
-          <li [class]="row">
+          <li [class]="c.id === flashing() ? flashRow : row" [attr.data-copy]="c.id">
             <span class="tabular-nums">#{{ c.id }}</span>
             <span class="flex min-w-0 items-center gap-2">
               <span class="min-w-0 truncate">
@@ -192,6 +203,26 @@ export class BookCopies {
   readonly bookId = input.required<number>();
   /** Los que dice la lista; solo para los placeholders. */
   readonly count = input<number | null>(null);
+  /** Un ejemplar a resaltar unos segundos al cargar, p. ej. al llegar desde un estante. */
+  readonly highlight = input<number>();
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  protected readonly flashing = signal<number | undefined>(undefined);
+
+  constructor() {
+    // Una vez por id, cuando ya está en la lista: lo resalta y lo trae a la vista.
+    let shown: number | undefined;
+    afterRenderEffect(() => {
+      const id = this.highlight();
+      if (!id || id === shown || !this.copies.value().some((c) => c.id === id)) return;
+      shown = id;
+      this.flashing.set(id);
+      this.host.nativeElement
+        .querySelector(`[data-copy="${id}"]`)
+        ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      setTimeout(() => this.flashing.set(undefined), FLASH_MS);
+    });
+  }
 
   /** Sin biblioteca (aún cargando) no se pide nada. */
   protected readonly copies = resource({
@@ -212,7 +243,9 @@ export class BookCopies {
    */
   protected readonly list = 'grid grid-cols-[repeat(4,auto)] justify-between gap-x-6 gap-y-2 p-3';
   protected readonly row =
-    'col-span-full grid grid-cols-subgrid items-center rounded-md border bg-muted/40 px-3 py-2 text-sm';
+    'col-span-full grid grid-cols-subgrid items-center rounded-md border bg-muted/40 px-3 py-2 text-sm transition-[background-color,border-color,box-shadow] duration-700';
+  /** La fila de `highlight`, mientras dura el resaltado. */
+  protected readonly flashRow = `${this.row} border-primary/60 bg-primary/10 ring-2 ring-primary/30`;
   /** Etiquetar y actualizar, con el borde y el icono de color. */
   protected readonly labelButton: Record<LabelState, string> = {
     NO_PATTERN: 'border-primary/50 text-primary hover:text-primary dark:border-primary/50',

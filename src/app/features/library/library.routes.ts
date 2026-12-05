@@ -25,7 +25,7 @@ export const libraryRoutes: Routes = [
       },
       {
         path: 'libros/estantes/:id',
-        loadComponent: () => import('./shelves/shelf-page').then((m) => m.ShelfPage),
+        loadComponent: () => import('./shelves/shelf-list').then((m) => m.ShelfList),
       },
       {
         path: 'libros/:id/editar',

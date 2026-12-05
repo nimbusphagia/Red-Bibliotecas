@@ -6,34 +6,37 @@ import { HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import type { Library } from '../working-library';
+import type { Shelf } from './shelf';
 import { ShelfService } from './shelf.service';
 
-export interface NewShelfDialogData {
+export interface ShelfDialogData {
   library: Library;
+  /** El que se edita; sin él, se crea uno. */
+  shelf?: Shelf;
 }
 
 /**
- * Diálogo para crear un estante en la biblioteca:
- * `inject(HlmDialogService).open(NewShelfDialog, { context })`. Se cierra con `true` si se creó.
+ * Diálogo para crear o editar un estante de la biblioteca:
+ * `inject(HlmDialogService).open(ShelfDialog, { context })`. Se cierra con `true` si se guardó.
  */
 @Component({
-  selector: 'app-new-shelf-dialog',
+  selector: 'app-shelf-dialog',
   imports: [HlmButtonImports, HlmDialogImports, HlmFieldImports, HlmInputImports],
   host: { class: 'flex flex-col gap-6' },
   template: `
     <div hlmDialogHeader>
-      <h2 hlmDialogTitle class="text-lg">Nuevo estante</h2>
+      <h2 hlmDialogTitle class="text-lg">{{ shelf ? 'Editar estante' : 'Nuevo estante' }}</h2>
     </div>
 
-    <form id="new-shelf" novalidate (submit)="$event.preventDefault(); save()">
+    <form id="shelf-form" novalidate (submit)="$event.preventDefault(); save()">
       <div hlmFieldGroup class="gap-5">
         @let noName = submitted() && !name().trim();
         <div hlmField [forceInvalid]="noName">
-          <label hlmFieldLabel for="new-shelf-name">Nombre</label>
+          <label hlmFieldLabel for="shelf-name">Nombre</label>
           <input
             #nameBox
             hlmInput
-            id="new-shelf-name"
+            id="shelf-name"
             autocomplete="off"
             maxlength="255"
             [forceInvalid]="noName"
@@ -44,11 +47,11 @@ export interface NewShelfDialogData {
         </div>
 
         <div hlmField>
-          <label hlmFieldLabel for="new-shelf-description">Descripción (opcional)</label>
+          <label hlmFieldLabel for="shelf-description">Descripción (opcional)</label>
           <input
             #descriptionBox
             hlmInput
-            id="new-shelf-description"
+            id="shelf-description"
             autocomplete="off"
             maxlength="255"
             [value]="description()"
@@ -64,19 +67,22 @@ export interface NewShelfDialogData {
 
     <div hlmDialogFooter>
       <button hlmBtn type="button" variant="outline" (click)="ref.close()">Cancelar</button>
-      <button hlmBtn type="submit" form="new-shelf" [disabled]="saving()">Crear</button>
+      <button hlmBtn type="submit" form="shelf-form" [disabled]="saving()">
+        {{ shelf ? 'Guardar' : 'Crear' }}
+      </button>
     </div>
   `,
 })
-export class NewShelfDialog {
+export class ShelfDialog {
   private readonly service = inject(ShelfService);
-  private readonly data = injectBrnDialogContext<NewShelfDialogData>();
+  private readonly data = injectBrnDialogContext<ShelfDialogData>();
   protected readonly ref = inject<BrnDialogRef<boolean>>(BrnDialogRef);
+  protected readonly shelf = this.data.shelf;
 
-  protected readonly name = signal('');
-  protected readonly description = signal('');
+  protected readonly name = signal(this.shelf?.name ?? '');
+  protected readonly description = signal(this.shelf?.description ?? '');
 
-  /** Los errores de los campos salen al intentar crear. */
+  /** Los errores de los campos salen al intentar guardar. */
   protected readonly submitted = signal(false);
   protected readonly saving = signal(false);
   protected readonly error = signal('');
@@ -88,17 +94,17 @@ export class NewShelfDialog {
     this.saving.set(true);
     this.error.set('');
     try {
-      await this.service.create(
-        { name, description: this.description().trim() || null },
-        this.data.library,
-      );
+      const form = { name, description: this.description().trim() || null };
+      await (this.shelf
+        ? this.service.edit(this.shelf.id, form, this.data.library)
+        : this.service.create(form, this.data.library));
       this.ref.close(true);
     } catch (error) {
       const taken = error instanceof HttpErrorResponse && error.status === 409;
       this.error.set(
         taken
           ? 'Ya hay un estante con ese nombre en la biblioteca.'
-          : 'No se pudo crear el estante. Intenta de nuevo.',
+          : `No se pudo ${this.shelf ? 'guardar' : 'crear'} el estante. Intenta de nuevo.`,
       );
     } finally {
       this.saving.set(false);

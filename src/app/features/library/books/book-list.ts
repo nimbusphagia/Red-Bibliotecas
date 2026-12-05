@@ -116,7 +116,7 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
         <div class="flex gap-2">
           <a hlmBtn variant="outline" size="sm" routerLink="estantes">
             <ng-icon [svg]="icons.shelves" />
-            Estantes
+            Estantería
           </a>
           <!-- Temporal: \`libros/nuevo\` aún muestra el inicio. -->
           <a hlmBtn size="sm" routerLink="nuevo">
