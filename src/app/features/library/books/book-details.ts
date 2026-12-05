@@ -93,9 +93,9 @@ const groups = (b: BookListItem): Group[] => [
 
 /**
  * Ficha del libro, junto a los ejemplares en su página: detalles y, debajo,
- * clasificación, cada una en una tarjeta con sus datos en dos columnas del
- * mismo ancho (ver `BY_COLUMNS`). Cada dato lleva su icono, el nombre encima
- * y el valor debajo. Sale todo aunque esté vacío, con «---». En los detalles
+ * clasificación, cada una en un recuadro discontinuo como el de los
+ * descriptores, con sus datos en dos columnas del mismo ancho (ver
+ * `BY_COLUMNS`). Cada dato lleva su icono, el nombre encima y el valor debajo. Sale todo aunque esté vacío, con «---». En los detalles
  * los valores presentes van en el azul primario y se cortan en una línea; el
  * botón de la cabecera los abre enteros en un diálogo.
  */
@@ -109,7 +109,7 @@ const groups = (b: BookListItem): Group[] => [
   template: `
     @for (g of groups(); track g.title; let i = $index) {
       <section
-        class="flex shrink-0 flex-col rounded-md border bg-card"
+        class="flex shrink-0 flex-col rounded-sm border border-dashed border-foreground/25"
         [class]="g.fill ? '@4xl/main:flex-1' : ''"
         [attr.aria-labelledby]="'details-' + i"
       >
