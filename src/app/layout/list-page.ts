@@ -48,6 +48,8 @@ import { PageHeader } from './page-header';
     '[class]': "detail() ? '@4xl/main:min-h-0' : ''",
     '[class.-mb-6]': 'showList()',
     '[class.md:-mb-10]': 'showList()',
+    // `title` es un input; sin esto queda también como atributo y sale de tooltip en toda la página.
+    '[attr.title]': 'null',
   },
   template: `
     <app-page-header

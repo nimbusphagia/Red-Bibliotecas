@@ -8,7 +8,8 @@ import { HlmEmptyImports } from '@spartan-ng/helm/empty';
 @Component({
   selector: 'app-empty-state',
   imports: [HlmEmptyImports, NgIcon],
-  host: { class: 'contents' },
+  // `title` es un input; sin esto queda también como atributo y sale de tooltip.
+  host: { class: 'contents', '[attr.title]': 'null' },
   template: `
     <div hlmEmpty class="border">
       <div hlmEmptyHeader>
@@ -29,7 +30,8 @@ export class EmptyState {
 @Component({
   selector: 'app-error-state',
   imports: [HlmButtonImports, HlmEmptyImports, NgIcon],
-  host: { class: 'contents' },
+  // `title` es un input; sin esto queda también como atributo y sale de tooltip.
+  host: { class: 'contents', '[attr.title]': 'null' },
   template: `
     <div hlmEmpty role="alert" class="border">
       <div hlmEmptyHeader>

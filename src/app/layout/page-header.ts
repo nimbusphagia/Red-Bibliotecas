@@ -13,7 +13,8 @@ import { Breadcrumbs } from './breadcrumbs';
 @Component({
   selector: 'app-page-header',
   imports: [HlmSidebarImports, NgIcon],
-  host: { class: 'flex flex-wrap items-center gap-x-4 gap-y-3' },
+  // `title` es un input; sin esto queda también como atributo y sale de tooltip.
+  host: { class: 'flex flex-wrap items-center gap-x-4 gap-y-3', '[attr.title]': 'null' },
   template: `
     @if (!hasParent()) {
       <button hlmSidebarTrigger class="-ms-2 md:hidden" aria-label="Abrir menú"></button>
