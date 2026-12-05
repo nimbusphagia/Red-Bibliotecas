@@ -23,7 +23,6 @@ import {
   type CopyEntry,
   type LabelPart,
   type LabelPattern,
-  type Shelf,
 } from './book';
 
 interface BookResponse {
@@ -80,12 +79,6 @@ interface AuthorResponse {
 interface BookCopyResponse extends CopyResponse {
   shelfId: number;
   shelfName: string;
-}
-
-interface ShelfResponse {
-  id: number;
-  name: string;
-  defaultShelf: boolean;
 }
 
 interface LabelSuggestionResponse {
@@ -319,14 +312,6 @@ export class BookService {
         shelfId: c.shelfId,
         shelfName: c.shelfName,
       }));
-  }
-
-  /** Estantes de la biblioteca; `default`, donde van los ejemplares si no se dice otro. */
-  async shelves(library: Library): Promise<Shelf[]> {
-    const shelves = await firstValueFrom(
-      this.http.get<ShelfResponse[]>(`/api/libraries/${library.id}/shelves`),
-    );
-    return shelves.map((s) => ({ id: s.id, name: s.name, default: s.defaultShelf }));
   }
 
   /**

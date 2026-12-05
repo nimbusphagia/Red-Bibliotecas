@@ -9,6 +9,7 @@ import type { Library } from '../working-library';
 import type { EntryReason } from './book';
 import { saver } from '../../../shared/forms/saver';
 import { BookService } from './book.service';
+import { ShelfService } from '../shelves/shelf.service';
 
 /** Lo que admite SpringLMS en un ingreso. */
 const MAX_QUANTITY = 100;
@@ -127,6 +128,7 @@ export interface NewCopiesData {
 })
 export class NewCopiesDialog {
   private readonly service = inject(BookService);
+  private readonly shelfService = inject(ShelfService);
   protected readonly ref = inject<BrnDialogRef<boolean>>(BrnDialogRef);
   protected readonly data = injectBrnDialogContext<NewCopiesData>();
   protected readonly max = MAX_QUANTITY;
@@ -137,7 +139,7 @@ export class NewCopiesDialog {
   protected readonly reason = signal<EntryReason>('PURCHASE');
 
   protected readonly shelves = resource({
-    loader: () => this.service.shelves(this.data.library),
+    loader: () => this.shelfService.all(this.data.library),
   });
   /** El general de entrada (o el primero, si la biblioteca no tiene). */
   protected readonly shelfId = linkedSignal<number | undefined>(() => {

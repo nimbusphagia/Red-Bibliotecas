@@ -120,13 +120,6 @@ export interface LabelPattern {
   text: string;
 }
 
-export interface Shelf {
-  id: number;
-  name: string;
-  /** El general de la biblioteca. */
-  default: boolean;
-}
-
 /** Motivos de un ingreso de ejemplares. */
 export type EntryReason = 'PURCHASE' | 'DONATION' | 'OTHER';
 

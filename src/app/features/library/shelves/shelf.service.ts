@@ -54,7 +54,8 @@ export class ShelfService {
     return `/api/libraries/${library.id}/shelves`;
   }
 
-  private async all(library: Library): Promise<Shelf[]> {
+  /** Todos los de la biblioteca, el general primero. */
+  async all(library: Library): Promise<Shelf[]> {
     const shelves = await firstValueFrom(this.http.get<ShelfResponse[]>(this.url(library)));
     return shelves.map(toShelf);
   }
