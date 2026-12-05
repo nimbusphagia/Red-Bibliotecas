@@ -51,14 +51,16 @@ const REASON_DOTS: Partial<Record<MovementReason, string>> = {
               {{ date(m.createdAt) }}
             </span>
           </button>
-          <!-- Arriba las entradas y abajo las salidas, en rojo; el tipo ya lo lee el título.
+          <!-- Arriba las entradas y abajo las salidas, en verde y rojo; el tipo ya lo lee el título.
                Va por encima del botón, para que se vea su title. -->
           <span
             hlmBadge
             variant="outline"
             class="relative shrink-0 px-1.5"
             [class]="
-              m.type === 'EXIT' ? 'border-destructive/50 text-destructive' : 'text-muted-foreground'
+              m.type === 'EXIT'
+                ? 'border-destructive/50 text-destructive'
+                : 'border-reliable/50 text-reliable'
             "
             aria-hidden="true"
             [title]="types[m.type].label"
