@@ -2,13 +2,11 @@ import { Component, computed, inject, resource, signal, viewChild } from '@angul
 import { NgIcon } from '@ng-icons/core';
 import {
   lucideCircleX,
-  lucideClockAlert,
   lucideNotebookPen,
   lucidePlus,
   lucideShieldAlert,
   lucideShieldCheck,
   lucideSlidersHorizontal,
-  lucideTriangleAlert,
   lucideUsers,
 } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
@@ -190,8 +188,6 @@ export class VisitorList {
     { key: 'total', label: 'Visitantes', icon: lucideUsers },
     { key: 'reliable', label: 'Confiables', icon: lucideShieldCheck },
     { key: 'atRisk', label: 'En riesgo', icon: lucideShieldAlert },
-    { key: 'withOverdueLoans', label: 'Con préstamos vencidos', icon: lucideClockAlert },
-    { key: 'withIncidents', label: 'Con incidentes', icon: lucideTriangleAlert },
   ];
 
   protected readonly chips = computed(() => {

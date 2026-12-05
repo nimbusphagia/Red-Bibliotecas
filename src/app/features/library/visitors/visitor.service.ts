@@ -36,8 +36,6 @@ interface VisitorResponse {
 interface SummaryResponse {
   total: number;
   reputation: Partial<Record<Reputation, number>>;
-  withIncidents: number;
-  withOverdueLoans: number;
 }
 
 export interface VisitorListParams extends VisitorFilters {
@@ -111,8 +109,6 @@ export class VisitorService {
       total: s.total,
       reliable: s.reputation.RELIABLE ?? 0,
       atRisk: s.reputation.AT_RISK ?? 0,
-      withOverdueLoans: s.withOverdueLoans,
-      withIncidents: s.withIncidents,
     };
   }
 

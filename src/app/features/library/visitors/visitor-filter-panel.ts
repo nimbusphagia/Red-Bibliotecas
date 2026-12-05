@@ -1,4 +1,4 @@
-import { Component, inject, resource, type WritableSignal } from '@angular/core';
+import { Component, computed, inject, resource, type WritableSignal } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
 import { lucideSlidersHorizontal } from '@ng-icons/lucide';
 import { BrnDialogRef, injectBrnDialogContext } from '@spartan-ng/brain/dialog';
@@ -40,21 +40,32 @@ export interface VisitorFilterPanelData {
     </div>
 
     <div hlmFieldGroup class="gap-5">
-      <div hlmField>
-        <label hlmFieldLabel for="filter-role">Rol</label>
-        <hlm-native-select
-          class="w-full"
-          selectId="filter-role"
-          [value]="f.role?.id?.toString() ?? ''"
-          (valueChange)="set({ role: find(roles.value(), $event) })"
-        >
-          <option hlmNativeSelectOption value="">Todos</option>
-          @for (o of roles.value(); track o.id) {
-            <option hlmNativeSelectOption [value]="o.id" [selected]="o.id === f.role?.id">
-              {{ o.label }}
-            </option>
+      <!-- Uno a la vez; sin ninguno, todos. -->
+      <div hlmField role="radiogroup" aria-labelledby="filter-role">
+        <span hlmFieldLabel id="filter-role">Rol</span>
+        <ul class="flex flex-wrap gap-2">
+          @for (o of roleOptions(); track o.label) {
+            @let checked = o.role?.id === f.role?.id;
+            <li class="flex">
+              <button
+                hlmBadge
+                type="button"
+                variant="outline"
+                role="radio"
+                class="h-7 px-2.5 hover:bg-accent hover:text-accent-foreground"
+                [class]="
+                  checked
+                    ? 'border-primary bg-accent text-accent-foreground'
+                    : 'border-foreground/35 text-foreground/80'
+                "
+                [attr.aria-checked]="checked"
+                (click)="set({ role: o.role })"
+              >
+                {{ o.label }}
+              </button>
+            </li>
           }
-        </hlm-native-select>
+        </ul>
       </div>
 
       <div hlmField>
@@ -125,6 +136,11 @@ export class VisitorFilterPanel {
     loader: () => this.service.roles(),
     defaultValue: [],
   });
+  /** "Todos" y luego cada rol. */
+  protected readonly roleOptions = computed(() => [
+    { label: 'Todos', role: undefined },
+    ...this.roles.value().map((role) => ({ label: role.label, role })),
+  ]);
   protected readonly grades = resource({
     loader: () => this.service.grades(),
     defaultValue: [],
