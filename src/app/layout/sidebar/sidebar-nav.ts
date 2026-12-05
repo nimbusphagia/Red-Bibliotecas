@@ -96,5 +96,4 @@ export class SidebarNav {
   protected activeChild(item: NavItem): boolean {
     return item.children?.some((c) => this.isActive(c.href)) ?? false;
   }
-
 }
