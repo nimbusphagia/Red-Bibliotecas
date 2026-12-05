@@ -21,6 +21,7 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
+import { RetryAlert } from '../../../shared/ui/retry-alert';
 import { type BookCopy, LABEL_ACTIONS, LABEL_BUTTON } from './book';
 import { BookService } from './book.service';
 import { lucideShelvingUnit } from '../../../shared/ui/icons';
@@ -42,6 +43,7 @@ const FLASH_MS = 2500;
 @Component({
   selector: 'app-book-copies',
   imports: [
+    RetryAlert,
     HlmButtonImports,
     HlmDropdownMenuImports,
     HlmSkeletonImports,
@@ -56,12 +58,11 @@ const FLASH_MS = 2500;
   },
   template: `
     @if (copies.error()) {
-      <div role="alert" class="flex items-center gap-3 px-4 py-3 text-sm text-muted-foreground">
-        No se pudieron cargar los ejemplares
-        <button hlmBtn type="button" variant="outline" size="sm" (click)="copies.reload()">
-          Reintentar
-        </button>
-      </div>
+      <app-retry-alert
+        class="px-4 py-3"
+        message="No se pudieron cargar los ejemplares"
+        (retry)="copies.reload()"
+      />
     } @else if (copies.isLoading() || library.libraries.isLoading()) {
       <ul role="status" aria-label="Cargando ejemplares" [class]="list">
         @for (i of placeholders(); track i) {

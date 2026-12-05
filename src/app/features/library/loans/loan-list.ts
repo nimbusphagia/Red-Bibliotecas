@@ -20,6 +20,7 @@ import {
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmSeparatorImports } from '@spartan-ng/helm/separator';
+import { ToggleChip } from '../../../shared/ui/toggle-chip';
 import { ListPage } from '../../../layout/list-page';
 import { StatList, type Stat } from '../../../shared/ui/stat-list';
 import { debounced } from '../../../shared/utils/debounced';
@@ -51,6 +52,7 @@ const FILTERS: { label: string; status: LoanStatus[] }[] = [
     NgIcon,
     RouterLink,
     StatList,
+    ToggleChip,
   ],
   host: { class: 'contents' },
   template: `
@@ -94,12 +96,8 @@ const FILTERS: { label: string; status: LoanStatus[] }[] = [
             hlmBadge
             type="button"
             variant="outline"
-            class="h-7 px-2.5 hover:bg-accent hover:text-accent-foreground"
-            [class]="
-              status() === filter.status
-                ? 'border-primary bg-accent text-accent-foreground'
-                : 'border-foreground/35 text-foreground/80'
-            "
+            appToggleChip
+            [pressed]="status() === filter.status"
             [attr.aria-pressed]="status() === filter.status"
             (click)="status.set(filter.status)"
           >

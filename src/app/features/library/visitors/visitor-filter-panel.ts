@@ -7,6 +7,7 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
+import { ToggleChip } from '../../../shared/ui/toggle-chip';
 import { REPUTATIONS, type Reputation, type VisitorFilters } from './visitor';
 import { VisitorService } from './visitor.service';
 
@@ -28,6 +29,7 @@ export interface VisitorFilterPanelData {
     HlmFieldImports,
     HlmNativeSelectImports,
     NgIcon,
+    ToggleChip,
   ],
   host: { class: 'flex flex-col gap-6' },
   template: `
@@ -52,12 +54,8 @@ export interface VisitorFilterPanelData {
                 type="button"
                 variant="outline"
                 role="radio"
-                class="h-7 px-2.5 hover:bg-accent hover:text-accent-foreground"
-                [class]="
-                  checked
-                    ? 'border-primary bg-accent text-accent-foreground'
-                    : 'border-foreground/35 text-foreground/80'
-                "
+                appToggleChip
+                [pressed]="checked"
                 [attr.aria-checked]="checked"
                 (click)="set({ role: o.role })"
               >
@@ -96,12 +94,8 @@ export interface VisitorFilterPanelData {
                 hlmBadge
                 type="button"
                 variant="outline"
-                class="h-7 px-2.5 hover:bg-accent hover:text-accent-foreground"
-                [class]="
-                  pressed
-                    ? 'border-primary bg-accent text-accent-foreground'
-                    : 'border-foreground/35 text-foreground/80'
-                "
+                appToggleChip
+                [pressed]="pressed"
                 [attr.aria-pressed]="pressed"
                 (click)="toggleReputation(key)"
               >

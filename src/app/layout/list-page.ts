@@ -11,17 +11,12 @@ import {
   viewChild,
 } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import {
-  lucideCircleAlert,
-  lucideLoaderCircle,
-  lucideSearch,
-  lucideSearchX,
-} from '@ng-icons/lucide';
+import { lucideLoaderCircle, lucideSearch, lucideSearchX } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { HlmEmptyImports } from '@spartan-ng/helm/empty';
 import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
 import { HlmItemImports } from '@spartan-ng/helm/item';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
+import { EmptyState, ErrorState } from '../shared/ui/empty-state';
 import type { pagedList } from '../shared/utils/paged-list';
 import { stuckBar } from '../shared/utils/stuck-bar';
 import { PageHeader } from './page-header';
@@ -37,8 +32,9 @@ import { PageHeader } from './page-header';
 @Component({
   selector: 'app-list-page',
   imports: [
+    EmptyState,
+    ErrorState,
     HlmButtonImports,
-    HlmEmptyImports,
     HlmInputGroupImports,
     HlmItemImports,
     HlmSkeletonImports,
@@ -96,18 +92,7 @@ import { PageHeader } from './page-header';
     </div>
 
     @if (list().error()) {
-      <div hlmEmpty role="alert" class="border">
-        <div hlmEmptyHeader>
-          <div hlmEmptyMedia variant="icon"><ng-icon [svg]="icons.error" /></div>
-          <div hlmEmptyTitle>No se pudo cargar la lista</div>
-          <div hlmEmptyDescription>Revisa tu conexión e inténtalo de nuevo.</div>
-        </div>
-        <div hlmEmptyContent>
-          <button hlmBtn type="button" variant="outline" (click)="list().reload()">
-            Reintentar
-          </button>
-        </div>
-      </div>
+      <app-error-state title="No se pudo cargar la lista" (retry)="list().reload()" />
     } @else if (showList()) {
       <div
         class="-mx-6 flex flex-1 gap-7 border-t bg-surface px-6 md:-mx-10 md:px-10"
@@ -190,13 +175,11 @@ import { PageHeader } from './page-header';
         }
       </div>
     } @else {
-      <div hlmEmpty class="border">
-        <div hlmEmptyHeader>
-          <div hlmEmptyMedia variant="icon"><ng-icon [svg]="icons.empty" /></div>
-          <div hlmEmptyTitle>Sin resultados</div>
-          <div hlmEmptyDescription>Prueba con otra búsqueda o quita algún filtro.</div>
-        </div>
-      </div>
+      <app-empty-state
+        title="Sin resultados"
+        description="Prueba con otra búsqueda o quita algún filtro."
+        [icon]="icons.empty"
+      />
     }
   `,
 })
@@ -251,7 +234,6 @@ export class ListPage {
   protected readonly placeholders = [1, 2, 3, 4, 5, 6];
   protected readonly icons = {
     search: lucideSearch,
-    error: lucideCircleAlert,
     loading: lucideLoaderCircle,
     empty: lucideSearchX,
   };

@@ -20,6 +20,7 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
+import { RetryAlert } from '../../../shared/ui/retry-alert';
 import { formatDate } from '../../../shared/utils/date';
 import { ROLE_LABEL } from '../../../core/auth/account';
 import { Session } from '../../../core/auth/session';
@@ -44,6 +45,7 @@ const ON_LOAN: Status = {
 @Component({
   selector: 'app-loan-detail',
   imports: [
+    RetryAlert,
     HlmButtonImports,
     HlmDropdownMenuImports,
     HlmSkeletonImports,
@@ -180,12 +182,7 @@ const ON_LOAN: Status = {
       <section class="flex min-w-0 flex-col gap-2" aria-labelledby="loaned-to-heading">
         <h3 id="loaned-to-heading" [class]="cardHeading">Prestado a</h3>
         @if (visitor.error()) {
-          <div role="alert" class="flex items-center gap-3 text-sm text-muted-foreground">
-            No se pudo cargar el visitante
-            <button hlmBtn type="button" variant="outline" size="sm" (click)="visitor.reload()">
-              Reintentar
-            </button>
-          </div>
+          <app-retry-alert message="No se pudo cargar el visitante" (retry)="visitor.reload()" />
         } @else if (visitor.value(); as v) {
           <app-visitor-item [visitor]="v" [filterable]="false" />
         } @else {

@@ -6,6 +6,7 @@ import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
+import { RetryAlert } from '../../../shared/ui/retry-alert';
 import { Session } from '../../../core/auth/session';
 import type { Library } from '../working-library';
 import type { LabelPart } from './book';
@@ -28,6 +29,7 @@ export interface LabelDialogData {
 @Component({
   selector: 'app-label-dialog',
   imports: [
+    RetryAlert,
     HlmButtonImports,
     HlmDialogImports,
     HlmFieldImports,
@@ -47,12 +49,7 @@ export interface LabelDialogData {
     </div>
 
     @if (label.error()) {
-      <div role="alert" class="flex items-center gap-3 text-sm text-muted-foreground">
-        No se pudo cargar el tejuelo
-        <button hlmBtn type="button" variant="outline" size="sm" (click)="label.reload()">
-          Reintentar
-        </button>
-      </div>
+      <app-retry-alert message="No se pudo cargar el tejuelo" (retry)="label.reload()" />
     } @else if (label.value(); as l) {
       <form
         id="label-edit"

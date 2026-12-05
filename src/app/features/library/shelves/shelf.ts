@@ -37,9 +37,3 @@ export interface ShelfForm {
   name: string;
   description: string | null;
 }
-
-/** Icono del estante general, en la tarjeta y en el detalle: el nombre se lee y la descripción va en un tooltip. */
-export const GENERAL_SHELF = {
-  label: 'Estante general',
-  description: 'Donde van los ejemplares nuevos si no se elige otro estante.',
-};

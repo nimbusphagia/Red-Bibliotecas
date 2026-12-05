@@ -1,18 +1,18 @@
 import { Component, computed, inject, resource, signal, viewChild } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
 import {
-  lucideCircleX,
   lucideNotebookPen,
   lucidePlus,
   lucideShieldAlert,
   lucideShieldCheck,
-  lucideSlidersHorizontal,
   lucideUsers,
 } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialogService } from '@spartan-ng/helm/dialog';
 import { HlmSeparatorImports } from '@spartan-ng/helm/separator';
+import { FilterButton, FilterChip } from '../../../shared/ui/filter-button';
+import { ToggleChip } from '../../../shared/ui/toggle-chip';
 import { setBreadcrumbs } from '../../../layout/breadcrumbs';
 import { ListPage } from '../../../layout/list-page';
 import { StatList, type Stat } from '../../../shared/ui/stat-list';
@@ -61,6 +61,8 @@ const PANEL_FILTERS: {
 @Component({
   selector: 'app-visitor-list',
   imports: [
+    FilterButton,
+    FilterChip,
     HlmBadgeImports,
     HlmButtonImports,
     HlmSeparatorImports,
@@ -68,6 +70,7 @@ const PANEL_FILTERS: {
     ListPage,
     StatList,
     VisitorItem,
+    ToggleChip,
   ],
   host: { class: 'contents' },
   template: `
@@ -97,29 +100,7 @@ const PANEL_FILTERS: {
         </button>
       </div>
       <li class="flex">
-        <button
-          hlmBtn
-          type="button"
-          variant="outline"
-          size="icon-sm"
-          class="relative size-7 shrink-0"
-          [attr.aria-label]="
-            activeFilters() > 0 ? 'Filtros (' + activeFilters() + ' activos)' : 'Filtros'
-          "
-          title="Filtros"
-          (click)="openFilters()"
-        >
-          <ng-icon [svg]="icons.filters" />
-          @if (activeFilters() > 0) {
-            <span
-              hlmBadge
-              aria-hidden="true"
-              class="absolute -end-1.5 -top-1.5 h-4 min-w-4 px-1 tabular-nums"
-            >
-              {{ activeFilters() }}
-            </span>
-          }
-        </button>
+        <app-filter-button [count]="activeFilters()" (opened)="openFilters()" />
       </li>
       <!-- De a una; varias, desde el diálogo. -->
       @for (option of reputationOptions; track option.label) {
@@ -129,12 +110,8 @@ const PANEL_FILTERS: {
             hlmBadge
             type="button"
             variant="outline"
-            [class]="
-              'h-7 px-2.5 hover:bg-accent hover:text-accent-foreground ' +
-              (pressed
-                ? 'border-primary bg-accent text-accent-foreground'
-                : 'border-foreground/35 text-foreground/80')
-            "
+            appToggleChip
+            [pressed]="pressed"
             [attr.aria-pressed]="pressed"
             (click)="applyFilter({ reputation: option.reputation && [option.reputation] })"
           >
@@ -144,19 +121,12 @@ const PANEL_FILTERS: {
       }
       <!-- Los del diálogo que estén puestos; clic en uno lo quita. -->
       @for (chip of chips(); track chip.key) {
-        <li>
-          <button
-            hlmBadge
-            type="button"
-            variant="outline"
-            class="h-7 max-w-full px-2.5 hover:bg-accent hover:text-accent-foreground"
-            [attr.aria-label]="'Quitar filtro ' + chip.name + ': ' + chip.label"
-            (click)="removeFilter(chip.key)"
-          >
-            <ng-icon [svg]="icons.remove" class="text-muted-foreground" aria-hidden="true" />
-            <span class="text-muted-foreground">{{ chip.name }}:</span>
-            <span class="truncate">{{ chip.label }}</span>
-          </button>
+        <li class="flex max-w-full">
+          <app-filter-chip
+            [name]="chip.name"
+            [label]="chip.label"
+            (removed)="removeFilter(chip.key)"
+          />
         </li>
       }
       <ng-template #card let-visitor>
@@ -172,8 +142,6 @@ export class VisitorList {
   protected readonly icons = {
     visitors: lucideUsers,
     add: lucidePlus,
-    filters: lucideSlidersHorizontal,
-    remove: lucideCircleX,
   };
 
   protected readonly search = signal('');

@@ -14,7 +14,6 @@ import {
   lucideArrowUp,
   lucideBookCopy,
   lucideCircleAlert,
-  lucideCircleX,
   lucideHammer,
   lucideLibrary,
   lucideLoaderCircle,
@@ -22,9 +21,7 @@ import {
   lucideRefreshCw,
   lucideSearch,
   lucideSearchX,
-  lucideSlidersHorizontal,
 } from '@ng-icons/lucide';
-import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialogService } from '@spartan-ng/helm/dialog';
 import { HlmEmptyImports } from '@spartan-ng/helm/empty';
@@ -32,6 +29,7 @@ import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
 import { HlmItemImports } from '@spartan-ng/helm/item';
 import { HlmSeparatorImports } from '@spartan-ng/helm/separator';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
+import { FilterButton, FilterChip } from '../../../shared/ui/filter-button';
 import { PageHeader } from '../../../layout/page-header';
 import { QuickFilter } from '../../../shared/forms/quick-filter';
 import type { Option, Sort, SortOption } from '../../../shared/models';
@@ -74,8 +72,9 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
 @Component({
   selector: 'app-book-list',
   imports: [
+    FilterButton,
+    FilterChip,
     BookItem,
-    HlmBadgeImports,
     HlmButtonImports,
     HlmEmptyImports,
     HlmInputGroupImports,
@@ -144,29 +143,7 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
       [class]="stuck() ? '-mb-1 border-b py-4 shadow-lg' : '-mb-5 border-b border-transparent py-6'"
     >
       <div class="flex min-w-0 flex-1 items-start gap-3">
-        <button
-          hlmBtn
-          type="button"
-          variant="outline"
-          size="icon-sm"
-          class="relative mt-0.5 size-7 shrink-0"
-          [attr.aria-label]="
-            activeFilters() > 0 ? 'Filtros (' + activeFilters() + ' activos)' : 'Filtros'
-          "
-          title="Filtros"
-          (click)="openFilters()"
-        >
-          <ng-icon [svg]="icons.filters" />
-          @if (activeFilters() > 0) {
-            <span
-              hlmBadge
-              aria-hidden="true"
-              class="absolute -end-1.5 -top-1.5 h-4 min-w-4 px-1 tabular-nums"
-            >
-              {{ activeFilters() }}
-            </span>
-          }
-        </button>
+        <app-filter-button class="mt-0.5" [count]="activeFilters()" (opened)="openFilters()" />
 
         <!--
             Filtros rápidos, cada uno en su sitio esté puesto o no, y tras ellos el
@@ -191,19 +168,12 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
           }
           @for (chip of chips(); track chip.key) {
             @if (!isQuick(chip.key)) {
-              <li>
-                <button
-                  hlmBadge
-                  type="button"
-                  variant="outline"
-                  class="h-7 max-w-full px-2.5 hover:bg-accent hover:text-accent-foreground"
-                  [attr.aria-label]="'Quitar filtro ' + chip.name + ': ' + chip.label"
-                  (click)="removeFilter(chip.key)"
-                >
-                  <ng-icon [svg]="icons.remove" class="text-muted-foreground" aria-hidden="true" />
-                  <span class="text-muted-foreground">{{ chip.name }}:</span>
-                  <span class="truncate">{{ chip.label }}</span>
-                </button>
+              <li class="flex max-w-full">
+                <app-filter-chip
+                  [name]="chip.name"
+                  [label]="chip.label"
+                  (removed)="removeFilter(chip.key)"
+                />
               </li>
             }
           }
@@ -421,8 +391,6 @@ export class BookList {
     error: lucideCircleAlert,
     loading: lucideLoaderCircle,
     empty: lucideSearchX,
-    filters: lucideSlidersHorizontal,
-    remove: lucideCircleX,
   };
 
   protected readonly search = signal('');

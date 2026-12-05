@@ -2,6 +2,7 @@ import { Component, computed, ElementRef, inject, input, viewChild } from '@angu
 import { RouterLink } from '@angular/router';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
+import { RetryAlert } from '../../../shared/ui/retry-alert';
 import { formatDate } from '../../../shared/utils/date';
 import { StatusBadge } from '../../../shared/ui/status-badge';
 import { pagedList } from '../../../shared/utils/paged-list';
@@ -15,17 +16,16 @@ import { LoanService } from '../loans/loan.service';
  */
 @Component({
   selector: 'app-visitor-loans',
-  imports: [HlmButtonImports, HlmSkeletonImports, RouterLink, StatusBadge],
+  imports: [HlmButtonImports, HlmSkeletonImports, RetryAlert, RouterLink, StatusBadge],
   // Apilado, la página crece; en fila, hace scroll en el alto que deja la página.
   host: { class: 'block @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:overflow-y-auto' },
   template: `
     @if (loans.error()) {
-      <div role="alert" class="flex items-center gap-3 px-4 py-3 text-sm text-muted-foreground">
-        No se pudieron cargar los préstamos
-        <button hlmBtn type="button" variant="outline" size="sm" (click)="loans.reload()">
-          Reintentar
-        </button>
-      </div>
+      <app-retry-alert
+        class="px-4 py-3"
+        message="No se pudieron cargar los préstamos"
+        (retry)="loans.reload()"
+      />
     } @else if (loading()) {
       <div role="status" aria-label="Cargando préstamos" class="flex flex-col gap-2 p-3">
         @for (i of [1, 2, 3]; track i) {

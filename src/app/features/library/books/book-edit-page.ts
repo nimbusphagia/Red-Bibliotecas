@@ -13,15 +13,15 @@ import {
   type FieldTree,
 } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { NgIcon } from '@ng-icons/core';
-import { lucideBook, lucideCircleAlert, lucideLibrary, lucidePencil } from '@ng-icons/lucide';
+import { lucideBook, lucideLibrary, lucidePencil } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { HlmEmptyImports } from '@spartan-ng/helm/empty';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTextareaImports } from '@spartan-ng/helm/textarea';
+import { ErrorState } from '../../../shared/ui/empty-state';
+import { RetryAlert } from '../../../shared/ui/retry-alert';
 import { Session } from '../../../core/auth/session';
 import { setBreadcrumbs } from '../../../layout/breadcrumbs';
 import { PageHeader } from '../../../layout/page-header';
@@ -86,16 +86,16 @@ const bookError = (error: unknown) => {
 @Component({
   selector: 'app-book-edit-page',
   imports: [
+    ErrorState,
+    RetryAlert,
     FormField,
     HlmButtonImports,
-    HlmEmptyImports,
     HlmFieldImports,
     HlmInputImports,
     HlmNativeSelectImports,
     HlmSkeletonImports,
     HlmTextareaImports,
     LabelText,
-    NgIcon,
     OptionList,
     OptionSearch,
     PageHeader,
@@ -128,15 +128,7 @@ const bookError = (error: unknown) => {
     }
 
     @if (data.error()) {
-      <div hlmEmpty role="alert" class="border">
-        <div hlmEmptyHeader>
-          <div hlmEmptyMedia variant="icon"><ng-icon [svg]="icons.error" /></div>
-          <div hlmEmptyTitle>No se pudo cargar el libro</div>
-        </div>
-        <div hlmEmptyContent>
-          <button hlmBtn type="button" variant="outline" (click)="data.reload()">Reintentar</button>
-        </div>
-      </div>
+      <app-error-state title="No se pudo cargar el libro" (retry)="data.reload()" />
     } @else if (data.hasValue()) {
       @let f = model();
       @let locked = shared();
@@ -397,12 +389,11 @@ const bookError = (error: unknown) => {
             </div>
             <div [class]="divider" aria-hidden="true"></div>
             @if (label.error()) {
-              <div role="alert" class="flex items-center gap-3 p-4 text-sm text-muted-foreground">
-                No se pudo cargar el tejuelo
-                <button hlmBtn type="button" variant="outline" size="sm" (click)="label.reload()">
-                  Reintentar
-                </button>
-              </div>
+              <app-retry-alert
+                class="p-4"
+                message="No se pudo cargar el tejuelo"
+                (retry)="label.reload()"
+              />
             } @else if (label.value(); as l) {
               <div class="flex flex-col gap-5 p-4">
                 @if (!l.existing) {
@@ -723,7 +714,6 @@ export class BookEditPage {
   protected readonly card = 'flex flex-col rounded-md border bg-card';
   protected readonly cardTitle = 'px-4 py-3.5 text-base font-medium';
   protected readonly divider = 'mx-4 h-px shrink-0 bg-border';
-  protected readonly icons = { error: lucideCircleAlert };
 }
 
 const withChosen = (options: Option[], chosen: Option | null): Option[] =>

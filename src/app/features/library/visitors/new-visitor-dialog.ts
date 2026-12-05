@@ -7,6 +7,7 @@ import { HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
+import { ToggleChip } from '../../../shared/ui/toggle-chip';
 import { VisitorService } from './visitor.service';
 
 /**
@@ -22,6 +23,7 @@ import { VisitorService } from './visitor.service';
     HlmFieldImports,
     HlmInputImports,
     HlmNativeSelectImports,
+    ToggleChip,
   ],
   host: { class: 'flex flex-col gap-6' },
   template: `
@@ -61,14 +63,9 @@ import { VisitorService } from './visitor.service';
                     type="button"
                     variant="outline"
                     role="radio"
-                    [class]="
-                      'h-7 px-2.5 hover:bg-accent hover:text-accent-foreground ' +
-                      (checked
-                        ? 'border-primary bg-accent text-accent-foreground'
-                        : noRole
-                          ? 'border-destructive text-foreground/80'
-                          : 'border-foreground/35 text-foreground/80')
-                    "
+                    appToggleChip
+                    [pressed]="checked"
+                    [invalid]="noRole"
                     [attr.aria-checked]="checked"
                     (click)="roleId.set(r.id.toString())"
                   >
@@ -141,7 +138,10 @@ export class NewVisitorDialog {
   /** Los ids, como texto: vacío es sin elegir. El rol empieza en estudiante (el que lleva grado). */
   protected readonly roleId = linkedSignal(() =>
     this.options.hasValue()
-      ? (this.options.value().roles.find((r) => r.requiresGrade)?.id.toString() ?? '')
+      ? (this.options
+          .value()
+          .roles.find((r) => r.requiresGrade)
+          ?.id.toString() ?? '')
       : '',
   );
   protected readonly gradeId = signal('');

@@ -1,11 +1,8 @@
-import { Component, computed, input, output } from '@angular/core';
-import { NgIcon } from '@ng-icons/core';
-import { lucideBadgeCheck, lucideBookCopy } from '@ng-icons/lucide';
-import { HlmBadgeImports } from '@spartan-ng/helm/badge';
+import { Component, input, output } from '@angular/core';
 import { HlmItemImports } from '@spartan-ng/helm/item';
-import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
-import { plural } from '../../../shared/utils/plural';
-import { GENERAL_SHELF, type Shelf } from './shelf';
+import { CopiesBadge } from '../../../shared/ui/copies-badge';
+import { GeneralShelfIcon } from './general-shelf-icon';
+import type { Shelf } from './shelf';
 
 /**
  * Tarjeta de la lista de estantes: el nombre y los ejemplares. Al pulsarla se
@@ -13,7 +10,7 @@ import { GENERAL_SHELF, type Shelf } from './shelf';
  */
 @Component({
   selector: 'app-shelf-item',
-  imports: [HlmBadgeImports, HlmItemImports, HlmTooltipImports, NgIcon],
+  imports: [CopiesBadge, GeneralShelfIcon, HlmItemImports],
   host: { class: 'contents' },
   template: `
     @let s = shelf();
@@ -36,26 +33,9 @@ import { GENERAL_SHELF, type Shelf } from './shelf';
             <span class="block truncate" [title]="s.name">{{ s.name }}</span>
           </button>
           @if (s.default) {
-            <span
-              class="relative flex shrink-0 rounded-sm text-primary focus-ring"
-              tabindex="0"
-              [hlmTooltip]="general.description"
-            >
-              <ng-icon [svg]="icons.general" aria-hidden="true" />
-              <span class="sr-only">{{ general.label }}</span>
-            </span>
+            <app-general-shelf-icon class="relative" />
           }
-          <span
-            hlmBadge
-            variant="outline"
-            class="relative ms-auto text-muted-foreground tabular-nums"
-            tabindex="0"
-            [hlmTooltip]="copiesLabel()"
-          >
-            <ng-icon [svg]="icons.copies" aria-hidden="true" />
-            <span aria-hidden="true">{{ s.copies }}</span>
-            <span class="sr-only">{{ copiesLabel() }}</span>
-          </span>
+          <app-copies-badge class="relative ms-auto" [count]="s.copies" />
         </div>
       </div>
     </div>
@@ -65,12 +45,4 @@ export class ShelfItem {
   readonly shelf = input.required<Shelf>();
   readonly selected = input(false);
   readonly picked = output<void>();
-
-  protected readonly general = GENERAL_SHELF;
-  protected readonly icons = { copies: lucideBookCopy, general: lucideBadgeCheck };
-
-  protected readonly copiesLabel = computed(() => {
-    const n = this.shelf().copies;
-    return plural(n, 'ejemplar', 'ejemplares');
-  });
 }

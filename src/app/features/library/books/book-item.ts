@@ -3,7 +3,6 @@ import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
   lucideBarcode,
-  lucideBookCopy,
   lucideBrush,
   lucideBuilding2,
   lucideCalendar,
@@ -21,6 +20,7 @@ import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmItemImports } from '@spartan-ng/helm/item';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { plural } from '../../../shared/utils/plural';
+import { CopiesBadge } from '../../../shared/ui/copies-badge';
 import { type Chip, OverflowChips } from '../../../shared/ui/overflow-chips';
 import { OverflowRow } from '../../../shared/ui/overflow-row';
 import { catalogOf, volumeName, names, type BookListItem, type Contributor } from './book';
@@ -51,6 +51,7 @@ export const BOOK_COLUMNS = {
 @Component({
   selector: 'app-book-item',
   imports: [
+    CopiesBadge,
     HlmBadgeImports,
     HlmItemImports,
     HlmTooltipImports,
@@ -85,18 +86,7 @@ export const BOOK_COLUMNS = {
             <app-overflow-chips class="ms-auto justify-end" [chips]="alerts()" />
           }
           @if (b.copies !== null) {
-            <span
-              hlmBadge
-              variant="outline"
-              class="text-muted-foreground tabular-nums"
-              tabindex="0"
-              [class.ms-auto]="!alerts().length"
-              [hlmTooltip]="copiesLabel()"
-            >
-              <ng-icon [svg]="icons.copies" aria-hidden="true" />
-              <span aria-hidden="true">{{ b.copies }}</span>
-              <span class="sr-only">{{ copiesLabel() }}</span>
-            </span>
+            <app-copies-badge [class.ms-auto]="!alerts().length" [count]="b.copies" />
           }
           @let catalog = catalogOf(b.shared);
           <span
@@ -232,7 +222,6 @@ export class BookItem {
 
   protected readonly icons = {
     author: lucideUserPen,
-    copies: lucideBookCopy,
     publisher: lucideBuilding2,
     series: lucideLibrary,
     collection: lucideLayers,
@@ -272,11 +261,6 @@ export class BookItem {
       { label: 'País', icon: lucideMapPin, value: b.country ?? '' },
       { label: 'Páginas', icon: lucideFileText, value: b.pageCount ? `${b.pageCount} págs.` : '' },
     ].filter((s) => s.value);
-  });
-
-  protected readonly copiesLabel = computed(() => {
-    const n = this.book().copies ?? 0;
-    return plural(n, 'ejemplar', 'ejemplares');
   });
 
   protected readonly writers = computed(() => names(this.book().writers));

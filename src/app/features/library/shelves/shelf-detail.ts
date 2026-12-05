@@ -17,15 +17,12 @@ import {
   lucideArrowLeft,
   lucideArrowRightLeft,
   lucideArrowUp,
-  lucideBadgeCheck,
-  lucideBookCopy,
   lucideFlag,
   lucideHammer,
   lucidePencil,
   lucideRefreshCw,
   lucideSearch,
 } from '@ng-icons/lucide';
-import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
 import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
@@ -33,19 +30,21 @@ import { HlmSeparatorImports } from '@spartan-ng/helm/separator';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { plural } from '../../../shared/utils/plural';
+import { CopiesBadge } from '../../../shared/ui/copies-badge';
+import { RetryAlert } from '../../../shared/ui/retry-alert';
 import { lucideShelvingUnit } from '../../../shared/ui/icons';
 import { debounced } from '../../../shared/utils/debounced';
 import { LABEL_ACTIONS, LABEL_BUTTON } from '../books/book';
 import { LabelText } from '../books/label-text';
 import { WorkingLibrary } from '../working-library';
-import { GENERAL_SHELF, type Shelf, type ShelfCopy } from './shelf';
+import { type Shelf, type ShelfCopy } from './shelf';
+import { GeneralShelfIcon } from './general-shelf-icon';
 import { ShelfService } from './shelf.service';
 
 /** Detalles del estante elegido en la lista: sus ejemplares, con el título y el tejuelo. */
 @Component({
   selector: 'app-shelf-detail',
   imports: [
-    HlmBadgeImports,
     HlmButtonImports,
     HlmDropdownMenuImports,
     HlmInputGroupImports,
@@ -53,6 +52,9 @@ import { ShelfService } from './shelf.service';
     HlmSkeletonImports,
     HlmTooltipImports,
     LabelText,
+    CopiesBadge,
+    GeneralShelfIcon,
+    RetryAlert,
     NgIcon,
     RouterLink,
   ],
@@ -84,26 +86,9 @@ import { ShelfService } from './shelf.service';
           </h2>
           <!-- Como en la tarjeta del estante, junto al nombre. -->
           @if (s.default) {
-            <span
-              class="flex shrink-0 rounded-sm text-primary focus-ring"
-              tabindex="0"
-              [hlmTooltip]="general.description"
-            >
-              <ng-icon [svg]="icons.general" aria-hidden="true" />
-              <span class="sr-only">{{ general.label }}</span>
-            </span>
+            <app-general-shelf-icon />
           }
-          <span
-            hlmBadge
-            variant="outline"
-            class="text-muted-foreground tabular-nums"
-            tabindex="0"
-            [hlmTooltip]="copiesLabel(s.copies)"
-          >
-            <ng-icon [svg]="icons.copies" aria-hidden="true" />
-            <span aria-hidden="true">{{ s.copies }}</span>
-            <span class="sr-only">{{ copiesLabel(s.copies) }}</span>
-          </span>
+          <app-copies-badge [count]="s.copies" />
           <!-- Como las cifras de la cabecera, aunque sean 0. -->
           <div class="ms-auto flex shrink-0 items-center gap-4 ps-2">
             @for (a of alerts(); track a.label) {
@@ -152,12 +137,11 @@ import { ShelfService } from './shelf.service';
         </div>
       </div>
       @if (copies.error()) {
-        <div role="alert" class="flex items-center gap-3 p-4 text-sm text-muted-foreground">
-          No se pudieron cargar los ejemplares
-          <button hlmBtn type="button" variant="outline" size="sm" (click)="copies.reload()">
-            Reintentar
-          </button>
-        </div>
+        <app-retry-alert
+          class="p-4"
+          message="No se pudieron cargar los ejemplares"
+          (retry)="copies.reload()"
+        />
       } @else if (!shown()) {
         <ul role="status" aria-label="Cargando ejemplares" [class]="list">
           @for (i of placeholders; track i) {
@@ -327,7 +311,6 @@ export class ShelfDetail {
       value ?? (previous?.source.id === id ? previous.value : undefined),
   });
 
-  protected readonly general = GENERAL_SHELF;
   protected readonly labelActions = LABEL_ACTIONS;
   protected readonly labelButton = LABEL_BUTTON;
   protected readonly placeholders = [1, 2, 3];
@@ -335,9 +318,7 @@ export class ShelfDetail {
   protected readonly icons = {
     back: lucideArrowLeft,
     edit: lucidePencil,
-    copies: lucideBookCopy,
     shelf: lucideShelvingUnit,
-    general: lucideBadgeCheck,
     repair: lucideHammer,
     report: lucideFlag,
     move: lucideArrowRightLeft,
@@ -373,10 +354,6 @@ export class ShelfDetail {
     return c.onLoan
       ? { label: 'Devolver', icon: lucideArrowDown }
       : { label: 'Prestar', icon: lucideArrowUp };
-  }
-
-  protected copiesLabel(n: number) {
-    return plural(n, 'ejemplar', 'ejemplares');
   }
 
   /**

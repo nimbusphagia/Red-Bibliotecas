@@ -7,7 +7,6 @@ import { NgIcon } from '@ng-icons/core';
 import {
   lucideBook,
   lucideChevronUp,
-  lucideCircleAlert,
   lucidePencil,
   lucideLibrary,
   lucidePlus,
@@ -18,9 +17,9 @@ import {
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialogService } from '@spartan-ng/helm/dialog';
-import { HlmEmptyImports } from '@spartan-ng/helm/empty';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
+import { EmptyState, ErrorState } from '../../../shared/ui/empty-state';
 import { plural } from '../../../shared/utils/plural';
 import { setBreadcrumbs } from '../../../layout/breadcrumbs';
 import { PageHeader } from '../../../layout/page-header';
@@ -43,11 +42,12 @@ import { WorkingLibrary } from '../working-library';
 @Component({
   selector: 'app-book-page',
   imports: [
+    EmptyState,
+    ErrorState,
     BookCopies,
     BookDetails,
     HlmBadgeImports,
     HlmButtonImports,
-    HlmEmptyImports,
     HlmSkeletonImports,
     HlmTooltipImports,
     LabelText,
@@ -151,24 +151,13 @@ import { WorkingLibrary } from '../working-library';
     </header>
 
     @if (notFound()) {
-      <div hlmEmpty class="border">
-        <div hlmEmptyHeader>
-          <div hlmEmptyMedia variant="icon"><ng-icon [svg]="icons.notFound" /></div>
-          <div hlmEmptyTitle>Libro no encontrado</div>
-          <div hlmEmptyDescription>Puede que el enlace esté mal o que el libro ya no exista.</div>
-        </div>
-      </div>
+      <app-empty-state
+        title="Libro no encontrado"
+        description="Puede que el enlace esté mal o que el libro ya no exista."
+        [icon]="icons.notFound"
+      />
     } @else if (book.error()) {
-      <div hlmEmpty role="alert" class="border">
-        <div hlmEmptyHeader>
-          <div hlmEmptyMedia variant="icon"><ng-icon [svg]="icons.error" /></div>
-          <div hlmEmptyTitle>No se pudo cargar el libro</div>
-          <div hlmEmptyDescription>Revisa tu conexión e inténtalo de nuevo.</div>
-        </div>
-        <div hlmEmptyContent>
-          <button hlmBtn type="button" variant="outline" (click)="book.reload()">Reintentar</button>
-        </div>
-      </div>
+      <app-error-state title="No se pudo cargar el libro" (retry)="book.reload()" />
     } @else if (book.value(); as b) {
       <div [class]="columns">
         <section
@@ -383,7 +372,6 @@ export class BookPage {
     collapse: lucideChevronUp,
     damaged: lucideWrench,
     outdated: lucideTag,
-    error: lucideCircleAlert,
     notFound: lucideSearchX,
   };
 }
