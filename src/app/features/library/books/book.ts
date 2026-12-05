@@ -47,8 +47,6 @@ export interface BookListItem {
   copies: number | null;
   /** Ejemplares de la institución dañados (en estanterías de reparación). */
   damagedCopies: number;
-  /** Ejemplares de la institución prestados. */
-  loanedCopies: number;
   /** Ejemplares cuyo tejuelo puesto ya no coincide con el que toca. */
   outdatedLabels: number;
   /** Del catálogo compartido de la organización; si no, propio de la institución. */
@@ -161,6 +159,14 @@ export const fullName = (p: { firstName: string; lastName: string | null }) =>
 export const names = (people: Contributor[]) => people.map((p) => p.name).join(', ');
 
 /** Cifras del catálogo en la biblioteca de trabajo. */
+/** Ejemplares de un libro en una biblioteca, contados como en la lista. */
+export interface BookStock {
+  loaned: number;
+  damaged: number;
+  /** Con el tejuelo desactualizado. */
+  outdatedLabels: number;
+}
+
 export interface CatalogStats {
   /** Libros con ejemplares en ella. */
   books: number;

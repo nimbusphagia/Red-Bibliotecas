@@ -95,9 +95,8 @@ import { WorkingLibrary } from '../working-library';
           </span>
         }
         <div class="ms-auto flex items-center gap-3">
-          @let loaded = book.value();
           <!-- Siempre los tres; en cero, apagados. -->
-          @if (loaded && loaded.copies !== null) {
+          @if (stock.value(); as s) {
             <ul class="flex flex-wrap items-center gap-1.5" aria-label="Ejemplares">
               <li>
                 <span hlmBadge variant="outline" class="h-7 px-2.5 text-muted-foreground">
@@ -110,8 +109,7 @@ import { WorkingLibrary } from '../working-library';
                   hlmBadge
                   variant="outline"
                   [class]="
-                    'h-7 px-2.5 ' +
-                    (loaded.damagedCopies ? 'text-destructive' : 'text-muted-foreground')
+                    'h-7 px-2.5 ' + (s.damaged ? 'text-destructive' : 'text-muted-foreground')
                   "
                 >
                   <ng-icon [svg]="icons.damaged" aria-hidden="true" />
@@ -124,7 +122,7 @@ import { WorkingLibrary } from '../working-library';
                   variant="outline"
                   [class]="
                     'h-7 px-2.5 ' +
-                    (loaded.outdatedLabels
+                    (s.outdatedLabels
                       ? 'text-amber-700 dark:text-outdated'
                       : 'text-muted-foreground')
                   "
@@ -309,6 +307,15 @@ export class BookPage {
     },
     loader: ({ params }) => this.service.labelCode(params.id, params.library),
   });
+  /** Los ejemplares del libro en la biblioteca de trabajo, en la cabecera. */
+  protected readonly stock = resource({
+    params: () => {
+      const id = this.id();
+      const library = this.library.current();
+      return id && library ? { id, library } : undefined;
+    },
+    loader: ({ params }) => this.service.stock(params.id, params.library),
+  });
 
   constructor() {
     setBreadcrumbs(() => [
@@ -322,15 +329,15 @@ export class BookPage {
   });
 
   protected readonly loaned = computed(() => {
-    const n = this.book.value()?.loanedCopies ?? 0;
+    const n = this.stock.value()?.loaned ?? 0;
     return plural(n, 'ejemplar prestado', 'ejemplares prestados');
   });
   protected readonly damaged = computed(() => {
-    const n = this.book.value()?.damagedCopies ?? 0;
+    const n = this.stock.value()?.damaged ?? 0;
     return plural(n, 'ejemplar dañado', 'ejemplares dañados');
   });
   protected readonly outdated = computed(() => {
-    const n = this.book.value()?.outdatedLabels ?? 0;
+    const n = this.stock.value()?.outdatedLabels ?? 0;
     return plural(n, 'tejuelo desactualizado', 'tejuelos desactualizados');
   });
   protected readonly catalog = computed(() => {
@@ -356,7 +363,7 @@ export class BookPage {
   protected readonly tagsOpen = signal(false);
   private readonly copies = viewChild(BookCopies);
 
-  /** Pide cuántos ejemplares agregar y, si se agregaron, recarga la lista. */
+  /** Pide cuántos ejemplares agregar y, si se agregaron, recarga la lista y las cifras. */
   protected addCopies(bookId: number) {
     const library = this.library.current();
     if (!library) return;
@@ -366,13 +373,16 @@ export class BookPage {
         context: { bookId, library } satisfies NewCopiesData,
       })
       .closed$.subscribe((added) => {
-        if (added) this.copies()?.reload();
+        if (!added) return;
+        this.copies()?.reload();
+        this.stock.reload();
       });
   }
 
   /**
    * Los del catálogo compartido solo tienen el tejuelo para editar: en un
-   * diálogo, y si se guardó, recarga el de la cabecera.
+   * diálogo, y si se guardó, recarga el de la cabecera y las cifras (cambia
+   * cuáles están desactualizados).
    */
   protected editLabel() {
     const bookId = this.id();
@@ -384,7 +394,9 @@ export class BookPage {
         context: { bookId, library } satisfies LabelDialogData,
       })
       .closed$.subscribe((saved) => {
-        if (saved) this.label.reload();
+        if (!saved) return;
+        this.label.reload();
+        this.stock.reload();
       });
   }
 
