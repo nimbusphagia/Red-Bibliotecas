@@ -18,3 +18,10 @@ export const HUES = [
 
 /** El tono del dato `i`, dando la vuelta a la lista. */
 export const hue = (i: number) => HUES[i % HUES.length];
+
+/** Como `hue`, pero solo el borde y el fondo: el texto queda con su color. */
+export const tint = (i: number) =>
+  hue(i)
+    .split(' ')
+    .filter((c) => !c.startsWith('text-'))
+    .join(' ');
