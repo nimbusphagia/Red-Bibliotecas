@@ -9,7 +9,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { NgIcon } from '@ng-icons/core';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { LoadMore } from '../../../shared/ui/load-more';
@@ -18,7 +17,6 @@ import { pagedList } from '../../../shared/utils/paged-list';
 import { CopyActions } from '../copies/copy-actions';
 import { COPY_LIST, COPY_ROW, shownLabel } from '../copies/copy';
 import { BookService } from './book.service';
-import { lucideShelvingUnit } from '../../../shared/ui/icons';
 import { LabelText } from './label-text';
 import { WorkingLibrary } from '../working-library';
 
@@ -41,7 +39,6 @@ const FLASH_MS = 2500;
     HlmSkeletonImports,
     LabelText,
     LoadMore,
-    NgIcon,
     RouterLink,
   ],
   // Apilada, alto fijo; en fila, el que deja la página.
@@ -59,7 +56,7 @@ const FLASH_MS = 2500;
       <ul role="status" aria-label="Cargando ejemplares" [class]="list">
         @for (i of placeholders(); track i) {
           <li [class]="row">
-            <div hlmSkeleton class="h-5 w-9 self-start"></div>
+            <div hlmSkeleton class="h-5 w-9"></div>
             <div class="flex flex-col gap-1.5 pe-4">
               <div hlmSkeleton class="h-4 w-24"></div>
               <div hlmSkeleton class="h-3 w-28"></div>
@@ -75,7 +72,7 @@ const FLASH_MS = 2500;
             <span
               hlmBadge
               variant="outline"
-              class="self-start px-1.5 font-normal text-muted-foreground tabular-nums"
+              class="px-1.5 font-normal text-muted-foreground tabular-nums"
               >#{{ c.id }}</span
             >
             <div class="flex min-w-0 flex-col pe-4">
@@ -90,10 +87,9 @@ const FLASH_MS = 2500;
                 }
               </span>
               <a
-                class="flex min-w-0 items-center gap-1 self-start text-xs text-muted-foreground hover:text-foreground hover:underline"
+                class="flex min-w-0 self-start text-xs text-muted-foreground hover:text-foreground hover:underline"
                 [routerLink]="['/libros/estantes', c.shelfId]"
               >
-                <ng-icon [svg]="icons.shelf" class="shrink-0" aria-hidden="true" />
                 <span class="sr-only">Estante:</span>
                 <span class="truncate">{{ c.shelfName }}</span>
                 <span class="sr-only">({{ c.libraryName }})</span>
@@ -169,9 +165,6 @@ export class BookCopies {
    */
   protected readonly list = `${COPY_LIST} grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2.5`;
   protected readonly shownLabel = shownLabel;
-  protected readonly icons = {
-    shelf: lucideShelvingUnit,
-  };
   protected readonly row = `${COPY_ROW} transition-[background-color,border-color,box-shadow] duration-700`;
   /** La fila de `highlight`, mientras dura el resaltado. */
   protected readonly flashRow = `${this.row} border-primary/60 bg-primary/10 ring-2 ring-primary/30`;
