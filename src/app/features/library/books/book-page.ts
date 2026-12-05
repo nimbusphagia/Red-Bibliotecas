@@ -21,7 +21,7 @@ import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { EmptyState, ErrorState } from '../../../shared/ui/empty-state';
 import { plural } from '../../../shared/utils/plural';
-import { setBreadcrumbs } from '../../../layout/breadcrumbs';
+import { originCrumbs, setBreadcrumbs } from '../../../layout/breadcrumbs';
 import { PageHeader } from '../../../layout/page-header';
 import { type Chip, OverflowChips } from '../../../shared/ui/overflow-chips';
 import { catalogOf, names } from './book';
@@ -119,6 +119,7 @@ import { WorkingLibrary } from '../working-library';
               size="xs"
               class="h-7 px-2.5"
               [routerLink]="['/libros', id(), 'editar']"
+              [state]="{ from: origin }"
             >
               <ng-icon [svg]="icons.edit" />
               Editar
@@ -265,6 +266,10 @@ export class BookPage {
   protected readonly library = inject(WorkingLibrary);
   private readonly dialog = inject(HlmDialogService);
   private readonly route = inject(ActivatedRoute);
+  /** De dónde se llegó, en las migas: Préstamos, un estante... o, sin más, Libros. */
+  protected readonly origin = originCrumbs([
+    { label: 'Libros', link: '/libros', icon: lucideLibrary },
+  ]);
   private readonly params = toSignal(this.route.paramMap);
   /** El ejemplar a resaltar al llegar, p. ej. desde un estante (`?ejemplar=`). */
   protected readonly highlight = toSignal(
@@ -292,7 +297,7 @@ export class BookPage {
 
   constructor() {
     setBreadcrumbs(() => [
-      { label: 'Libros', link: '/libros', icon: lucideLibrary },
+      ...this.origin,
       { label: this.book.value()?.title ?? 'Libro', icon: lucideBook },
     ]);
   }

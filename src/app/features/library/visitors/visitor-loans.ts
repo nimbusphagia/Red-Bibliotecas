@@ -2,6 +2,7 @@ import { Component, computed, ElementRef, inject, input, viewChild } from '@angu
 import { RouterLink } from '@angular/router';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
+import type { Crumb } from '../../../layout/breadcrumbs';
 import { RetryAlert } from '../../../shared/ui/retry-alert';
 import { formatDate } from '../../../shared/utils/date';
 import { StatusBadge } from '../../../shared/ui/status-badge';
@@ -51,6 +52,7 @@ import { LoanService } from '../loans/loan.service';
                   <a
                     class="min-w-0 truncate rounded-sm focus-ring hover:underline"
                     [routerLink]="['/libros', line.bookId]"
+                    [state]="{ from: from() }"
                   >
                     {{ line.bookTitle ?? 'Libro' }}
                   </a>
@@ -82,6 +84,8 @@ export class VisitorLoans {
   private readonly library = inject(WorkingLibrary);
 
   readonly visitorId = input.required<number>();
+  /** Las migas de la página, que la del libro pone delante de su título. */
+  readonly from = input<readonly Crumb[]>();
 
   private readonly end = viewChild<ElementRef<HTMLElement>>('end');
   protected readonly loans = pagedList({

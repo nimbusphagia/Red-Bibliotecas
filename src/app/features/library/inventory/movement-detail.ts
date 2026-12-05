@@ -1,9 +1,10 @@
 import { Component, computed, inject, input, output, resource } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import { lucideArrowLeft } from '@ng-icons/lucide';
+import { lucideArrowLeft, lucideClipboardClock } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
+import type { Crumb } from '../../../layout/breadcrumbs';
 import { CopiesBadge } from '../../../shared/ui/copies-badge';
 import { RetryAlert } from '../../../shared/ui/retry-alert';
 import { formatDateTime } from '../../../shared/utils/date';
@@ -82,6 +83,7 @@ import { MovementService } from './movement.service';
                 [title]="c.bookTitle"
                 [label]="shownLabel(c)"
                 [highlight]="c.copyId"
+                [from]="from()"
               />
             </li>
           }
@@ -112,6 +114,10 @@ export class MovementDetail {
 
   /** Aparte, para no volver a pedirlos si solo cambia el objeto. */
   private readonly movementId = computed(() => this.movement().id);
+  /** Las migas que la página del libro pone delante: vuelven a este movimiento. */
+  protected readonly from = computed((): Crumb[] => [
+    { label: 'Inventario', link: `/inventario/${this.movementId()}`, icon: lucideClipboardClock },
+  ]);
   protected readonly detail = resource({
     params: () => {
       const library = this.library.current();

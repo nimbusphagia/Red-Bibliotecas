@@ -14,11 +14,13 @@ import {
   lucideArrowLeft,
   lucideBriefcase,
   lucideClockAlert,
+  lucideNotebookPen,
 } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
+import type { Crumb } from '../../../layout/breadcrumbs';
 import { RetryAlert } from '../../../shared/ui/retry-alert';
 import { formatDate } from '../../../shared/utils/date';
 import { ROLE_LABEL } from '../../../core/auth/account';
@@ -107,6 +109,7 @@ const ON_LOAN: Status = {
                 [title]="line.bookTitle"
                 [label]="line.label"
                 [highlight]="line.copyId"
+                [from]="from"
               />
               @let status = lineStatus(line);
               <div class="flex flex-col gap-0.5 text-xs text-muted-foreground">
@@ -208,6 +211,10 @@ export class LoanDetail {
   readonly closed = output<void>();
 
   private readonly loanId = computed(() => this.loan().id);
+  /** Las migas que la página del libro pone delante. */
+  protected readonly from: Crumb[] = [
+    { label: 'Préstamos', link: '/prestamos', icon: lucideNotebookPen },
+  ];
   /** Aparte, para no volver a pedirlo si solo cambia el préstamo. */
   private readonly visitorId = computed(() => this.loan().visitorId);
   protected readonly visitor = resource({

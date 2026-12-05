@@ -16,7 +16,7 @@ import {
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { EmptyState, ErrorState } from '../../../shared/ui/empty-state';
-import { setBreadcrumbs } from '../../../layout/breadcrumbs';
+import { type Crumb, setBreadcrumbs } from '../../../layout/breadcrumbs';
 import { PageHeader } from '../../../layout/page-header';
 import { REPUTATIONS } from './visitor';
 import { VisitorLoans } from './visitor-loans';
@@ -61,7 +61,7 @@ import { VisitorService } from './visitor.service';
         >
           <h2 id="loans-heading" [class]="heading">Historial de préstamos</h2>
           <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
-          <app-visitor-loans [visitorId]="v.id" />
+          <app-visitor-loans [visitorId]="v.id" [from]="from()" />
         </section>
 
         <section
@@ -129,12 +129,15 @@ export class VisitorPage {
     ];
   });
 
+  /** Las migas que la página de un libro de su historial pone delante: vuelven aquí. */
+  protected readonly from = computed((): Crumb[] => [
+    { label: 'Préstamos', link: '/prestamos', icon: lucideNotebookPen },
+    { label: 'Visitantes', link: '/prestamos/visitantes', icon: lucideUsers },
+    { label: this.name(), link: `/prestamos/visitantes/${this.id()}`, icon: lucideUser },
+  ]);
+
   constructor() {
-    setBreadcrumbs(() => [
-      { label: 'Préstamos', link: '/prestamos', icon: lucideNotebookPen },
-      { label: 'Visitantes', link: '/prestamos/visitantes', icon: lucideUsers },
-      { label: this.name(), icon: lucideUser },
-    ]);
+    setBreadcrumbs(() => [...this.from().slice(0, -1), { label: this.name(), icon: lucideUser }]);
   }
 
   /** En una fila hasta abajo (apilados si no caben); el historial, más ancho. */

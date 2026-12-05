@@ -22,7 +22,7 @@ import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTextareaImports } from '@spartan-ng/helm/textarea';
 import { ErrorState } from '../../../shared/ui/empty-state';
 import { RetryAlert } from '../../../shared/ui/retry-alert';
-import { setBreadcrumbs } from '../../../layout/breadcrumbs';
+import { originCrumbs, setBreadcrumbs } from '../../../layout/breadcrumbs';
 import { PageHeader } from '../../../layout/page-header';
 import { OptionList } from '../../../shared/forms/option-list';
 import { OptionSearch } from '../../../shared/forms/option-search';
@@ -97,7 +97,9 @@ const bookError = (error: unknown) => {
   template: `
     <app-page-header title="Editar libro" [description]="data.value()?.form?.title">
       <div class="ms-auto flex items-center gap-2">
-        <a hlmBtn variant="outline" size="sm" [routerLink]="bookLink()">Cancelar</a>
+        <a hlmBtn variant="outline" size="sm" [routerLink]="bookLink()" [state]="{ from: origin }"
+          >Cancelar</a
+        >
         <button
           hlmBtn
           type="submit"
@@ -423,6 +425,10 @@ export class BookEditPage {
   private readonly service = inject(BookService);
   private readonly library = inject(WorkingLibrary);
   private readonly router = inject(Router);
+  /** De dónde se llegó al libro; vuelve con él al cancelar o guardar. */
+  protected readonly origin = originCrumbs([
+    { label: 'Libros', link: '/libros', icon: lucideLibrary },
+  ]);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
 
   private readonly id = computed(() => {
@@ -539,7 +545,7 @@ export class BookEditPage {
 
   constructor() {
     setBreadcrumbs(() => [
-      { label: 'Libros', link: '/libros', icon: lucideLibrary },
+      ...this.origin,
       {
         label: this.data.value()?.form.title ?? 'Libro',
         link: `/libros/${this.id()}`,
@@ -581,7 +587,7 @@ export class BookEditPage {
             return undefined;
           }
         }
-        await this.router.navigate(['/libros', id]);
+        await this.router.navigate(['/libros', id], { state: { from: this.origin } });
       } finally {
         this.saving.set(false);
       }
