@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { toCopy, type CopyResponse, type CopyStatus } from '../copies/copy';
+import { toCopy, type CopyResponse } from '../copies/copy';
 import { Session } from '../../../core/auth/session';
 import {
   pageParams,
@@ -95,12 +95,19 @@ interface LabelSuggestionResponse {
   }[];
 }
 
-/** Los que cuenta `copies` en la lista: los que conservan su número. */
-const HELD: CopyStatus[] = ['AVAILABLE', 'ON_LOAN'];
+export interface BookCopyParams {
+  bookId: number;
+  library: Library;
+  limit: number;
+  offset: number;
+}
 
 const OPTIONS_LIMIT = 20;
-/** Lo bastante para traer de una vez las listas cortas (categorías, colecciones...). */
-const ALL_LIMIT = 200;
+/**
+ * Para traer de una vez las listas cortas (categorías, colecciones...): la página
+ * más grande que da SpringLMS, que recorta en silencio las que pidan más.
+ */
+const ALL_LIMIT = 100;
 
 /** Campos de orden en el backend; el título desempata. */
 const SORT_FIELDS: Record<BookSort, string[]> = {
@@ -297,21 +304,22 @@ export class BookService {
     );
   }
 
-  /** Ejemplares del libro en la biblioteca, los mismos que cuenta `copies` en la lista. */
-  async copies(bookId: number, library: Library): Promise<BookCopy[]> {
-    const page = await firstValueFrom(
+  /**
+   * Ejemplares del libro en la biblioteca, por número: los mismos que cuenta `copies`
+   * en la lista, porque SpringLMS da por defecto los que siguen en el inventario.
+   */
+  async copies({ bookId, library, ...page }: BookCopyParams): Promise<Page<BookCopy>> {
+    const model = await firstValueFrom(
       this.http.get<PagedModel<BookCopyResponse>>(`/api/libraries/${library.id}/copies`, {
-        params: this.query({ bookId, size: ALL_LIMIT, sort: 'iteration,asc' }),
+        params: this.query({ bookId, ...pageParams(page), sort: 'iteration,asc' }),
       }),
     );
-    return page.content
-      .filter((c) => HELD.includes(c.status))
-      .map((c): BookCopy => ({
-        ...toCopy(c),
-        libraryName: library.name,
-        shelfId: c.shelfId,
-        shelfName: c.shelfName,
-      }));
+    return toPage(model, (c): BookCopy => ({
+      ...toCopy(c),
+      libraryName: library.name,
+      shelfId: c.shelfId,
+      shelfName: c.shelfName,
+    }));
   }
 
   /**

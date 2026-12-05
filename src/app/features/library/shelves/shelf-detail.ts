@@ -2,13 +2,13 @@ import {
   Component,
   computed,
   effect,
+  ElementRef,
   inject,
   input,
-  linkedSignal,
   output,
-  resource,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
 import {
@@ -25,14 +25,16 @@ import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { plural } from '../../../shared/utils/plural';
 import { CopiesBadge } from '../../../shared/ui/copies-badge';
+import { LoadMore } from '../../../shared/ui/load-more';
 import { RetryAlert } from '../../../shared/ui/retry-alert';
 import { lucideShelvingUnit } from '../../../shared/ui/icons';
 import { debounced } from '../../../shared/utils/debounced';
+import { pagedList } from '../../../shared/utils/paged-list';
 import { CopyActions } from '../copies/copy-actions';
 import { CopyTitle } from '../copies/copy-title';
 import { COPY_LIST, COPY_ROW, shownLabel } from '../copies/copy';
 import { WorkingLibrary } from '../working-library';
-import { type Shelf, type ShelfCopy } from './shelf';
+import type { Shelf } from './shelf';
 import { GeneralShelfIcon } from './general-shelf-icon';
 import { ShelfService } from './shelf.service';
 
@@ -49,6 +51,7 @@ import { ShelfService } from './shelf.service';
     CopyTitle,
     CopiesBadge,
     GeneralShelfIcon,
+    LoadMore,
     RetryAlert,
     NgIcon,
   ],
@@ -136,7 +139,7 @@ import { ShelfService } from './shelf.service';
           message="No se pudieron cargar los ejemplares"
           (retry)="copies.reload()"
         />
-      } @else if (!shown()) {
+      } @else if (!copies.loaded()) {
         <ul role="status" aria-label="Cargando ejemplares" [class]="list">
           @for (i of placeholders; track i) {
             <li [class]="row">
@@ -153,9 +156,9 @@ import { ShelfService } from './shelf.service';
             </li>
           }
         </ul>
-      } @else if (shown()?.length) {
+      } @else if (copies.items().length) {
         <ul [class]="list" aria-label="Ejemplares del estante">
-          @for (c of shown(); track c.id) {
+          @for (c of copies.items(); track c.id) {
             <li [class]="row">
               <span class="tabular-nums">#{{ c.id }}</span>
               <app-copy-title
@@ -165,6 +168,11 @@ import { ShelfService } from './shelf.service';
                 [highlight]="c.id"
               />
               <app-copy-actions [copy]="c" />
+            </li>
+          }
+          @if (copies.hasMore()) {
+            <li class="col-span-full">
+              <app-load-more #end [list]="copies" />
             </li>
           }
         </ul>
@@ -200,27 +208,19 @@ export class ShelfDetail {
   private readonly typed = debounced(computed(() => this.search().trim()));
   /** Al vaciarla (o cambiar de estante) no espera a la pausa. */
   protected readonly query = computed(() => (this.search().trim() ? this.typed() : ''));
-  protected readonly copies = resource({
-    params: () => {
-      const library = this.library.current();
-      return library && { id: this.shelfId(), library, search: this.query() };
-    },
-    loader: ({ params }) => this.service.copies(params.id, params.library, params.search),
-  });
+  private readonly end = viewChild('end', { read: ElementRef<HTMLElement> });
   /**
-   * Los últimos que llegaron. Mientras se busca se quedan los anteriores, en vez
-   * del esqueleto en cada tecla; al cambiar de estante sí se vacía.
+   * Por páginas, al llegar al final. Mientras se busca se quedan los anteriores, en
+   * vez del esqueleto en cada tecla; al cambiar de estante sí se vacía.
    */
-  protected readonly shown = linkedSignal<
-    { id: number; value: ShelfCopy[] | undefined },
-    ShelfCopy[] | undefined
-  >({
-    source: () => ({
-      id: this.shelfId(),
-      value: this.copies.status() === 'resolved' ? this.copies.value() : undefined,
-    }),
-    computation: ({ id, value }, previous) =>
-      value ?? (previous?.source.id === id ? previous.value : undefined),
+  protected readonly copies = pagedList({
+    criteria: () => {
+      const library = this.library.current();
+      return library && { shelfId: this.shelfId(), library, search: this.query() };
+    },
+    load: (params) => this.service.copies(params),
+    end: this.end,
+    keep: (previous, next) => previous.shelfId === next.shelfId,
   });
 
   protected readonly shownLabel = shownLabel;

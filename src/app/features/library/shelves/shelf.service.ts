@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { fold } from '../../../shared/utils/matching';
-import type { Page, PagedModel } from '../../../shared/models';
+import { pageParams, toPage, type Page, type PagedModel } from '../../../shared/models';
 import { toCopy, type CopyResponse } from '../copies/copy';
 import type { Library } from '../working-library';
 import type { Shelf, ShelfCopy, ShelfForm, ShelfStats } from './shelf';
@@ -22,13 +22,15 @@ interface ShelfCopyResponse extends CopyResponse {
   bookTitle: string | null;
 }
 
-const ALL_LIMIT = 200;
-
 export interface ShelfListParams {
   library: Library;
   search: string;
   limit: number;
   offset: number;
+}
+
+export interface ShelfCopyParams extends ShelfListParams {
+  shelfId: number;
 }
 
 const toShelf = (s: ShelfResponse): Shelf => ({
@@ -78,15 +80,21 @@ export class ShelfService {
    * están puestos: por tejuelo y número, y los que no tienen al final, por título.
    * `search` busca en el título o el tejuelo puesto, sin mayúsculas ni tildes.
    */
-  async copies(shelfId: number, library: Library, search = ''): Promise<ShelfCopy[]> {
-    let params = new HttpParams({ fromObject: { size: ALL_LIMIT } });
+  async copies({
+    shelfId,
+    library,
+    search,
+    limit,
+    offset,
+  }: ShelfCopyParams): Promise<Page<ShelfCopy>> {
+    let params = new HttpParams({ fromObject: pageParams({ limit, offset }) });
     if (search) params = params.set('q', search);
     const page = await firstValueFrom(
       this.http.get<PagedModel<ShelfCopyResponse>>(`${this.url(library)}/${shelfId}/copies`, {
         params,
       }),
     );
-    return page.content.map((c) => ({ ...toCopy(c), bookId: c.bookId, bookTitle: c.bookTitle }));
+    return toPage(page, (c) => ({ ...toCopy(c), bookId: c.bookId, bookTitle: c.bookTitle }));
   }
 
   /** Con un nombre que ya tiene otro de la biblioteca, falla con 409. */

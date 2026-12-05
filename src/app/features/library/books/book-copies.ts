@@ -5,14 +5,16 @@ import {
   ElementRef,
   inject,
   input,
-  resource,
   signal,
+  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
+import { LoadMore } from '../../../shared/ui/load-more';
 import { RetryAlert } from '../../../shared/ui/retry-alert';
+import { pagedList } from '../../../shared/utils/paged-list';
 import { CopyActions } from '../copies/copy-actions';
 import { COPY_LIST, COPY_ROW, shownLabel } from '../copies/copy';
 import { BookService } from './book.service';
@@ -37,6 +39,7 @@ const FLASH_MS = 2500;
     CopyActions,
     HlmSkeletonImports,
     LabelText,
+    LoadMore,
     NgIcon,
     RouterLink,
   ],
@@ -51,7 +54,7 @@ const FLASH_MS = 2500;
         message="No se pudieron cargar los ejemplares"
         (retry)="copies.reload()"
       />
-    } @else if (copies.isLoading() || library.libraries.isLoading()) {
+    } @else if (!copies.loaded()) {
       <ul role="status" aria-label="Cargando ejemplares" [class]="list">
         @for (i of placeholders(); track i) {
           <li [class]="row">
@@ -64,7 +67,7 @@ const FLASH_MS = 2500;
       </ul>
     } @else {
       <ul [class]="list">
-        @for (c of copies.value(); track c.id) {
+        @for (c of copies.items(); track c.id) {
           <li [class]="c.id === flashing() ? flashRow : row" [attr.data-copy]="c.id">
             <span class="tabular-nums">#{{ c.id }}</span>
             <span class="flex min-w-0 items-center gap-2">
@@ -96,13 +99,18 @@ const FLASH_MS = 2500;
         } @empty {
           <li class="col-span-full py-3 text-sm text-muted-foreground">No hay ejemplares.</li>
         }
+        @if (copies.hasMore()) {
+          <li class="col-span-full">
+            <app-load-more #end [list]="copies" />
+          </li>
+        }
       </ul>
     }
   `,
 })
 export class BookCopies {
   private readonly service = inject(BookService);
-  protected readonly library = inject(WorkingLibrary);
+  private readonly library = inject(WorkingLibrary);
 
   readonly bookId = input.required<number>();
   /** Los que dice la lista; solo para los placeholders. */
@@ -114,11 +122,16 @@ export class BookCopies {
   protected readonly flashing = signal<number | undefined>(undefined);
 
   constructor() {
-    // Una vez por id, cuando ya está en la lista: lo resalta y lo trae a la vista.
+    // Una vez por id, cuando ya está en la lista (pide páginas hasta que llegue):
+    // lo resalta y lo trae a la vista.
     let shown: number | undefined;
     afterRenderEffect(() => {
       const id = this.highlight();
-      if (!id || id === shown || !this.copies.value().some((c) => c.id === id)) return;
+      if (!id || id === shown || !this.copies.loaded()) return;
+      if (!this.copies.items().some((c) => c.id === id)) {
+        if (this.copies.hasMore() && this.copies.more() === 'idle') this.copies.loadMore();
+        return;
+      }
       shown = id;
       this.flashing.set(id);
       this.host.nativeElement
@@ -128,14 +141,19 @@ export class BookCopies {
     });
   }
 
-  /** Sin biblioteca (aún cargando) no se pide nada. */
-  protected readonly copies = resource({
-    params: () => {
+  private readonly end = viewChild('end', { read: ElementRef<HTMLElement> });
+  /**
+   * Por páginas, al llegar al final; al cambiar de libro se vacía. Sin biblioteca
+   * (aún cargando) no se pide nada.
+   */
+  protected readonly copies = pagedList({
+    criteria: () => {
       const library = this.library.current();
       return library && { bookId: this.bookId(), library };
     },
-    loader: ({ params }) => this.service.copies(params.bookId, params.library),
-    defaultValue: [],
+    load: (params) => this.service.copies(params),
+    end: this.end,
+    keep: (previous, next) => previous.bookId === next.bookId,
   });
 
   /**
