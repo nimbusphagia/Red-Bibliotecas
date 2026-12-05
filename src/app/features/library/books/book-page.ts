@@ -9,11 +9,12 @@ import {
   lucideChevronUp,
   lucidePencil,
   lucideLibrary,
+  lucideHammer,
   lucideNotebookPen,
   lucidePlus,
+  lucideRefreshCw,
   lucideSearchX,
   lucideTag,
-  lucideWrench,
 } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -21,11 +22,11 @@ import { HlmDialogService } from '@spartan-ng/helm/dialog';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { EmptyState, ErrorState } from '../../../shared/ui/empty-state';
-import { plural } from '../../../shared/utils/plural';
+import { StatList, type Stat } from '../../../shared/ui/stat-list';
 import { originCrumbs, setBreadcrumbs } from '../../../layout/breadcrumbs';
 import { PageHeader } from '../../../layout/page-header';
 import { type Chip, OverflowChips } from '../../../shared/ui/overflow-chips';
-import { catalogOf } from './book';
+import { type BookStock, catalogOf } from './book';
 import { BookCopies } from './book-copies';
 import { BookDetails } from './book-details';
 import { BookService } from './book.service';
@@ -56,6 +57,7 @@ import { WorkingLibrary } from '../working-library';
     OverflowChips,
     PageHeader,
     RouterLink,
+    StatList,
   ],
   // En fila ocupa el alto que queda (sobre el padding del layout, que se
   // mantiene): la ficha se ajusta a ese alto y los ejemplares hacen scroll
@@ -95,43 +97,13 @@ import { WorkingLibrary } from '../working-library';
           </span>
         }
         <div class="ms-auto flex items-center gap-3">
-          <!-- Siempre los tres; en cero, apagados. -->
-          @if (stock.value(); as s) {
-            <ul class="flex flex-wrap items-center gap-1.5" aria-label="Ejemplares">
-              <li>
-                <span hlmBadge variant="outline" class="h-7 px-2.5 text-muted-foreground">
-                  <ng-icon [svg]="icons.loaned" aria-hidden="true" />
-                  {{ loaned() }}
-                </span>
-              </li>
-              <li>
-                <span
-                  hlmBadge
-                  variant="outline"
-                  [class]="
-                    'h-7 px-2.5 ' + (s.damaged ? 'text-destructive' : 'text-muted-foreground')
-                  "
-                >
-                  <ng-icon [svg]="icons.damaged" aria-hidden="true" />
-                  {{ damaged() }}
-                </span>
-              </li>
-              <li>
-                <span
-                  hlmBadge
-                  variant="outline"
-                  [class]="
-                    'h-7 px-2.5 ' +
-                    (s.outdatedLabels
-                      ? 'text-amber-700 dark:text-outdated'
-                      : 'text-muted-foreground')
-                  "
-                >
-                  <ng-icon [svg]="icons.outdated" aria-hidden="true" />
-                  {{ outdated() }}
-                </span>
-              </li>
-            </ul>
+          <!-- Como las cifras de la lista de libros; si fallan, no se muestran. -->
+          @if (!stock.error()) {
+            <app-stat-list
+              label="Ejemplares en la biblioteca"
+              [stats]="statCards"
+              [values]="stock.value()"
+            />
             <div class="h-4 w-px bg-border" aria-hidden="true"></div>
           }
           @if (book.value()?.shared) {
@@ -328,18 +300,12 @@ export class BookPage {
     return this.id() === undefined || (error instanceof HttpErrorResponse && error.status === 404);
   });
 
-  protected readonly loaned = computed(() => {
-    const n = this.stock.value()?.loaned ?? 0;
-    return plural(n, 'ejemplar prestado', 'ejemplares prestados');
-  });
-  protected readonly damaged = computed(() => {
-    const n = this.stock.value()?.damaged ?? 0;
-    return plural(n, 'ejemplar dañado', 'ejemplares dañados');
-  });
-  protected readonly outdated = computed(() => {
-    const n = this.stock.value()?.outdatedLabels ?? 0;
-    return plural(n, 'tejuelo desactualizado', 'tejuelos desactualizados');
-  });
+  /** Con los mismos iconos que las cifras de la lista de libros. */
+  protected readonly statCards: Stat<keyof BookStock>[] = [
+    { key: 'loaned', label: 'Prestados', icon: lucideNotebookPen },
+    { key: 'outdatedLabels', label: 'Tejuelos desactualizados', icon: lucideRefreshCw },
+    { key: 'damaged', label: 'Dañados', icon: lucideHammer },
+  ];
   protected readonly catalog = computed(() => {
     const book = this.book.value();
     return book && catalogOf(book.shared);
@@ -404,9 +370,6 @@ export class BookPage {
     add: lucidePlus,
     edit: lucidePencil,
     collapse: lucideChevronUp,
-    loaned: lucideNotebookPen,
-    damaged: lucideWrench,
-    outdated: lucideTag,
     label: lucideTag,
     notFound: lucideSearchX,
   };
