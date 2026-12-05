@@ -96,8 +96,8 @@ const groups = (b: BookListItem): Group[] => [
  * clasificación, cada una en una tarjeta con sus datos en dos columnas del
  * mismo ancho (ver `BY_COLUMNS`). Cada dato lleva su icono, el nombre encima
  * y el valor debajo. Sale todo aunque esté vacío, con «---». En los detalles
- * los valores se cortan en una línea; el botón de la cabecera los abre enteros
- * en un diálogo.
+ * los que tienen valor van en el azul primario, y los valores se cortan en una
+ * línea; el botón de la cabecera los abre enteros en un diálogo.
  */
 @Component({
   selector: 'app-book-details',
@@ -139,18 +139,25 @@ const groups = (b: BookListItem): Group[] => [
               <span
                 class="flex size-8 shrink-0 items-center justify-center rounded-full border"
                 [class.text-muted-foreground]="!f.value"
+                [class]="g.fill && f.value ? highlight : ''"
                 aria-hidden="true"
               >
                 <ng-icon [svg]="f.icon" />
               </span>
               @if (g.truncate && f.names) {
-                <div appPeopleField [label]="f.label" [names]="f.names"></div>
+                <div
+                  appPeopleField
+                  [class.text-primary]="g.fill && f.value"
+                  [label]="f.label"
+                  [names]="f.names"
+                ></div>
               } @else {
                 <div class="min-w-0 text-sm">
                   <dt class="text-xs text-muted-foreground">{{ f.label }}</dt>
                   <dd
                     [class]="g.truncate ? 'truncate' : 'break-words'"
                     [class.text-muted-foreground]="!f.value"
+                    [class.text-primary]="g.fill && f.value"
                     [attr.title]="g.truncate && f.value ? f.value : null"
                   >
                     {{ f.value || '---' }}
@@ -170,6 +177,8 @@ export class BookDetails {
   protected readonly groups = computed(() => groups(this.book()));
   protected readonly byColumns = BY_COLUMNS;
   protected readonly byRows = BY_ROWS;
+  /** El icono de los detalles con valor, en el azul de los botones primarios. */
+  protected readonly highlight = 'border-primary/50 text-primary';
   protected readonly icons = { expand: lucideArrowUpRight };
   private readonly dialog = inject(HlmDialogService);
 

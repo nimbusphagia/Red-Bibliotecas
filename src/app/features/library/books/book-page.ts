@@ -75,10 +75,10 @@ import { WorkingLibrary } from '../working-library';
         @if (label.value(); as code) {
           <p
             pageDescription
-            class="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground"
+            class="mt-1 flex items-center gap-1 text-xs text-muted-foreground"
             title="Tejuelo del libro"
           >
-            <ng-icon [svg]="icons.label" class="shrink-0" aria-hidden="true" />
+            <ng-icon [svg]="icons.label" size="12" class="shrink-0" aria-hidden="true" />
             <span class="sr-only">Tejuelo:</span>
             <app-label-text [text]="code" />
           </p>
