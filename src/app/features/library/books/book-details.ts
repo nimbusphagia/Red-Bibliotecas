@@ -72,20 +72,6 @@ const HUES = [
   'border-hue-10/40 bg-hue-10/15 text-hue-10',
 ];
 
-/** Los mismos tonos, en la tarjeta: solo al pasar el ratón por encima (ver `transition`). */
-const HOVER_HUES = [
-  'group-hover:border-hue-1/40 group-hover:bg-hue-1/15 group-hover:text-hue-1',
-  'group-hover:border-hue-2/40 group-hover:bg-hue-2/15 group-hover:text-hue-2',
-  'group-hover:border-hue-3/40 group-hover:bg-hue-3/15 group-hover:text-hue-3',
-  'group-hover:border-hue-4/40 group-hover:bg-hue-4/15 group-hover:text-hue-4',
-  'group-hover:border-hue-5/40 group-hover:bg-hue-5/15 group-hover:text-hue-5',
-  'group-hover:border-hue-6/40 group-hover:bg-hue-6/15 group-hover:text-hue-6',
-  'group-hover:border-hue-7/40 group-hover:bg-hue-7/15 group-hover:text-hue-7',
-  'group-hover:border-hue-8/40 group-hover:bg-hue-8/15 group-hover:text-hue-8',
-  'group-hover:border-hue-9/40 group-hover:bg-hue-9/15 group-hover:text-hue-9',
-  'group-hover:border-hue-10/40 group-hover:bg-hue-10/15 group-hover:text-hue-10',
-];
-
 /** Campos de la ficha por tarjetas; salen todos, aunque estén vacíos. */
 const groups = (b: BookListItem): Group[] => [
   {
@@ -138,7 +124,7 @@ const groups = (b: BookListItem): Group[] => [
   template: `
     @for (g of groups(); track g.title; let i = $index) {
       <section
-        class="group flex shrink-0 flex-col rounded-sm border border-dashed border-foreground/25"
+        class="flex shrink-0 flex-col rounded-sm border border-dashed border-foreground/25"
         [attr.aria-labelledby]="'details-' + i"
       >
         <div class="flex h-11 shrink-0 items-center justify-between gap-4 px-4">
@@ -165,7 +151,7 @@ const groups = (b: BookListItem): Group[] => [
           @for (f of g.fields; track f.label; let j = $index) {
             <div class="mb-3 flex min-w-0 items-center gap-2.5">
               <span
-                class="flex size-8 shrink-0 items-center justify-center rounded-full border transition-colors duration-300"
+                class="flex size-8 shrink-0 items-center justify-center rounded-full border"
                 [class]="f.value ? hues[j % hues.length] : 'text-muted-foreground'"
                 aria-hidden="true"
               >
@@ -199,10 +185,10 @@ export class BookDetails {
   protected readonly byColumns = BY_COLUMNS;
   protected readonly byRows = BY_ROWS;
   /**
-   * El icono de cada dato con valor, de un tono de la paleta (en los detalles, el
-   * mismo que en el diálogo), al pasar el ratón por la tarjeta.
+   * El icono de cada dato con valor, de un tono de la paleta (en los detalles,
+   * el mismo que en el diálogo).
    */
-  protected readonly hues = HOVER_HUES;
+  protected readonly hues = HUES;
   protected readonly icons = { expand: lucideArrowUpRight };
   private readonly dialog = inject(HlmDialogService);
 
