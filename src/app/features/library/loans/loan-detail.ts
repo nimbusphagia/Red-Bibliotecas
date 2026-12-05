@@ -130,7 +130,6 @@ const ON_LOAN: Status = {
                 size="icon-sm"
                 class="size-7"
                 [variant]="line.resolvedAt ? 'outline' : 'default'"
-                [class]="line.resolvedAt ? '' : returnButton"
                 [disabled]="!!line.resolvedAt || returning()"
                 [attr.aria-label]="'Devolver el ejemplar ' + line.copyId"
                 hlmTooltip="Devolver"
@@ -244,9 +243,6 @@ export class LoanDetail {
   protected readonly list = `${COPY_LIST} grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-3 @lg:grid-cols-[auto_minmax(0,1fr)_9rem_auto] @lg:gap-x-6 @2xl:grid-cols-[auto_minmax(0,1fr)_11rem_auto]`;
   protected readonly row = COPY_ROW;
   protected readonly goneRow = GONE_COPY_ROW;
-  /** Como en los ejemplares de un libro. */
-  protected readonly returnButton =
-    '[--primary:white] [--primary-foreground:black] dark:[--primary:var(--foreground)]';
 
   protected readonly cardHeading = 'text-xs font-medium text-muted-foreground';
 
