@@ -9,6 +9,7 @@ import {
   type VisitorFilters,
   type VisitorForm,
   type VisitorRole,
+  type VisitorStats,
 } from './visitor';
 
 interface RoleResponse {
@@ -30,6 +31,13 @@ interface VisitorResponse {
   grade: GradeResponse | null;
   active: boolean;
   reputation: Reputation;
+}
+
+interface SummaryResponse {
+  total: number;
+  reputation: Partial<Record<Reputation, number>>;
+  withIncidents: number;
+  withOverdueLoans: number;
 }
 
 export interface VisitorListParams extends VisitorFilters {
@@ -84,11 +92,28 @@ export class VisitorService {
     if (p.search) params = params.set('search', p.search);
     if (p.role) params = params.set('roleId', p.role.id);
     if (p.grade) params = params.set('gradeId', p.grade.id);
+    for (const r of p.reputation ?? []) params = params.append('reputation', r);
 
     const page = await firstValueFrom(
       this.http.get<PagedModel<VisitorResponse>>(this.url('visitors'), { params }),
     );
     return { items: page.content.map(toVisitor), total: page.page.totalElements };
+  }
+
+  /** De los activos, sin más filtros. */
+  async stats(): Promise<VisitorStats> {
+    const s = await firstValueFrom(
+      this.http.get<SummaryResponse>(this.url('visitors/summary'), {
+        params: { active: true },
+      }),
+    );
+    return {
+      total: s.total,
+      reliable: s.reputation.RELIABLE ?? 0,
+      atRisk: s.reputation.AT_RISK ?? 0,
+      withOverdueLoans: s.withOverdueLoans,
+      withIncidents: s.withIncidents,
+    };
   }
 
   async detail(id: number): Promise<Visitor> {

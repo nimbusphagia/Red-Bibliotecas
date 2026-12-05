@@ -26,6 +26,15 @@ export interface Visitor {
   reputation: Reputation;
 }
 
+/** Cifras de los visitantes activos de la institución. */
+export interface VisitorStats {
+  total: number;
+  reliable: number;
+  atRisk: number;
+  withOverdueLoans: number;
+  withIncidents: number;
+}
+
 export interface VisitorForm {
   name: string;
   roleId: number;
@@ -35,4 +44,6 @@ export interface VisitorForm {
 export interface VisitorFilters {
   role?: Option;
   grade?: Option;
+  /** Cualquiera de ellas; sin ninguna, todas. */
+  reputation?: Reputation[];
 }

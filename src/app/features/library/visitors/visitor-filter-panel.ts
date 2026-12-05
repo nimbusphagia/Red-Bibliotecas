@@ -2,11 +2,12 @@ import { Component, inject, resource, type WritableSignal } from '@angular/core'
 import { NgIcon } from '@ng-icons/core';
 import { lucideSlidersHorizontal } from '@ng-icons/lucide';
 import { BrnDialogRef, injectBrnDialogContext } from '@spartan-ng/brain/dialog';
+import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
-import type { VisitorFilters } from './visitor';
+import { REPUTATIONS, type Reputation, type VisitorFilters } from './visitor';
 import { VisitorService } from './visitor.service';
 
 export interface VisitorFilterPanelData {
@@ -16,11 +17,18 @@ export interface VisitorFilterPanelData {
 /**
  * Diálogo de filtros de visitantes:
  * `inject(HlmDialogService).open(VisitorFilterPanel, { context: { filters } })`.
- * Cada cambio se aplica al momento. El rol no está: va en la lista.
+ * Cada cambio se aplica al momento. La reputación también está en la lista, de a una.
  */
 @Component({
   selector: 'app-visitor-filter-panel',
-  imports: [HlmButtonImports, HlmDialogImports, HlmFieldImports, HlmNativeSelectImports, NgIcon],
+  imports: [
+    HlmBadgeImports,
+    HlmButtonImports,
+    HlmDialogImports,
+    HlmFieldImports,
+    HlmNativeSelectImports,
+    NgIcon,
+  ],
   host: { class: 'flex flex-col gap-6' },
   template: `
     @let f = filters();
@@ -32,6 +40,23 @@ export interface VisitorFilterPanelData {
     </div>
 
     <div hlmFieldGroup class="gap-5">
+      <div hlmField>
+        <label hlmFieldLabel for="filter-role">Rol</label>
+        <hlm-native-select
+          class="w-full"
+          selectId="filter-role"
+          [value]="f.role?.id?.toString() ?? ''"
+          (valueChange)="set({ role: find(roles.value(), $event) })"
+        >
+          <option hlmNativeSelectOption value="">Todos</option>
+          @for (o of roles.value(); track o.id) {
+            <option hlmNativeSelectOption [value]="o.id" [selected]="o.id === f.role?.id">
+              {{ o.label }}
+            </option>
+          }
+        </hlm-native-select>
+      </div>
+
       <div hlmField>
         <label hlmFieldLabel for="filter-grade">Grado</label>
         <hlm-native-select
@@ -48,10 +73,42 @@ export interface VisitorFilterPanelData {
           }
         </hlm-native-select>
       </div>
+
+      <!-- Varias a la vez; sin ninguna, todas. -->
+      <div hlmField role="group" aria-labelledby="filter-reputation">
+        <span hlmFieldLabel id="filter-reputation">Reputación</span>
+        <ul class="flex flex-wrap gap-2">
+          @for (key of reputationKeys; track key) {
+            @let pressed = !!f.reputation?.includes(key);
+            <li class="flex">
+              <button
+                hlmBadge
+                type="button"
+                variant="outline"
+                class="h-7 px-2.5 hover:bg-accent hover:text-accent-foreground"
+                [class]="
+                  pressed
+                    ? 'border-primary bg-accent text-accent-foreground'
+                    : 'border-foreground/35 text-foreground/80'
+                "
+                [attr.aria-pressed]="pressed"
+                (click)="toggleReputation(key)"
+              >
+                {{ reputations[key].label }}
+              </button>
+            </li>
+          }
+        </ul>
+      </div>
     </div>
 
     <div hlmDialogFooter>
-      <button hlmBtn type="button" variant="outline" (click)="set({ grade: undefined })">
+      <button
+        hlmBtn
+        type="button"
+        variant="outline"
+        (click)="set({ role: undefined, grade: undefined, reputation: undefined })"
+      >
         Limpiar
       </button>
       <button hlmBtn type="button" (click)="ref.close()">Listo</button>
@@ -64,6 +121,10 @@ export class VisitorFilterPanel {
   protected readonly filters = injectBrnDialogContext<VisitorFilterPanelData>().filters;
   protected readonly filtersIcon = lucideSlidersHorizontal;
 
+  protected readonly roles = resource({
+    loader: () => this.service.roles(),
+    defaultValue: [],
+  });
   protected readonly grades = resource({
     loader: () => this.service.grades(),
     defaultValue: [],
@@ -75,6 +136,21 @@ export class VisitorFilterPanel {
     value: string | null | undefined,
   ): T | undefined {
     return value ? options.find((o) => o.id === Number(value)) : undefined;
+  }
+
+  protected readonly reputations = REPUTATIONS;
+  protected readonly reputationKeys = Object.keys(REPUTATIONS) as Reputation[];
+
+  /**
+   * Pone o quita una, en el orden de `REPUTATIONS` (así se leen en el chip); sin ninguna,
+   * el filtro deja de estar puesto.
+   */
+  protected toggleReputation(r: Reputation) {
+    const current = this.filters().reputation ?? [];
+    const next = this.reputationKeys.filter((key) =>
+      key === r ? !current.includes(r) : current.includes(key),
+    );
+    this.set({ reputation: next.length ? next : undefined });
   }
 
   protected set(patch: VisitorFilters) {
