@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { lucideLibrary, lucidePlus } from '@ng-icons/lucide';
+import { lucideArrowRightLeft, lucideLibrary, lucidePlus } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialogService } from '@spartan-ng/helm/dialog';
 import { HlmSeparatorImports } from '@spartan-ng/helm/separator';
@@ -62,16 +62,23 @@ import { ShelfService } from './shelf.service';
           <app-stat-list label="Resumen de estantes" [stats]="statCards" [values]="stats.value()" />
           <hlm-separator orientation="vertical" />
         }
-        <button
-          hlmBtn
-          type="button"
-          size="sm"
-          [disabled]="!library.current()"
-          (click)="openDialog()"
-        >
-          <ng-icon [svg]="icons.add" strokeWidth="2.75" />
-          Nuevo
-        </button>
+        <div class="flex gap-2">
+          <!-- Aún no hace nada. -->
+          <button hlmBtn type="button" variant="outline" size="sm" [disabled]="!library.current()">
+            <ng-icon [svg]="icons.reorganize" />
+            Reorganizar
+          </button>
+          <button
+            hlmBtn
+            type="button"
+            size="sm"
+            [disabled]="!library.current()"
+            (click)="openDialog()"
+          >
+            <ng-icon [svg]="icons.add" strokeWidth="2.75" />
+            Nuevo
+          </button>
+        </div>
       </div>
       <ng-template #card let-shelf>
         <app-shelf-item
@@ -97,7 +104,11 @@ export class ShelfList {
   private readonly dialog = inject(HlmDialogService);
   protected readonly library = inject(WorkingLibrary);
 
-  protected readonly icons = { shelves: lucideShelvingUnit, add: lucidePlus };
+  protected readonly icons = {
+    shelves: lucideShelvingUnit,
+    add: lucidePlus,
+    reorganize: lucideArrowRightLeft,
+  };
 
   protected readonly search = signal('');
   private readonly query = debounced(this.search);

@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { Page, PagedModel } from '../../../shared/models';
-import type { LabelState } from '../books/book';
+import type { CopyStatus, LabelState } from '../books/book';
 import type { Library } from '../working-library';
 import type { Shelf, ShelfCopy, ShelfForm, ShelfStats } from './shelf';
 
@@ -21,6 +21,8 @@ interface CopyResponse {
   bookId: number;
   bookTitle: string | null;
   copyNumber: number;
+  status: CopyStatus;
+  damagedAt: string | null;
   label: { state: LabelState; text: string | null; placedText: string | null };
 }
 
@@ -99,6 +101,8 @@ export class ShelfService {
       bookId: c.bookId,
       bookTitle: c.bookTitle,
       copyNumber: c.copyNumber,
+      damaged: c.damagedAt !== null,
+      onLoan: c.status === 'ON_LOAN',
       labelState: c.label.state,
       label: c.label.placedText ?? c.label.text,
     }));

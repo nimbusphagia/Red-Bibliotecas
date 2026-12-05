@@ -21,6 +21,9 @@ export interface ShelfCopy {
   bookId: number;
   bookTitle: string | null;
   copyNumber: number;
+  /** Con el daño sin reparar. */
+  damaged: boolean;
+  onLoan: boolean;
   labelState: LabelState;
   /** El tejuelo que tiene puesto o, sin él, el que toca; `null` sin patrón. */
   label: string | null;

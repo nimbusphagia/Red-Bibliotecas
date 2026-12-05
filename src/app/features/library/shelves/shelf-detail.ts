@@ -13,10 +13,13 @@ import {
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
+  lucideArrowDown,
   lucideArrowLeft,
   lucideArrowRightLeft,
+  lucideArrowUp,
   lucideBadgeCheck,
   lucideBookCopy,
+  lucideFlag,
   lucideHammer,
   lucidePencil,
   lucideRefreshCw,
@@ -24,7 +27,9 @@ import {
 } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
 import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
+import { HlmSeparatorImports } from '@spartan-ng/helm/separator';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { lucideShelvingUnit } from '../../../shared/ui/icons';
@@ -41,7 +46,9 @@ import { ShelfService } from './shelf.service';
   imports: [
     HlmBadgeImports,
     HlmButtonImports,
+    HlmDropdownMenuImports,
     HlmInputGroupImports,
+    HlmSeparatorImports,
     HlmSkeletonImports,
     HlmTooltipImports,
     LabelText,
@@ -110,12 +117,13 @@ import { ShelfService } from './shelf.service';
               </span>
             }
           </div>
+          <hlm-separator orientation="vertical" class="mx-2 h-5" />
           <button
             hlmBtn
             type="button"
             variant="outline"
             size="xs"
-            class="ms-2 h-7 px-2.5"
+            class="h-7 px-2.5"
             (click)="edit.emit()"
           >
             <ng-icon [svg]="icons.edit" />
@@ -158,9 +166,10 @@ import { ShelfService } from './shelf.service';
                 <div hlmSkeleton class="h-4 w-40"></div>
                 <div hlmSkeleton class="h-3 w-24"></div>
               </div>
-              <div class="flex gap-2">
-                <div hlmSkeleton class="size-7 rounded-md"></div>
-                <div hlmSkeleton class="size-7 rounded-md"></div>
+              <div class="flex justify-end gap-2">
+                @for (b of actionPlaceholders; track b) {
+                  <div hlmSkeleton class="size-7 rounded-md"></div>
+                }
               </div>
             </li>
           }
@@ -189,9 +198,35 @@ import { ShelfService } from './shelf.service';
               <!-- Como en los ejemplares de la página del libro; aún no hacen nada. -->
               <div
                 role="group"
-                class="flex shrink-0 gap-2 [&>button]:size-7"
+                class="flex shrink-0 items-center justify-end gap-2 [&>button]:size-7"
                 [attr.aria-label]="'Acciones del ejemplar ' + c.id"
               >
+                @if (c.damaged) {
+                  <button
+                    hlmBtn
+                    type="button"
+                    variant="outline"
+                    class="border-damaged/50 text-damaged hover:text-damaged dark:border-damaged/50"
+                    size="icon-sm"
+                    aria-label="Reparar"
+                    hlmTooltip="Reparar"
+                  >
+                    <ng-icon [svg]="icons.repair" />
+                  </button>
+                } @else {
+                  <button
+                    hlmBtn
+                    type="button"
+                    variant="outline"
+                    size="icon-sm"
+                    aria-label="Reportar"
+                    hlmTooltip="Reportar"
+                    [hlmDropdownMenuTrigger]="report"
+                    align="end"
+                  >
+                    <ng-icon [svg]="icons.report" />
+                  </button>
+                }
                 <button
                   hlmBtn
                   type="button"
@@ -214,6 +249,17 @@ import { ShelfService } from './shelf.service';
                 >
                   <ng-icon [svg]="label.icon" />
                 </button>
+                @let loan = loanAction(c);
+                <button
+                  hlmBtn
+                  type="button"
+                  [variant]="c.onLoan ? 'default' : 'outline'"
+                  size="icon-sm"
+                  [attr.aria-label]="loan.label"
+                  [hlmTooltip]="loan.label"
+                >
+                  <ng-icon [svg]="loan.icon" />
+                </button>
               </div>
             </li>
           }
@@ -228,6 +274,13 @@ import { ShelfService } from './shelf.service';
         </p>
       }
     </section>
+
+    <ng-template #report>
+      <div hlmDropdownMenu>
+        <button hlmDropdownMenuItem type="button">Perdido</button>
+        <button hlmDropdownMenuItem type="button">Dañado</button>
+      </div>
+    </ng-template>
   `,
 })
 export class ShelfDetail {
@@ -277,13 +330,16 @@ export class ShelfDetail {
   protected readonly labelActions = LABEL_ACTIONS;
   protected readonly labelButton = LABEL_BUTTON;
   protected readonly placeholders = [1, 2, 3];
+  protected readonly actionPlaceholders = [1, 2, 3, 4];
   protected readonly icons = {
     back: lucideArrowLeft,
     edit: lucidePencil,
     copies: lucideBookCopy,
-    move: lucideArrowRightLeft,
     shelf: lucideShelvingUnit,
     general: lucideBadgeCheck,
+    repair: lucideHammer,
+    report: lucideFlag,
+    move: lucideArrowRightLeft,
     search: lucideSearch,
   };
 
@@ -311,6 +367,12 @@ export class ShelfDetail {
       },
     ];
   });
+
+  protected loanAction(c: ShelfCopy) {
+    return c.onLoan
+      ? { label: 'Devolver', icon: lucideArrowDown }
+      : { label: 'Prestar', icon: lucideArrowUp };
+  }
 
   protected copiesLabel(n: number) {
     return n === 1 ? '1 ejemplar' : `${n} ejemplares`;

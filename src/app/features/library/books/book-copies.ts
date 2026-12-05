@@ -163,7 +163,6 @@ const FLASH_MS = 2500;
                 type="button"
                 [variant]="c.status === 'ON_LOAN' ? 'default' : 'outline'"
                 size="icon-sm"
-                [class]="c.status === 'ON_LOAN' ? returnButton : ''"
                 [attr.aria-label]="loan.label"
                 [hlmTooltip]="loan.label"
               >
@@ -235,9 +234,6 @@ export class BookCopies {
     'col-span-full grid grid-cols-subgrid items-center rounded-md border bg-muted/40 px-3 py-2 text-sm transition-[background-color,border-color,box-shadow] duration-700';
   /** La fila de `highlight`, mientras dura el resaltado. */
   protected readonly flashRow = `${this.row} border-primary/60 bg-primary/10 ring-2 ring-primary/30`;
-  /** Devolver, en blanco (en oscuro, el crema del texto). */
-  protected readonly returnButton =
-    '[--primary:white] [--primary-foreground:black] dark:[--primary:var(--foreground)]';
   protected readonly labelActions = LABEL_ACTIONS;
   protected readonly labelButton = LABEL_BUTTON;
   protected readonly icons = {
