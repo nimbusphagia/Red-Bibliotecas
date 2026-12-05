@@ -3,8 +3,10 @@ import { NgIcon } from '@ng-icons/core';
 import { lucideBookCopy, lucideCalendar, lucideCalendarClock } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmItemImports } from '@spartan-ng/helm/item';
+import { formatDate } from '../../../shared/utils/date';
+import { plural } from '../../../shared/utils/plural';
 import { StatusBadge } from '../../../shared/ui/status-badge';
-import { LOAN_STATUSES, loanDate, type Loan } from './loan';
+import { LOAN_STATUSES, type Loan } from './loan';
 
 /**
  * Tarjeta de la lista de préstamos: el visitante, el id, el estado, los ejemplares y las
@@ -60,11 +62,11 @@ export class LoanItem {
   protected readonly statuses = LOAN_STATUSES;
   protected readonly facts = computed(() => {
     const l = this.loan();
-    const copies = l.lineCount === 1 ? '1 ejemplar' : `${l.lineCount} ejemplares`;
+    const copies = plural(l.lineCount, 'ejemplar', 'ejemplares');
     return [
       { label: 'Ejemplares', icon: lucideBookCopy, value: copies },
-      { label: 'Prestado', icon: lucideCalendar, value: loanDate(l.createdAt) },
-      { label: 'Vence', icon: lucideCalendarClock, value: loanDate(l.expiresBy) },
+      { label: 'Prestado', icon: lucideCalendar, value: formatDate(l.createdAt) },
+      { label: 'Vence', icon: lucideCalendarClock, value: formatDate(l.expiresBy) },
     ];
   });
 }

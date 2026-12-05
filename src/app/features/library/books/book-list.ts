@@ -1,63 +1,36 @@
-import {
-  Component,
-  ElementRef,
-  computed,
-  inject,
-  resource,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { Component, computed, inject, resource, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
-  lucideArrowDown,
-  lucideArrowUp,
   lucideBookCopy,
-  lucideCircleAlert,
-  lucideCircleX,
   lucideHammer,
   lucideLibrary,
-  lucideLoaderCircle,
   lucidePlus,
   lucideRefreshCw,
-  lucideSearch,
-  lucideSearchX,
-  lucideSlidersHorizontal,
 } from '@ng-icons/lucide';
-import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialogService } from '@spartan-ng/helm/dialog';
-import { HlmEmptyImports } from '@spartan-ng/helm/empty';
-import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
-import { HlmItemImports } from '@spartan-ng/helm/item';
 import { HlmSeparatorImports } from '@spartan-ng/helm/separator';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
-import { PageHeader } from '../../../layout/page-header';
+import { ListPage } from '../../../layout/list-page';
 import { QuickFilter } from '../../../shared/forms/quick-filter';
-import type { Option, Sort, SortOption } from '../../../shared/models';
+import type { Option } from '../../../shared/models';
+import { FilterButton, FilterChip } from '../../../shared/ui/filter-button';
 import { lucideShelvingUnit } from '../../../shared/ui/icons';
 import { StatList, type Stat } from '../../../shared/ui/stat-list';
 import { debounced } from '../../../shared/utils/debounced';
 import { matching } from '../../../shared/utils/matching';
 import { pagedList } from '../../../shared/utils/paged-list';
-import { stuckBar } from '../../../shared/utils/stuck-bar';
-import type { BookSort, CatalogStats } from './book';
-import { BOOK_COLUMNS, BookItem } from './book-item';
-import { BookService } from './book.service';
 import { WorkingLibrary } from '../working-library';
+import type { CatalogStats } from './book';
+import { BookItem } from './book-item';
+import { BookService } from './book.service';
 import {
   FilterPanel,
   toBookParams,
   type CatalogFilters,
   type FilterPanelData,
 } from './filters/filter-panel';
-
-const SORTS: SortOption<BookSort>[] = [
-  { key: 'title', label: 'Título', defaultDir: 'asc' },
-  // Por el autor principal (primer escritor).
-  { key: 'author', label: 'Autor', defaultDir: 'asc' },
-  { key: 'publisher', label: 'Editorial', defaultDir: 'asc' },
-];
 
 type QuickKey = 'author' | 'publisher' | 'category' | 'subcategory';
 
@@ -71,39 +44,37 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
   ['subcategory', 'Subcategoría'],
 ];
 
+/** Catálogo de la biblioteca de trabajo, por título. */
 @Component({
   selector: 'app-book-list',
   imports: [
     BookItem,
-    HlmBadgeImports,
+    FilterButton,
+    FilterChip,
     HlmButtonImports,
-    HlmEmptyImports,
-    HlmInputGroupImports,
-    HlmItemImports,
     HlmSeparatorImports,
     HlmSkeletonImports,
+    ListPage,
     NgIcon,
-    PageHeader,
     QuickFilter,
     RouterLink,
     StatList,
   ],
-  // Con libros, sin el padding inferior del layout: la lista llega al borde de
-  // la pantalla. Sin libros (o con error) se queda, para que el aviso respire.
-  host: {
-    class: 'flex flex-1 flex-col gap-5',
-    '[class.-mb-6]': 'showList()',
-    '[class.md:-mb-10]': 'showList()',
-  },
+  host: { class: 'contents' },
   template: `
-    <app-page-header
-      #header
-      class="pt-2 md:pt-3 [&_p]:mt-1.5"
+    <app-list-page
       title="Libros"
-      [icon]="icons.books"
       description="Busca en el catálogo de la biblioteca y consulta los ejemplares de cada libro."
+      searchLabel="Buscar libros"
+      searchPlaceholder="Buscar por título, autor, editorial, serie..."
+      wideSearch
+      wideCards
+      [icon]="icons.books"
+      [list]="books"
+      [waiting]="library.libraries.isLoading()"
+      [(search)]="search"
     >
-      <div class="ms-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-3">
+      <div pageAction class="ms-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-3">
         <!-- Cifras de la biblioteca, sin filtros; si fallan, no se muestran. -->
         @if (!stats.error()) {
           <app-stat-list
@@ -125,264 +96,60 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
           </a>
         </div>
       </div>
-    </app-page-header>
-
-    <!--
-        Botón de filtros y filtros rápidos a la izquierda y el buscador a la derecha;
-        en pantallas estrechas el buscador va en su propia fila, encima.
-        La página hace scroll entera: la cabecera se va y esta barra se queda
-        pegada arriba, con fondo de borde a borde (los márgenes negativos
-        compensan el padding del layout y el suyo propio). El sticky se pega
-        dentro del padding superior del layout (pt-2 / md:pt-3): el top negativo
-        lo anula para que no quede una franja por la que se vean las tarjetas.
-        Ya pegada, lleva sombra y menos padding; el margen inferior compensa lo que quita
-        (el superior no cambia) para que su hueco en la página no varíe y nada salte.
-      -->
-    <div
-      #bar
-      class="sticky -top-2 z-10 -mx-6 -mt-5 flex flex-wrap items-start gap-x-3 gap-y-3 bg-background px-6 transition-[padding,margin,box-shadow] md:-top-3 md:-mx-10 md:px-10"
-      [class]="stuck() ? '-mb-1 border-b py-4 shadow-lg' : '-mb-5 border-b border-transparent py-6'"
-    >
-      <div class="flex min-w-0 flex-1 items-start gap-3">
-        <button
-          hlmBtn
-          type="button"
-          variant="outline"
-          size="icon-sm"
-          class="relative mt-0.5 size-7 shrink-0"
-          [attr.aria-label]="
-            activeFilters() > 0 ? 'Filtros (' + activeFilters() + ' activos)' : 'Filtros'
-          "
-          title="Filtros"
-          (click)="openFilters()"
-        >
-          <ng-icon [svg]="icons.filters" />
-          @if (activeFilters() > 0) {
-            <span
-              hlmBadge
-              aria-hidden="true"
-              class="absolute -end-1.5 -top-1.5 h-4 min-w-4 px-1 tabular-nums"
-            >
-              {{ activeFilters() }}
-            </span>
-          }
-        </button>
-
-        <!--
-            Filtros rápidos, cada uno en su sitio esté puesto o no, y tras ellos el
-            resto de los aplicados (clic en uno lo quita).
-          -->
-        <ul class="flex min-w-0 flex-1 flex-wrap gap-2 py-0.5" aria-label="Filtros">
-          @for (q of quickFilters; track q.key) {
-            <li class="flex max-w-full">
-              <app-quick-filter
-                [name]="q.name"
-                [value]="filters()[q.key]"
-                [fetchOptions]="q.fetch"
-                [emptyText]="
-                  q.key === 'subcategory' && !filters().category
-                    ? 'Elige antes una categoría.'
-                    : undefined
-                "
-                (picked)="setFilter(q.key, $event)"
-                (cleared)="removeFilter(q.key)"
-              />
-            </li>
-          }
-          @for (chip of chips(); track chip.key) {
-            @if (!isQuick(chip.key)) {
-              <li>
-                <button
-                  hlmBadge
-                  type="button"
-                  variant="outline"
-                  class="h-7 max-w-full px-2.5 hover:bg-accent hover:text-accent-foreground"
-                  [attr.aria-label]="'Quitar filtro ' + chip.name + ': ' + chip.label"
-                  (click)="removeFilter(chip.key)"
-                >
-                  <ng-icon [svg]="icons.remove" class="text-muted-foreground" aria-hidden="true" />
-                  <span class="text-muted-foreground">{{ chip.name }}:</span>
-                  <span class="truncate">{{ chip.label }}</span>
-                </button>
-              </li>
-            }
-          }
-        </ul>
-      </div>
-
-      <div
-        hlmInputGroup
-        class="order-first h-8 w-full shrink-0 @2xl/main:order-none @2xl/main:w-112"
-      >
-        <input
-          #searchBox
-          hlmInputGroupInput
-          class="h-8"
-          type="search"
-          aria-label="Buscar libros"
-          placeholder="Buscar por título, autor, editorial, serie..."
-          [value]="search()"
-          (input)="search.set(searchBox.value)"
-        />
-        <div hlmInputGroupAddon>
-          <ng-icon [svg]="icons.search" />
-        </div>
-      </div>
-    </div>
-
-    @if (books.error()) {
-      <div hlmEmpty role="alert" class="border">
-        <div hlmEmptyHeader>
-          <div hlmEmptyMedia variant="icon"><ng-icon [svg]="icons.error" /></div>
-          <div hlmEmptyTitle>No se pudo cargar la lista</div>
-          <div hlmEmptyDescription>Revisa tu conexión e inténtalo de nuevo.</div>
-        </div>
-        <div hlmEmptyContent>
-          <button hlmBtn type="button" variant="outline" (click)="books.reload()">
-            Reintentar
-          </button>
-        </div>
-      </div>
-    } @else if (showList()) {
+      <li class="flex">
+        <app-filter-button [count]="activeFilters()" (opened)="openFilters()" />
+      </li>
       <!--
-        La lista ocupa todo el alto que queda, aunque tenga pocas filas, sobre
-        un fondo algo más claro y de borde a borde que la separa de la cabecera
-        y el buscador, pegada al borde inferior de la barra sticky.
+        Filtros rápidos, cada uno en su sitio esté puesto o no, y tras ellos el
+        resto de los aplicados (clic en uno lo quita).
       -->
-      <div class="-mx-6 flex flex-1 gap-6 border-t bg-surface px-6 pt-7 md:-mx-10 md:px-10">
-        <!--
-          Cabecera y tarjetas en una misma columna; el scroll lo lleva la página.
-          Las listas son \`relative\` para que los \`sr-only\` (absolutos) de las filas
-          queden dentro de ellas y no alarguen el scroll.
-        -->
-        <div class="flex min-w-0 flex-1 flex-col">
-          <div class="flex flex-1 flex-col gap-4">
-            <!-- La cabecera sigue visible al cargar para que no salte al reordenar. -->
-            @if (showHeader) {
-              <div
-                [class]="
-                  cols.row +
-                  ' shrink-0 rounded-md border bg-card px-4 py-3 text-sm font-medium text-muted-foreground'
-                "
-              >
-                @for (o of sorts; track o.key) {
-                  <span [class]="sortCols[o.key]">
-                    <button
-                      type="button"
-                      class="flex w-fit items-center gap-1 hover:text-foreground"
-                      [class.text-foreground]="sort().by === o.key"
-                      (click)="sortBy(o)"
-                    >
-                      {{ o.label }}
-                      @if (sort().by === o.key) {
-                        <ng-icon [svg]="sort().dir === 'asc' ? icons.asc : icons.desc" />
-                        <span class="sr-only">
-                          {{ sort().dir === 'asc' ? '(orden ascendente)' : '(orden descendente)' }}
-                        </span>
-                      }
-                    </button>
-                  </span>
-                }
-                <span [class]="cols.copies">Ejemplares</span>
-              </div>
-            }
-            @if (skeleton()) {
-              <ul
-                role="status"
-                aria-label="Cargando"
-                class="relative grid grid-cols-1 content-start gap-5 pb-5 @2xl/main:grid-cols-2"
-              >
-                @for (i of placeholders; track i) {
-                  <!-- Las tres líneas de la tarjeta, con sus mismas medidas. -->
-                  <li [class]="cardCell + ' flex-col gap-3 rounded-sm border bg-card p-4'">
-                    <div class="flex h-5 items-center">
-                      <div hlmSkeleton class="h-4 w-2/5"></div>
-                    </div>
-                    <div class="flex h-4 items-center gap-4">
-                      <div hlmSkeleton class="h-3 w-32"></div>
-                      <div hlmSkeleton class="h-3 w-24"></div>
-                      <div hlmSkeleton class="h-3 w-20"></div>
-                    </div>
-                    <div class="flex gap-1.5 border-t pt-3">
-                      <div hlmSkeleton class="h-6 w-28 rounded-full"></div>
-                      <div hlmSkeleton class="h-6 w-20 rounded-full"></div>
-                      <div hlmSkeleton class="h-6 w-16 rounded-full"></div>
-                    </div>
-                  </li>
-                }
-              </ul>
-            } @else {
-              <!--
-                Las filas de la rejilla miden lo que la tarjeta más alta. Arriba y
-                abajo, lo mismo que entre ellas: 20px.
-              -->
-              <!--
-                Con otra búsqueda en camino se siguen viendo los resultados anteriores,
-                atenuados (con un retraso, para que una respuesta rápida no parpadee).
-              -->
-              <div
-                class="relative flex flex-col gap-y-5 pb-5 transition-opacity"
-                [class]="books.isLoading() ? 'opacity-50 delay-200' : 'delay-0'"
-                [attr.aria-busy]="books.isLoading()"
-              >
-                <ul hlmItemGroup class="grid auto-rows-fr grid-cols-1 gap-5 @2xl/main:grid-cols-2">
-                  @for (book of books.items(); track book.id) {
-                    <li [class]="cardCell">
-                      <app-book-item [book]="book" (filterBy)="toggleFilter($event)" />
-                    </li>
-                  }
-                </ul>
-                <!--
-                  La siguiente página se pide cuando esta fila entra en pantalla; el
-                  botón queda para cuando ya estaba a la vista y no hubo scroll.
-                -->
-                @if (books.hasMore()) {
-                  <div
-                    #end
-                    role="status"
-                    class="flex items-center justify-center gap-3 px-4 py-3 text-sm text-muted-foreground"
-                  >
-                    @if (books.more() === 'loading') {
-                      <ng-icon [svg]="icons.loading" class="animate-spin" aria-hidden="true" />
-                      Cargando más...
-                    } @else if (books.more() === 'error') {
-                      No se pudieron cargar más libros
-                      <button
-                        hlmBtn
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        (click)="books.loadMore()"
-                      >
-                        Reintentar
-                      </button>
-                    } @else {
-                      <button
-                        hlmBtn
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        (click)="books.loadMore()"
-                      >
-                        Cargar más
-                      </button>
-                    }
-                  </div>
-                }
-              </div>
-            }
-          </div>
+      @for (q of quickFilters; track q.key) {
+        <li class="flex max-w-full">
+          <app-quick-filter
+            [name]="q.name"
+            [value]="filters()[q.key]"
+            [fetchOptions]="q.fetch"
+            [emptyText]="
+              q.key === 'subcategory' && !filters().category
+                ? 'Elige antes una categoría.'
+                : undefined
+            "
+            (picked)="setFilter(q.key, $event)"
+            (cleared)="removeFilter(q.key)"
+          />
+        </li>
+      }
+      @for (chip of chips(); track chip.key) {
+        @if (!isQuick(chip.key)) {
+          <li class="flex max-w-full">
+            <app-filter-chip
+              [name]="chip.name"
+              [label]="chip.label"
+              (removed)="removeFilter(chip.key)"
+            />
+          </li>
+        }
+      }
+      <ng-template #card let-book>
+        <app-book-item [book]="book" (filterBy)="toggleFilter($event)" />
+      </ng-template>
+      <!-- Las tres líneas de la tarjeta, con sus mismas medidas. -->
+      <ng-template #placeholder>
+        <div class="flex h-5 items-center">
+          <div hlmSkeleton class="h-4 w-2/5"></div>
         </div>
-      </div>
-    } @else {
-      <div hlmEmpty class="border">
-        <div hlmEmptyHeader>
-          <div hlmEmptyMedia variant="icon"><ng-icon [svg]="icons.empty" /></div>
-          <div hlmEmptyTitle>Sin resultados</div>
-          <div hlmEmptyDescription>Prueba con otra búsqueda o quita algún filtro.</div>
+        <div class="flex h-4 items-center gap-4">
+          <div hlmSkeleton class="h-3 w-32"></div>
+          <div hlmSkeleton class="h-3 w-24"></div>
+          <div hlmSkeleton class="h-3 w-20"></div>
         </div>
-      </div>
-    }
+        <div class="flex gap-1.5 border-t pt-3">
+          <div hlmSkeleton class="h-6 w-28 rounded-full"></div>
+          <div hlmSkeleton class="h-6 w-20 rounded-full"></div>
+          <div hlmSkeleton class="h-6 w-16 rounded-full"></div>
+        </div>
+      </ng-template>
+    </app-list-page>
   `,
 })
 export class BookList {
@@ -390,39 +157,10 @@ export class BookList {
   protected readonly library = inject(WorkingLibrary);
   private readonly dialog = inject(HlmDialogService);
 
-  /** Barra del buscador y si está pegada arriba (con la página ya desplazada). */
-  private readonly bar = viewChild.required<ElementRef<HTMLElement>>('bar');
-  private readonly header = viewChild.required('header', { read: ElementRef<HTMLElement> });
-  protected readonly stuck = stuckBar(this.header, this.bar);
-
-  protected readonly sorts = SORTS;
-  protected readonly cols = BOOK_COLUMNS;
-  /** Visibilidad de cada columna ordenable, igual que en las filas. */
-  protected readonly sortCols: Record<BookSort, string> = {
-    title: '',
-    author: BOOK_COLUMNS.author,
-    publisher: BOOK_COLUMNS.publisher,
-  };
-  protected readonly placeholders = [1, 2, 3, 4, 5, 6];
-  /**
-   * Celda de cada tarjeta dentro de la grilla (2 columnas o, sin ancho, una).
-   * Lo que no cabe se recorta o hace scroll en la tarjeta.
-   */
-  protected readonly cardCell = 'flex min-w-0';
-  /** Cabecera con el orden; oculta mientras se prueban las filas como tarjetas. */
-  protected readonly showHeader = false;
   protected readonly icons = {
     books: lucideLibrary,
     add: lucidePlus,
     shelves: lucideShelvingUnit,
-    search: lucideSearch,
-    asc: lucideArrowUp,
-    desc: lucideArrowDown,
-    error: lucideCircleAlert,
-    loading: lucideLoaderCircle,
-    empty: lucideSearchX,
-    filters: lucideSlidersHorizontal,
-    remove: lucideCircleX,
   };
 
   protected readonly search = signal('');
@@ -475,21 +213,6 @@ export class BookList {
       ...(key === 'category' && { subcategory: undefined }),
     }));
   }
-  protected readonly sort = signal<Sort<BookSort>>({ by: 'title', dir: 'asc' });
-
-  /** Sin biblioteca (aún cargando) no se pide nada. */
-  private readonly criteria = computed(() => {
-    const library = this.library.current();
-    return (
-      library && {
-        ...toBookParams(this.filters()),
-        libraryId: library.id,
-        search: this.query(),
-        sortBy: this.sort().by,
-        sortDir: this.sort().dir,
-      }
-    );
-  });
 
   /** Cifras de la biblioteca de trabajo, en la cabecera. */
   protected readonly stats = resource({
@@ -503,30 +226,24 @@ export class BookList {
     { key: 'damaged', label: 'Dañados', icon: lucideHammer },
   ];
 
-  /** Fila del final de la lista, mientras haya más páginas. */
-  private readonly end = viewChild<ElementRef<HTMLElement>>('end');
+  private readonly page = viewChild(ListPage);
+  /** Sin biblioteca (aún cargando) no se pide nada. */
   protected readonly books = pagedList({
-    criteria: this.criteria,
+    criteria: computed(() => {
+      const library = this.library.current();
+      return (
+        library && {
+          ...toBookParams(this.filters()),
+          libraryId: library.id,
+          search: this.query(),
+          sortBy: 'title' as const,
+          sortDir: 'asc' as const,
+        }
+      );
+    }),
     load: (params) => this.service.list(params),
-    end: this.end,
+    end: () => this.page()?.end(),
   });
-  /** Esqueleto solo en la primera carga, sin resultados anteriores que mostrar. */
-  protected readonly skeleton = computed(
-    () => !this.books.loaded() && (this.books.isLoading() || this.library.libraries.isLoading()),
-  );
-  /** Lista (o su esqueleto) en vez del aviso de error o de vacío. */
-  protected readonly showList = computed(
-    () => !this.books.error() && (this.skeleton() || this.books.items().length > 0),
-  );
-
-  /** En la columna activa invierte el orden; en otra, la elige con su orden por defecto. */
-  protected sortBy(option: SortOption<BookSort>) {
-    this.sort.update((s) =>
-      s.by === option.key
-        ? { ...s, dir: s.dir === 'asc' ? 'desc' : 'asc' }
-        : { by: option.key, dir: option.defaultDir },
-    );
-  }
 
   /**
    * Filtro pedido desde una fila (autor, editorial, serie o colección). Si ya se filtra

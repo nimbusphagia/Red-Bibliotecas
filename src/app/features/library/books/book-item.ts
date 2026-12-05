@@ -3,7 +3,6 @@ import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
   lucideBarcode,
-  lucideBookCopy,
   lucideBrush,
   lucideBuilding2,
   lucideCalendar,
@@ -20,24 +19,12 @@ import {
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmItemImports } from '@spartan-ng/helm/item';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
+import { plural } from '../../../shared/utils/plural';
+import { CopiesBadge } from '../../../shared/ui/copies-badge';
 import { type Chip, OverflowChips } from '../../../shared/ui/overflow-chips';
 import { OverflowRow } from '../../../shared/ui/overflow-row';
 import { catalogOf, volumeName, names, type BookListItem, type Contributor } from './book';
 import type { CatalogFilters } from './filters/filter-panel';
-
-/**
- * Columnas de la fila, compartidas con la cabecera de la lista para que
- * alineen. Título y ejemplares siempre; según el ancho, colaboradores (con la
- * serie debajo) y editorial (con la colección debajo). La de ejemplares tiene
- * ancho fijo: cada fila es su propia rejilla y con uno automático no
- * alinearían.
- */
-export const BOOK_COLUMNS = {
-  row: 'grid items-center gap-4 grid-cols-[minmax(0,1fr)_6rem] @xl/main:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_6rem] @3xl/main:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1fr)_6rem]',
-  author: 'hidden @xl/main:flex',
-  publisher: 'hidden @3xl/main:flex',
-  copies: 'text-right tabular-nums',
-} as const;
 
 /**
  * Tarjeta de la lista de libros, siempre de tres líneas; el título lleva a la
@@ -50,6 +37,7 @@ export const BOOK_COLUMNS = {
 @Component({
   selector: 'app-book-item',
   imports: [
+    CopiesBadge,
     HlmBadgeImports,
     HlmItemImports,
     HlmTooltipImports,
@@ -74,7 +62,7 @@ export const BOOK_COLUMNS = {
         -->
         <div class="flex min-w-0 items-center gap-1.5">
           <a
-            class="min-w-0 truncate rounded-sm text-sm font-medium outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            class="min-w-0 truncate rounded-sm text-sm font-medium focus-ring hover:underline"
             [title]="b.title"
             [routerLink]="['/libros', b.id]"
           >
@@ -84,18 +72,7 @@ export const BOOK_COLUMNS = {
             <app-overflow-chips class="ms-auto justify-end" [chips]="alerts()" />
           }
           @if (b.copies !== null) {
-            <span
-              hlmBadge
-              variant="outline"
-              class="text-muted-foreground tabular-nums"
-              tabindex="0"
-              [class.ms-auto]="!alerts().length"
-              [hlmTooltip]="copiesLabel()"
-            >
-              <ng-icon [svg]="icons.copies" aria-hidden="true" />
-              <span aria-hidden="true">{{ b.copies }}</span>
-              <span class="sr-only">{{ copiesLabel() }}</span>
-            </span>
+            <app-copies-badge [class.ms-auto]="!alerts().length" [count]="b.copies" />
           }
           @let catalog = catalogOf(b.shared);
           <span
@@ -227,12 +204,10 @@ export class BookItem {
   /** Filtro que pide al pulsar un autor, la editorial, la serie o la colección. */
   readonly filterBy = output<Partial<CatalogFilters>>();
 
-  protected readonly filterLink =
-    'rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50';
+  protected readonly filterLink = 'rounded-sm hover:text-foreground hover:underline focus-ring';
 
   protected readonly icons = {
     author: lucideUserPen,
-    copies: lucideBookCopy,
     publisher: lucideBuilding2,
     series: lucideLibrary,
     collection: lucideLayers,
@@ -274,11 +249,6 @@ export class BookItem {
     ].filter((s) => s.value);
   });
 
-  protected readonly copiesLabel = computed(() => {
-    const n = this.book().copies ?? 0;
-    return n === 1 ? '1 ejemplar' : `${n} ejemplares`;
-  });
-
   protected readonly writers = computed(() => names(this.book().writers));
   protected readonly series = computed(() => {
     const s = this.book().series;
@@ -290,7 +260,7 @@ export class BookItem {
     const chips: Chip[] = [];
     if (b.damagedCopies) {
       chips.push({
-        label: b.damagedCopies === 1 ? '1 dañado' : `${b.damagedCopies} dañados`,
+        label: plural(b.damagedCopies, 'dañado', 'dañados'),
         short: `${b.damagedCopies}`,
         variant: 'outline',
         class: 'gap-1.5 border-damaged/50 text-muted-foreground',
@@ -299,7 +269,7 @@ export class BookItem {
     }
     if (b.outdatedLabels) {
       chips.push({
-        label: b.outdatedLabels === 1 ? '1 desactualizado' : `${b.outdatedLabels} desactualizados`,
+        label: plural(b.outdatedLabels, 'desactualizado', 'desactualizados'),
         short: `${b.outdatedLabels}`,
         variant: 'outline',
         class: 'gap-1.5 border-outdated/50 text-muted-foreground',

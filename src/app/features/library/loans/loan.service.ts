@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import type { Page, PagedModel } from '../../../shared/models';
+import { pageParams, toPage, type Page, type PagedModel } from '../../../shared/models';
 import type { Library } from '../working-library';
 import type { Loan, LoanOutcome, LoanProgress, LoanStats, LoanStatus } from './loan';
 
@@ -22,9 +22,7 @@ export class LoanService {
   private readonly http = inject(HttpClient);
 
   async list(p: LoanListParams): Promise<Page<Loan>> {
-    let params = new HttpParams()
-      .set('page', Math.floor(p.offset / p.limit))
-      .set('size', p.limit)
+    let params = new HttpParams({ fromObject: pageParams(p) })
       .append('sort', 'createdAt,desc')
       .append('sort', 'id,desc');
     if (p.visitorId !== undefined) params = params.set('visitorId', p.visitorId);
@@ -34,7 +32,7 @@ export class LoanService {
     const page = await firstValueFrom(
       this.http.get<PagedModel<Loan>>(this.url(p.library), { params }),
     );
-    return { items: page.content, total: page.page.totalElements };
+    return toPage(page);
   }
 
   /** Cifras de toda la biblioteca. */

@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, linkedSignal, resource, signal } from '@angular/core';
 import { BrnDialogRef } from '@spartan-ng/brain/dialog';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
@@ -7,6 +6,8 @@ import { HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
+import { isConflict, saver } from '../../../shared/forms/saver';
+import { ToggleChip } from '../../../shared/ui/toggle-chip';
 import { VisitorService } from './visitor.service';
 
 /**
@@ -22,6 +23,7 @@ import { VisitorService } from './visitor.service';
     HlmFieldImports,
     HlmInputImports,
     HlmNativeSelectImports,
+    ToggleChip,
   ],
   host: { class: 'flex flex-col gap-6' },
   template: `
@@ -61,14 +63,9 @@ import { VisitorService } from './visitor.service';
                     type="button"
                     variant="outline"
                     role="radio"
-                    [class]="
-                      'h-7 px-2.5 hover:bg-accent hover:text-accent-foreground ' +
-                      (checked
-                        ? 'border-primary bg-accent text-accent-foreground'
-                        : noRole
-                          ? 'border-destructive text-foreground/80'
-                          : 'border-foreground/35 text-foreground/80')
-                    "
+                    appToggleChip
+                    [pressed]="checked"
+                    [invalid]="noRole"
                     [attr.aria-checked]="checked"
                     (click)="roleId.set(r.id.toString())"
                   >
@@ -111,13 +108,18 @@ import { VisitorService } from './visitor.service';
       </div>
     </form>
 
-    @if (error(); as message) {
+    @if (submission.error(); as message) {
       <p role="alert" class="text-sm text-destructive">{{ message }}</p>
     }
 
     <div hlmDialogFooter>
       <button hlmBtn type="button" variant="outline" (click)="ref.close()">Cancelar</button>
-      <button hlmBtn type="submit" form="new-visitor" [disabled]="saving() || !options.hasValue()">
+      <button
+        hlmBtn
+        type="submit"
+        form="new-visitor"
+        [disabled]="submission.saving() || !options.hasValue()"
+      >
         Registrar
       </button>
     </div>
@@ -141,7 +143,10 @@ export class NewVisitorDialog {
   /** Los ids, como texto: vacío es sin elegir. El rol empieza en estudiante (el que lleva grado). */
   protected readonly roleId = linkedSignal(() =>
     this.options.hasValue()
-      ? (this.options.value().roles.find((r) => r.requiresGrade)?.id.toString() ?? '')
+      ? (this.options
+          .value()
+          .roles.find((r) => r.requiresGrade)
+          ?.id.toString() ?? '')
       : '',
   );
   protected readonly gradeId = signal('');
@@ -153,29 +158,21 @@ export class NewVisitorDialog {
 
   /** Los errores de los campos salen al intentar registrar. */
   protected readonly submitted = signal(false);
-  protected readonly saving = signal(false);
-  protected readonly error = signal('');
+  protected readonly submission = saver();
 
   protected async save() {
     this.submitted.set(true);
     const name = this.name().trim();
     const role = this.role();
     const gradeId = role?.requiresGrade ? Number(this.gradeId()) : null;
-    if (!name || !role || gradeId === 0 || this.saving()) return;
-    this.saving.set(true);
-    this.error.set('');
-    try {
-      await this.service.create({ name, roleId: role.id, gradeId });
-      this.ref.close(true);
-    } catch (error) {
-      const taken = error instanceof HttpErrorResponse && error.status === 409;
-      this.error.set(
-        taken
+    if (!name || !role || gradeId === 0) return;
+    const saved = await this.submission.run(
+      () => this.service.create({ name, roleId: role.id, gradeId }),
+      (error) =>
+        isConflict(error)
           ? `Ya hay un visitante activo con ese nombre${role.requiresGrade ? ' en ese grado' : ''}.`
           : 'No se pudo registrar al visitante. Intenta de nuevo.',
-      );
-    } finally {
-      this.saving.set(false);
-    }
+    );
+    if (saved) this.ref.close(true);
   }
 }

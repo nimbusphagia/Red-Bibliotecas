@@ -4,7 +4,6 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
-  lucideCircleAlert,
   lucideCircleCheck,
   lucideGraduationCap,
   lucideIdCard,
@@ -15,8 +14,8 @@ import {
   lucideUsers,
 } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { HlmEmptyImports } from '@spartan-ng/helm/empty';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
+import { EmptyState, ErrorState } from '../../../shared/ui/empty-state';
 import { setBreadcrumbs } from '../../../layout/breadcrumbs';
 import { PageHeader } from '../../../layout/page-header';
 import { REPUTATIONS } from './visitor';
@@ -30,8 +29,9 @@ import { VisitorService } from './visitor.service';
 @Component({
   selector: 'app-visitor-page',
   imports: [
+    EmptyState,
+    ErrorState,
     HlmButtonImports,
-    HlmEmptyImports,
     HlmSkeletonImports,
     NgIcon,
     PageHeader,
@@ -46,28 +46,13 @@ import { VisitorService } from './visitor.service';
     <app-page-header class="[&_h1]:text-xl" [title]="name()" />
 
     @if (notFound()) {
-      <div hlmEmpty class="border">
-        <div hlmEmptyHeader>
-          <div hlmEmptyMedia variant="icon"><ng-icon [svg]="icons.notFound" /></div>
-          <div hlmEmptyTitle>Visitante no encontrado</div>
-          <div hlmEmptyDescription>
-            Puede que el enlace esté mal o que el visitante ya no exista.
-          </div>
-        </div>
-      </div>
+      <app-empty-state
+        title="Visitante no encontrado"
+        description="Puede que el enlace esté mal o que el visitante ya no exista."
+        [icon]="icons.notFound"
+      />
     } @else if (visitor.error()) {
-      <div hlmEmpty role="alert" class="border">
-        <div hlmEmptyHeader>
-          <div hlmEmptyMedia variant="icon"><ng-icon [svg]="icons.error" /></div>
-          <div hlmEmptyTitle>No se pudo cargar el visitante</div>
-          <div hlmEmptyDescription>Revisa tu conexión e inténtalo de nuevo.</div>
-        </div>
-        <div hlmEmptyContent>
-          <button hlmBtn type="button" variant="outline" (click)="visitor.reload()">
-            Reintentar
-          </button>
-        </div>
-      </div>
+      <app-error-state title="No se pudo cargar el visitante" (retry)="visitor.reload()" />
     } @else if (visitor.value(); as v) {
       <div [class]="columns">
         <section
@@ -157,5 +142,5 @@ export class VisitorPage {
     'grid gap-5 @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:grid-cols-[minmax(0,1fr)_20rem]';
   protected readonly heading =
     'flex h-11 shrink-0 items-center px-4 text-sm font-medium text-muted-foreground';
-  protected readonly icons = { error: lucideCircleAlert, notFound: lucideSearchX };
+  protected readonly icons = { notFound: lucideSearchX };
 }

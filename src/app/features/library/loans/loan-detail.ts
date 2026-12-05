@@ -8,7 +8,6 @@ import {
   resource,
   signal,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
   lucideArrowDown,
@@ -20,21 +19,17 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
+import { RetryAlert } from '../../../shared/ui/retry-alert';
+import { formatDate } from '../../../shared/utils/date';
 import { ROLE_LABEL } from '../../../core/auth/account';
 import { Session } from '../../../core/auth/session';
 import { StatusBadge, type Status } from '../../../shared/ui/status-badge';
-import { LabelText } from '../books/label-text';
+import { CopyTitle } from '../copies/copy-title';
+import { COPY_LIST, COPY_ROW, GONE_COPY_ROW } from '../copies/copy';
 import { VisitorItem } from '../visitors/visitor-item';
 import { VisitorService } from '../visitors/visitor.service';
 import { WorkingLibrary } from '../working-library';
-import {
-  LOAN_OUTCOMES,
-  LOAN_STATUSES,
-  loanDate,
-  type Loan,
-  type LoanLine,
-  type LoanOutcome,
-} from './loan';
+import { LOAN_OUTCOMES, LOAN_STATUSES, type Loan, type LoanLine, type LoanOutcome } from './loan';
 import { LoanService } from './loan.service';
 
 const ON_LOAN: Status = {
@@ -50,13 +45,13 @@ const ON_LOAN: Status = {
 @Component({
   selector: 'app-loan-detail',
   imports: [
+    RetryAlert,
     HlmButtonImports,
     HlmDropdownMenuImports,
     HlmSkeletonImports,
     HlmTooltipImports,
-    LabelText,
+    CopyTitle,
     NgIcon,
-    RouterLink,
     StatusBadge,
     VisitorItem,
   ],
@@ -104,25 +99,15 @@ const ON_LOAN: Status = {
         }
         <ul [class]="list" aria-label="Ejemplares prestados">
           @for (line of l.lines; track line.id) {
-            <!-- Los que salieron del inventario, apagados y sin fondo. -->
             @let gone = !!line.outcome && removed.includes(line.outcome);
-            <li [class]="row" [class.text-muted-foreground]="gone" [class.bg-muted/40]="!gone">
+            <li [class]="gone ? goneRow : row">
               <span class="tabular-nums">#{{ line.copyId }}</span>
-              <div class="flex min-w-0 flex-col items-start gap-0.5">
-                <a
-                  class="max-w-full rounded-sm break-words outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                  [routerLink]="['/libros', line.bookId]"
-                >
-                  {{ line.bookTitle ?? 'Libro' }}
-                </a>
-                <span class="max-w-full truncate text-xs text-muted-foreground" title="Tejuelo">
-                  @if (line.label) {
-                    <app-label-text [text]="line.label" />
-                  } @else {
-                    ---
-                  }
-                </span>
-              </div>
+              <app-copy-title
+                [bookId]="line.bookId"
+                [title]="line.bookTitle"
+                [label]="line.label"
+                [highlight]="line.copyId"
+              />
               @let status = lineStatus(line);
               <div class="flex flex-col gap-0.5 text-xs text-muted-foreground">
                 <span title="Fecha de conclusión">
@@ -145,7 +130,6 @@ const ON_LOAN: Status = {
                 size="icon-sm"
                 class="size-7"
                 [variant]="line.resolvedAt ? 'outline' : 'default'"
-                [class]="line.resolvedAt ? '' : returnButton"
                 [disabled]="!!line.resolvedAt || returning()"
                 [attr.aria-label]="'Devolver el ejemplar ' + line.copyId"
                 hlmTooltip="Devolver"
@@ -186,12 +170,7 @@ const ON_LOAN: Status = {
       <section class="flex min-w-0 flex-col gap-2" aria-labelledby="loaned-to-heading">
         <h3 id="loaned-to-heading" [class]="cardHeading">Prestado a</h3>
         @if (visitor.error()) {
-          <div role="alert" class="flex items-center gap-3 text-sm text-muted-foreground">
-            No se pudo cargar el visitante
-            <button hlmBtn type="button" variant="outline" size="sm" (click)="visitor.reload()">
-              Reintentar
-            </button>
-          </div>
+          <app-retry-alert message="No se pudo cargar el visitante" (retry)="visitor.reload()" />
         } @else if (visitor.value(); as v) {
           <app-visitor-item [visitor]="v" [filterable]="false" />
         } @else {
@@ -249,7 +228,7 @@ export class LoanDetail {
 
   protected readonly statuses = LOAN_STATUSES;
   protected readonly roles = { ...ROLE_LABEL, STAFF: 'Auxiliar' };
-  protected readonly date = loanDate;
+  protected readonly date = formatDate;
   protected readonly icons = {
     back: lucideArrowLeft,
     return: lucideArrowDown,
@@ -261,13 +240,9 @@ export class LoanDetail {
    * Como la lista de ejemplares de un libro, con el tejuelo bajo el título y el estado bajo la fecha.
    * La columna del estado tiene ancho fijo si cabe, para que no se pegue al botón.
    */
-  protected readonly list =
-    'grid grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-3 gap-y-2 p-3 @lg:grid-cols-[auto_minmax(0,1fr)_9rem_auto] @lg:gap-x-6 @2xl:grid-cols-[auto_minmax(0,1fr)_11rem_auto]';
-  protected readonly row =
-    'col-span-full grid grid-cols-subgrid items-center rounded-md border px-3 py-2 text-sm';
-  /** Como en los ejemplares de un libro. */
-  protected readonly returnButton =
-    '[--primary:white] [--primary-foreground:black] dark:[--primary:var(--foreground)]';
+  protected readonly list = `${COPY_LIST} grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-3 @lg:grid-cols-[auto_minmax(0,1fr)_9rem_auto] @lg:gap-x-6 @2xl:grid-cols-[auto_minmax(0,1fr)_11rem_auto]`;
+  protected readonly row = COPY_ROW;
+  protected readonly goneRow = GONE_COPY_ROW;
 
   protected readonly cardHeading = 'text-xs font-medium text-muted-foreground';
 

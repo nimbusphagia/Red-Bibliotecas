@@ -11,17 +11,12 @@ import {
   viewChild,
 } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import {
-  lucideCircleAlert,
-  lucideLoaderCircle,
-  lucideSearch,
-  lucideSearchX,
-} from '@ng-icons/lucide';
+import { lucideLoaderCircle, lucideSearch, lucideSearchX } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { HlmEmptyImports } from '@spartan-ng/helm/empty';
 import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
 import { HlmItemImports } from '@spartan-ng/helm/item';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
+import { EmptyState, ErrorState } from '../shared/ui/empty-state';
 import type { pagedList } from '../shared/utils/paged-list';
 import { stuckBar } from '../shared/utils/stuck-bar';
 import { PageHeader } from './page-header';
@@ -37,8 +32,9 @@ import { PageHeader } from './page-header';
 @Component({
   selector: 'app-list-page',
   imports: [
+    EmptyState,
+    ErrorState,
     HlmButtonImports,
-    HlmEmptyImports,
     HlmInputGroupImports,
     HlmItemImports,
     HlmSkeletonImports,
@@ -76,8 +72,11 @@ import { PageHeader } from './page-header';
 
       <div
         hlmInputGroup
-        class="order-first h-8 w-full shrink-0 @2xl/main:w-96"
-        [class]="searchFirst() ? '' : '@2xl/main:order-none'"
+        class="order-first h-8 w-full shrink-0"
+        [class]="
+          (wideSearch() ? '@2xl/main:w-112' : '@2xl/main:w-96') +
+          (searchFirst() ? '' : ' @2xl/main:order-none')
+        "
       >
         <input
           #searchBox
@@ -96,18 +95,7 @@ import { PageHeader } from './page-header';
     </div>
 
     @if (list().error()) {
-      <div hlmEmpty role="alert" class="border">
-        <div hlmEmptyHeader>
-          <div hlmEmptyMedia variant="icon"><ng-icon [svg]="icons.error" /></div>
-          <div hlmEmptyTitle>No se pudo cargar la lista</div>
-          <div hlmEmptyDescription>Revisa tu conexión e inténtalo de nuevo.</div>
-        </div>
-        <div hlmEmptyContent>
-          <button hlmBtn type="button" variant="outline" (click)="list().reload()">
-            Reintentar
-          </button>
-        </div>
-      </div>
+      <app-error-state title="No se pudo cargar la lista" (retry)="list().reload()" />
     } @else if (showList()) {
       <div
         class="-mx-6 flex flex-1 gap-7 border-t bg-surface px-6 md:-mx-10 md:px-10"
@@ -126,14 +114,18 @@ import { PageHeader } from './page-header';
               [class]="columns()"
             >
               @for (i of placeholders; track i) {
-                <li class="flex flex-col gap-3 rounded-sm border bg-card p-4">
-                  <div class="flex h-5 items-center">
-                    <div hlmSkeleton class="h-4 w-2/5"></div>
-                  </div>
-                  <div class="flex h-4 items-center gap-4">
-                    <div hlmSkeleton class="h-3 w-24"></div>
-                    <div hlmSkeleton class="h-3 w-28"></div>
-                  </div>
+                <li class="flex min-w-0 flex-col gap-3 rounded-sm border bg-card p-4">
+                  @if (placeholder(); as content) {
+                    <ng-container *ngTemplateOutlet="content" />
+                  } @else {
+                    <div class="flex h-5 items-center">
+                      <div hlmSkeleton class="h-4 w-2/5"></div>
+                    </div>
+                    <div class="flex h-4 items-center gap-4">
+                      <div hlmSkeleton class="h-3 w-24"></div>
+                      <div hlmSkeleton class="h-3 w-28"></div>
+                    </div>
+                  }
                 </li>
               }
             </ul>
@@ -190,13 +182,11 @@ import { PageHeader } from './page-header';
         }
       </div>
     } @else {
-      <div hlmEmpty class="border">
-        <div hlmEmptyHeader>
-          <div hlmEmptyMedia variant="icon"><ng-icon [svg]="icons.empty" /></div>
-          <div hlmEmptyTitle>Sin resultados</div>
-          <div hlmEmptyDescription>Prueba con otra búsqueda o quita algún filtro.</div>
-        </div>
-      </div>
+      <app-empty-state
+        title="Sin resultados"
+        description="Prueba con otra búsqueda o quita algún filtro."
+        [icon]="icons.empty"
+      />
     }
   `,
 })
@@ -209,6 +199,10 @@ export class ListPage {
   readonly search = model.required<string>();
   /** Buscador a la izquierda, con los filtros a continuación. */
   readonly searchFirst = input(false, { transform: booleanAttribute });
+  /** Buscador más ancho, para cuando busca en muchos campos. */
+  readonly wideSearch = input(false, { transform: booleanAttribute });
+  /** Tarjetas anchas: dos columnas como mucho. */
+  readonly wideCards = input(false, { transform: booleanAttribute });
   readonly list =
     input.required<Omit<ReturnType<typeof pagedList<object, { id: number }>>, 'patch'>>();
   /** Si aún falta algo para poder pedir la lista, p. ej. la biblioteca. */
@@ -221,9 +215,14 @@ export class ListPage {
 
   protected readonly card = contentChild.required<TemplateRef<unknown>>('card');
   protected readonly detail = contentChild<TemplateRef<unknown>>('detail');
-  protected readonly columns = computed(() =>
-    this.detail() ? '' : '@2xl/main:grid-cols-2 @5xl/main:grid-cols-3',
-  );
+  /** El contenido de cada tarjeta del esqueleto, con las medidas de las de verdad. */
+  protected readonly placeholder = contentChild<TemplateRef<unknown>>('placeholder');
+  protected readonly columns = computed(() => {
+    if (this.detail()) return '';
+    return this.wideCards()
+      ? '@2xl/main:grid-cols-2'
+      : '@2xl/main:grid-cols-2 @5xl/main:grid-cols-3';
+  });
   /**
    * Con detalle al lado. Los márgenes negativos llevan la barra de scroll hasta el
    * detalle y dejan sitio al foco de las tarjetas, que si no se cortaría.
@@ -251,7 +250,6 @@ export class ListPage {
   protected readonly placeholders = [1, 2, 3, 4, 5, 6];
   protected readonly icons = {
     search: lucideSearch,
-    error: lucideCircleAlert,
     loading: lucideLoaderCircle,
     empty: lucideSearchX,
   };

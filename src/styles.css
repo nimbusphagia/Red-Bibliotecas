@@ -66,6 +66,11 @@
   --color-reliable: var(--reliable);
 }
 
+/* Anillo de foco de enlaces y botones sin estilo de botón, como el de spartan. */
+@utility focus-ring {
+  @apply outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

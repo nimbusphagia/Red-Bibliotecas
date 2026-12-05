@@ -2,7 +2,13 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Session } from '../../../core/auth/session';
-import type { Option, Page, PagedModel } from '../../../shared/models';
+import {
+  pageParams,
+  toPage,
+  type Option,
+  type Page,
+  type PagedModel,
+} from '../../../shared/models';
 import {
   type Reputation,
   type Visitor,
@@ -79,9 +85,7 @@ export class VisitorService {
   private readonly session = inject(Session);
 
   async list(p: VisitorListParams): Promise<Page<Visitor>> {
-    let params = new HttpParams()
-      .set('page', Math.floor(p.offset / p.limit))
-      .set('size', p.limit)
+    let params = new HttpParams({ fromObject: pageParams(p) })
       // Solo los activos: los inactivos no se listan.
       .set('active', true)
       // El id desempata los nombres repetidos, para que no salten de página.
@@ -95,7 +99,7 @@ export class VisitorService {
     const page = await firstValueFrom(
       this.http.get<PagedModel<VisitorResponse>>(this.url('visitors'), { params }),
     );
-    return { items: page.content.map(toVisitor), total: page.page.totalElements };
+    return toPage(page, toVisitor);
   }
 
   /** De los activos, sin más filtros. */
@@ -133,8 +137,6 @@ export class VisitorService {
   }
 
   private url(path: string): string {
-    const institutionId = this.session.account()?.institutionId;
-    if (institutionId == null) throw new Error('La cuenta no pertenece a una institución');
-    return `/api/institutions/${institutionId}/${path}`;
+    return `/api/institutions/${this.session.institutionId()}/${path}`;
   }
 }

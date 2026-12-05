@@ -10,50 +10,47 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
-  lucideArrowDown,
   lucideArrowLeft,
-  lucideArrowRightLeft,
-  lucideArrowUp,
-  lucideBadgeCheck,
-  lucideBookCopy,
-  lucideFlag,
   lucideHammer,
   lucidePencil,
   lucideRefreshCw,
   lucideSearch,
 } from '@ng-icons/lucide';
-import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
 import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
 import { HlmSeparatorImports } from '@spartan-ng/helm/separator';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
+import { plural } from '../../../shared/utils/plural';
+import { CopiesBadge } from '../../../shared/ui/copies-badge';
+import { RetryAlert } from '../../../shared/ui/retry-alert';
 import { lucideShelvingUnit } from '../../../shared/ui/icons';
 import { debounced } from '../../../shared/utils/debounced';
-import { LABEL_ACTIONS, LABEL_BUTTON } from '../books/book';
-import { LabelText } from '../books/label-text';
+import { CopyActions } from '../copies/copy-actions';
+import { CopyTitle } from '../copies/copy-title';
+import { COPY_LIST, COPY_ROW, shownLabel } from '../copies/copy';
 import { WorkingLibrary } from '../working-library';
-import { GENERAL_SHELF, type Shelf, type ShelfCopy } from './shelf';
+import { type Shelf, type ShelfCopy } from './shelf';
+import { GeneralShelfIcon } from './general-shelf-icon';
 import { ShelfService } from './shelf.service';
 
 /** Detalles del estante elegido en la lista: sus ejemplares, con el título y el tejuelo. */
 @Component({
   selector: 'app-shelf-detail',
   imports: [
-    HlmBadgeImports,
     HlmButtonImports,
-    HlmDropdownMenuImports,
     HlmInputGroupImports,
     HlmSeparatorImports,
     HlmSkeletonImports,
     HlmTooltipImports,
-    LabelText,
+    CopyActions,
+    CopyTitle,
+    CopiesBadge,
+    GeneralShelfIcon,
+    RetryAlert,
     NgIcon,
-    RouterLink,
   ],
   // Con la lista al lado, ocupa el alto de la columna y solo los ejemplares hacen scroll.
   host: { class: '@container flex flex-col gap-5 @4xl/main:h-full' },
@@ -83,31 +80,14 @@ import { ShelfService } from './shelf.service';
           </h2>
           <!-- Como en la tarjeta del estante, junto al nombre. -->
           @if (s.default) {
-            <span
-              class="flex shrink-0 rounded-sm text-primary outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-              tabindex="0"
-              [hlmTooltip]="general.description"
-            >
-              <ng-icon [svg]="icons.general" aria-hidden="true" />
-              <span class="sr-only">{{ general.label }}</span>
-            </span>
+            <app-general-shelf-icon />
           }
-          <span
-            hlmBadge
-            variant="outline"
-            class="text-muted-foreground tabular-nums"
-            tabindex="0"
-            [hlmTooltip]="copiesLabel(s.copies)"
-          >
-            <ng-icon [svg]="icons.copies" aria-hidden="true" />
-            <span aria-hidden="true">{{ s.copies }}</span>
-            <span class="sr-only">{{ copiesLabel(s.copies) }}</span>
-          </span>
+          <app-copies-badge [count]="s.copies" />
           <!-- Como las cifras de la cabecera, aunque sean 0. -->
           <div class="ms-auto flex shrink-0 items-center gap-4 ps-2">
             @for (a of alerts(); track a.label) {
               <span
-                class="flex items-center gap-2 rounded-sm text-sm text-muted-foreground tabular-nums outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                class="flex items-center gap-2 rounded-sm text-sm text-muted-foreground tabular-nums focus-ring"
                 tabindex="0"
                 [hlmTooltip]="a.label"
               >
@@ -151,12 +131,11 @@ import { ShelfService } from './shelf.service';
         </div>
       </div>
       @if (copies.error()) {
-        <div role="alert" class="flex items-center gap-3 p-4 text-sm text-muted-foreground">
-          No se pudieron cargar los ejemplares
-          <button hlmBtn type="button" variant="outline" size="sm" (click)="copies.reload()">
-            Reintentar
-          </button>
-        </div>
+        <app-retry-alert
+          class="p-4"
+          message="No se pudieron cargar los ejemplares"
+          (retry)="copies.reload()"
+        />
       } @else if (!shown()) {
         <ul role="status" aria-label="Cargando ejemplares" [class]="list">
           @for (i of placeholders; track i) {
@@ -177,90 +156,15 @@ import { ShelfService } from './shelf.service';
       } @else if (shown()?.length) {
         <ul [class]="list" aria-label="Ejemplares del estante">
           @for (c of shown(); track c.id) {
-            <li [class]="row" class="bg-muted/40">
+            <li [class]="row">
               <span class="tabular-nums">#{{ c.id }}</span>
-              <div [class]="cell">
-                <a
-                  class="max-w-full rounded-sm break-words outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                  [routerLink]="['/libros', c.bookId]"
-                  [queryParams]="{ ejemplar: c.id }"
-                >
-                  {{ c.bookTitle ?? 'Libro' }}
-                </a>
-                <span class="max-w-full truncate text-xs text-muted-foreground" title="Tejuelo">
-                  @if (c.label) {
-                    <app-label-text [text]="c.label" />
-                  } @else {
-                    ---
-                  }
-                </span>
-              </div>
-              <!-- Como en los ejemplares de la página del libro; aún no hacen nada. -->
-              <div
-                role="group"
-                class="flex shrink-0 items-center justify-end gap-2 [&>button]:size-7"
-                [attr.aria-label]="'Acciones del ejemplar ' + c.id"
-              >
-                @if (c.damaged) {
-                  <button
-                    hlmBtn
-                    type="button"
-                    variant="outline"
-                    class="border-damaged/50 text-damaged hover:text-damaged dark:border-damaged/50"
-                    size="icon-sm"
-                    aria-label="Reparar"
-                    hlmTooltip="Reparar"
-                  >
-                    <ng-icon [svg]="icons.repair" />
-                  </button>
-                } @else {
-                  <button
-                    hlmBtn
-                    type="button"
-                    variant="outline"
-                    size="icon-sm"
-                    aria-label="Reportar"
-                    hlmTooltip="Reportar"
-                    [hlmDropdownMenuTrigger]="report"
-                    align="end"
-                  >
-                    <ng-icon [svg]="icons.report" />
-                  </button>
-                }
-                <button
-                  hlmBtn
-                  type="button"
-                  variant="outline"
-                  size="icon-sm"
-                  aria-label="Mover"
-                  hlmTooltip="Mover"
-                >
-                  <ng-icon [svg]="icons.move" />
-                </button>
-                @let label = labelActions[c.labelState];
-                <button
-                  hlmBtn
-                  type="button"
-                  variant="outline"
-                  size="icon-sm"
-                  [class]="labelButton[c.labelState]"
-                  [attr.aria-label]="label.label"
-                  [hlmTooltip]="label.label"
-                >
-                  <ng-icon [svg]="label.icon" />
-                </button>
-                @let loan = loanAction(c);
-                <button
-                  hlmBtn
-                  type="button"
-                  [variant]="c.onLoan ? 'default' : 'outline'"
-                  size="icon-sm"
-                  [attr.aria-label]="loan.label"
-                  [hlmTooltip]="loan.label"
-                >
-                  <ng-icon [svg]="loan.icon" />
-                </button>
-              </div>
+              <app-copy-title
+                [bookId]="c.bookId"
+                [title]="c.bookTitle"
+                [label]="shownLabel(c)"
+                [highlight]="c.id"
+              />
+              <app-copy-actions [copy]="c" />
             </li>
           }
         </ul>
@@ -274,13 +178,6 @@ import { ShelfService } from './shelf.service';
         </p>
       }
     </section>
-
-    <ng-template #report>
-      <div hlmDropdownMenu>
-        <button hlmDropdownMenuItem type="button">Perdido</button>
-        <button hlmDropdownMenuItem type="button">Dañado</button>
-      </div>
-    </ng-template>
   `,
 })
 export class ShelfDetail {
@@ -326,20 +223,13 @@ export class ShelfDetail {
       value ?? (previous?.source.id === id ? previous.value : undefined),
   });
 
-  protected readonly general = GENERAL_SHELF;
-  protected readonly labelActions = LABEL_ACTIONS;
-  protected readonly labelButton = LABEL_BUTTON;
+  protected readonly shownLabel = shownLabel;
   protected readonly placeholders = [1, 2, 3];
   protected readonly actionPlaceholders = [1, 2, 3, 4];
   protected readonly icons = {
     back: lucideArrowLeft,
     edit: lucidePencil,
-    copies: lucideBookCopy,
     shelf: lucideShelvingUnit,
-    general: lucideBadgeCheck,
-    repair: lucideHammer,
-    report: lucideFlag,
-    move: lucideArrowRightLeft,
     search: lucideSearch,
   };
 
@@ -357,34 +247,22 @@ export class ShelfDetail {
     return [
       {
         count: s.damagedCopies,
-        label: s.damagedCopies === 1 ? '1 dañado' : `${s.damagedCopies} dañados`,
+        label: plural(s.damagedCopies, 'dañado', 'dañados'),
         icon: lucideHammer,
       },
       {
         count: s.outdatedLabels,
-        label: s.outdatedLabels === 1 ? '1 desactualizado' : `${s.outdatedLabels} desactualizados`,
+        label: plural(s.outdatedLabels, 'desactualizado', 'desactualizados'),
         icon: lucideRefreshCw,
       },
     ];
   });
 
-  protected loanAction(c: ShelfCopy) {
-    return c.onLoan
-      ? { label: 'Devolver', icon: lucideArrowDown }
-      : { label: 'Prestar', icon: lucideArrowUp };
-  }
-
-  protected copiesLabel(n: number) {
-    return n === 1 ? '1 ejemplar' : `${n} ejemplares`;
-  }
-
   /**
    * Como los ejemplares de un préstamo: número, título (tejuelo debajo) y acciones.
    * Las filas son subgrids, así que el número mide lo del más ancho y alinea entre filas.
    */
-  protected readonly list =
-    'grid min-h-0 grid-cols-[auto_minmax(0,1fr)_auto] content-start gap-x-5 gap-y-2 overflow-y-auto p-3';
-  protected readonly row =
-    'col-span-full grid grid-cols-subgrid items-center rounded-md border px-3 py-2 text-sm';
+  protected readonly list = `${COPY_LIST} min-h-0 grid-cols-[auto_minmax(0,1fr)_auto] content-start gap-x-5 overflow-y-auto`;
+  protected readonly row = COPY_ROW;
   protected readonly cell = 'flex min-w-0 flex-col items-start gap-0.5';
 }

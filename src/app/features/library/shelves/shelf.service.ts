@@ -1,8 +1,9 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { fold } from '../../../shared/utils/matching';
 import type { Page, PagedModel } from '../../../shared/models';
-import type { CopyStatus, LabelState } from '../books/book';
+import { toCopy, type CopyResponse } from '../copies/copy';
 import type { Library } from '../working-library';
 import type { Shelf, ShelfCopy, ShelfForm, ShelfStats } from './shelf';
 
@@ -16,14 +17,9 @@ interface ShelfResponse {
   copies: { total: number; damaged: number; outdatedLabels: number };
 }
 
-interface CopyResponse {
-  id: number;
+interface ShelfCopyResponse extends CopyResponse {
   bookId: number;
   bookTitle: string | null;
-  copyNumber: number;
-  status: CopyStatus;
-  damagedAt: string | null;
-  label: { state: LabelState; text: string | null; placedText: string | null };
 }
 
 const ALL_LIMIT = 200;
@@ -46,13 +42,6 @@ const toShelf = (s: ShelfResponse): Shelf => ({
   outdatedLabels: s.copies.outdatedLabels,
 });
 
-/** Para buscar sin mayúsculas ni tildes. */
-const fold = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase();
-
 /**
  * Estantes de una biblioteca. SpringLMS los da todos de una vez (el general
  * primero y los demás por nombre), así que la búsqueda y las páginas son de aquí.
@@ -65,7 +54,8 @@ export class ShelfService {
     return `/api/libraries/${library.id}/shelves`;
   }
 
-  private async all(library: Library): Promise<Shelf[]> {
+  /** Todos los de la biblioteca, el general primero. */
+  async all(library: Library): Promise<Shelf[]> {
     const shelves = await firstValueFrom(this.http.get<ShelfResponse[]>(this.url(library)));
     return shelves.map(toShelf);
   }
@@ -92,20 +82,11 @@ export class ShelfService {
     let params = new HttpParams({ fromObject: { size: ALL_LIMIT } });
     if (search) params = params.set('q', search);
     const page = await firstValueFrom(
-      this.http.get<PagedModel<CopyResponse>>(`${this.url(library)}/${shelfId}/copies`, {
+      this.http.get<PagedModel<ShelfCopyResponse>>(`${this.url(library)}/${shelfId}/copies`, {
         params,
       }),
     );
-    return page.content.map((c) => ({
-      id: c.id,
-      bookId: c.bookId,
-      bookTitle: c.bookTitle,
-      copyNumber: c.copyNumber,
-      damaged: c.damagedAt !== null,
-      onLoan: c.status === 'ON_LOAN',
-      labelState: c.label.state,
-      label: c.label.placedText ?? c.label.text,
-    }));
+    return page.content.map((c) => ({ ...toCopy(c), bookId: c.bookId, bookTitle: c.bookTitle }));
   }
 
   /** Con un nombre que ya tiene otro de la biblioteca, falla con 409. */

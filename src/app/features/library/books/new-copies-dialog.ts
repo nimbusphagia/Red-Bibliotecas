@@ -7,7 +7,9 @@ import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import type { Library } from '../working-library';
 import type { EntryReason } from './book';
+import { saver } from '../../../shared/forms/saver';
 import { BookService } from './book.service';
+import { ShelfService } from '../shelves/shelf.service';
 
 /** Lo que admite SpringLMS en un ingreso. */
 const MAX_QUANTITY = 100;
@@ -107,10 +109,8 @@ export interface NewCopiesData {
       </div>
     </form>
 
-    @if (error()) {
-      <p role="alert" class="text-sm text-destructive">
-        No se pudieron agregar los ejemplares. Intenta de nuevo.
-      </p>
+    @if (submission.error(); as message) {
+      <p role="alert" class="text-sm text-destructive">{{ message }}</p>
     }
 
     <div hlmDialogFooter>
@@ -119,7 +119,7 @@ export interface NewCopiesData {
         hlmBtn
         type="submit"
         form="new-copies"
-        [disabled]="saving() || shelfId() === undefined"
+        [disabled]="submission.saving() || shelfId() === undefined"
       >
         Agregar
       </button>
@@ -128,6 +128,7 @@ export interface NewCopiesData {
 })
 export class NewCopiesDialog {
   private readonly service = inject(BookService);
+  private readonly shelfService = inject(ShelfService);
   protected readonly ref = inject<BrnDialogRef<boolean>>(BrnDialogRef);
   protected readonly data = injectBrnDialogContext<NewCopiesData>();
   protected readonly max = MAX_QUANTITY;
@@ -138,7 +139,7 @@ export class NewCopiesDialog {
   protected readonly reason = signal<EntryReason>('PURCHASE');
 
   protected readonly shelves = resource({
-    loader: () => this.service.shelves(this.data.library),
+    loader: () => this.shelfService.all(this.data.library),
   });
   /** El general de entrada (o el primero, si la biblioteca no tiene). */
   protected readonly shelfId = linkedSignal<number | undefined>(() => {
@@ -148,8 +149,7 @@ export class NewCopiesDialog {
 
   /** El error sale al salir del campo o al intentar agregar. */
   protected readonly touched = signal(false);
-  protected readonly saving = signal(false);
-  protected readonly error = signal(false);
+  protected readonly submission = saver();
 
   private readonly valid = computed(() => {
     const n = this.quantity();
@@ -160,20 +160,16 @@ export class NewCopiesDialog {
   protected async save() {
     this.touched.set(true);
     const shelfId = this.shelfId();
-    if (!this.valid() || shelfId === undefined || this.saving()) return;
-    this.saving.set(true);
-    this.error.set(false);
-    try {
-      await this.service.addCopies(
-        this.data.bookId,
-        { quantity: this.quantity(), reason: this.reason(), shelfId },
-        this.data.library,
-      );
-      this.ref.close(true);
-    } catch {
-      this.error.set(true);
-    } finally {
-      this.saving.set(false);
-    }
+    if (!this.valid() || shelfId === undefined) return;
+    const saved = await this.submission.run(
+      () =>
+        this.service.addCopies(
+          this.data.bookId,
+          { quantity: this.quantity(), reason: this.reason(), shelfId },
+          this.data.library,
+        ),
+      () => 'No se pudieron agregar los ejemplares. Intenta de nuevo.',
+    );
+    if (saved) this.ref.close(true);
   }
 }

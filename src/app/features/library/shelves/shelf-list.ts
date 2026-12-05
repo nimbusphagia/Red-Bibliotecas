@@ -1,12 +1,4 @@
-import {
-  Component,
-  computed,
-  inject,
-  linkedSignal,
-  resource,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { Component, computed, inject, resource, signal, viewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { lucideArrowRightLeft, lucideLibrary, lucidePlus } from '@ng-icons/lucide';
@@ -19,6 +11,7 @@ import { lucideShelvingUnit } from '../../../shared/ui/icons';
 import { StatList, type Stat } from '../../../shared/ui/stat-list';
 import { debounced } from '../../../shared/utils/debounced';
 import { pagedList } from '../../../shared/utils/paged-list';
+import { listSelection } from '../list-selection';
 import { WorkingLibrary } from '../working-library';
 import type { Shelf, ShelfStats } from './shelf';
 import { ShelfDialog, type ShelfDialogData } from './shelf-dialog';
@@ -53,7 +46,7 @@ import { ShelfService } from './shelf.service';
       [icon]="icons.shelves"
       [list]="shelves"
       [waiting]="library.libraries.isLoading()"
-      [detailOpen]="!!picked()"
+      [detailOpen]="!!selection.picked()"
       [(search)]="search"
     >
       <div pageAction class="ms-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-3">
@@ -83,15 +76,15 @@ import { ShelfService } from './shelf.service';
       <ng-template #card let-shelf>
         <app-shelf-item
           [shelf]="shelf"
-          [selected]="shelf.id === selected()?.id"
-          (picked)="pickedId.set(shelf.id)"
+          [selected]="shelf.id === selection.selected()?.id"
+          (picked)="selection.pickedId.set(shelf.id)"
         />
       </ng-template>
       <ng-template #detail>
-        @if (selected(); as shelf) {
+        @if (selection.selected(); as shelf) {
           <app-shelf-detail
             [shelf]="shelf"
-            (closed)="pickedId.set(undefined)"
+            (closed)="selection.pickedId.set(undefined)"
             (edit)="openDialog(shelf)"
           />
         }
@@ -133,24 +126,10 @@ export class ShelfList {
     end: () => this.page()?.end(),
   });
 
-  /** El que se pulsó o el de la ruta; al cambiar de biblioteca, ninguno. */
-  private readonly routeId =
-    Number(inject(ActivatedRoute).snapshot.paramMap.get('id')) || undefined;
-  protected readonly pickedId = linkedSignal<unknown, number | undefined>({
-    source: this.library.current,
-    computation: (_, previous) => (previous?.source ? undefined : this.routeId),
-  });
-  /** Si deja de estar en la lista (p. ej. al buscar), ya no cuenta. */
-  protected readonly picked = computed(() =>
-    this.shelves.items().find((s) => s.id === this.pickedId()),
-  );
-  /**
-   * El que se muestra: sin pulsar ninguno, el primero. Al cambiar de biblioteca, la
-   * lista aún trae los de la anterior.
-   */
-  protected readonly selected = computed(
-    () =>
-      this.picked() ?? this.shelves.items().find((s) => s.libraryId === this.library.current()?.id),
+  protected readonly selection = listSelection(
+    this.shelves.items,
+    this.library.current,
+    Number(inject(ActivatedRoute).snapshot.paramMap.get('id')) || undefined,
   );
 
   constructor() {

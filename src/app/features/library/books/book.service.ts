@@ -1,8 +1,15 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { toCopy, type CopyResponse, type CopyStatus } from '../copies/copy';
 import { Session } from '../../../core/auth/session';
-import type { Option, Page, PagedModel } from '../../../shared/models';
+import {
+  pageParams,
+  toPage,
+  type Option,
+  type Page,
+  type PagedModel,
+} from '../../../shared/models';
 import type { Library } from '../working-library';
 import {
   fullName,
@@ -14,11 +21,8 @@ import {
   type CatalogStats,
   type Contributor,
   type CopyEntry,
-  type CopyStatus,
   type LabelPart,
   type LabelPattern,
-  type LabelState,
-  type Shelf,
 } from './book';
 
 interface BookResponse {
@@ -72,20 +76,9 @@ interface AuthorResponse {
   lastName: string | null;
 }
 
-interface CopyResponse {
-  id: number;
-  copyNumber: number;
+interface BookCopyResponse extends CopyResponse {
   shelfId: number;
   shelfName: string;
-  status: CopyStatus;
-  damagedAt: string | null;
-  label: { state: LabelState; text: string | null; placedText: string | null };
-}
-
-interface ShelfResponse {
-  id: number;
-  name: string;
-  defaultShelf: boolean;
 }
 
 interface LabelSuggestionResponse {
@@ -241,15 +234,14 @@ export class BookService {
       categoryId: params.categoryId,
       subcategoryId: params.subcategoryId,
       active: true,
-      page: Math.floor(params.offset / params.limit),
-      size: params.limit,
+      ...pageParams(params),
     });
     const sorts =
       params.sortBy === 'title' ? SORT_FIELDS.title : [...SORT_FIELDS[params.sortBy], 'title'];
     for (const field of sorts) query = query.append('sort', `${field},${params.sortDir}`);
 
     const page = await this.get<PagedModel<BookResponse>>('books', query);
-    return { items: page.content.map(toListItem), total: page.page.totalElements };
+    return toPage(page, toListItem);
   }
 
   /**
@@ -269,7 +261,10 @@ export class BookService {
   /** Guarda todos los datos del libro (solo los propios de la institución). */
   async update(bookId: number, form: BookForm): Promise<void> {
     await firstValueFrom(
-      this.http.put(`/api/institutions/${this.institutionId()}/books/${bookId}`, toRequest(form)),
+      this.http.put(
+        `/api/institutions/${this.session.institutionId()}/books/${bookId}`,
+        toRequest(form),
+      ),
     );
   }
 
@@ -305,30 +300,18 @@ export class BookService {
   /** Ejemplares del libro en la biblioteca, los mismos que cuenta `copies` en la lista. */
   async copies(bookId: number, library: Library): Promise<BookCopy[]> {
     const page = await firstValueFrom(
-      this.http.get<PagedModel<CopyResponse>>(`/api/libraries/${library.id}/copies`, {
+      this.http.get<PagedModel<BookCopyResponse>>(`/api/libraries/${library.id}/copies`, {
         params: this.query({ bookId, size: ALL_LIMIT, sort: 'iteration,asc' }),
       }),
     );
     return page.content
       .filter((c) => HELD.includes(c.status))
       .map((c): BookCopy => ({
-        id: c.id,
-        copyNumber: c.copyNumber,
+        ...toCopy(c),
         libraryName: library.name,
         shelfId: c.shelfId,
         shelfName: c.shelfName,
-        status: c.status,
-        damaged: c.damagedAt !== null,
-        label: { state: c.label.state, text: c.label.text, placedText: c.label.placedText },
       }));
-  }
-
-  /** Estantes de la biblioteca; `default`, donde van los ejemplares si no se dice otro. */
-  async shelves(library: Library): Promise<Shelf[]> {
-    const shelves = await firstValueFrom(
-      this.http.get<ShelfResponse[]>(`/api/libraries/${library.id}/shelves`),
-    );
-    return shelves.map((s) => ({ id: s.id, name: s.name, default: s.defaultShelf }));
   }
 
   /**
@@ -428,14 +411,8 @@ export class BookService {
   /** GET bajo `/api/institutions/{id}/`, la institución de la cuenta. */
   private get<T>(path: string, params: HttpParams): Promise<T> {
     return firstValueFrom(
-      this.http.get<T>(`/api/institutions/${this.institutionId()}/${path}`, { params }),
+      this.http.get<T>(`/api/institutions/${this.session.institutionId()}/${path}`, { params }),
     );
-  }
-
-  private institutionId(): number {
-    const institutionId = this.session.account()?.institutionId;
-    if (institutionId == null) throw new Error('La cuenta no pertenece a una institución');
-    return institutionId;
   }
 
   /** Parámetros de consulta sin los vacíos. */

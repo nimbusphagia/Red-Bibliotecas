@@ -13,34 +13,25 @@ import {
   type FieldTree,
 } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { NgIcon } from '@ng-icons/core';
-import { lucideBook, lucideCircleAlert, lucideLibrary, lucidePencil } from '@ng-icons/lucide';
+import { lucideBook, lucideLibrary, lucidePencil } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { HlmEmptyImports } from '@spartan-ng/helm/empty';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTextareaImports } from '@spartan-ng/helm/textarea';
-import { Session } from '../../../core/auth/session';
+import { ErrorState } from '../../../shared/ui/empty-state';
+import { RetryAlert } from '../../../shared/ui/retry-alert';
 import { setBreadcrumbs } from '../../../layout/breadcrumbs';
 import { PageHeader } from '../../../layout/page-header';
 import { OptionList } from '../../../shared/forms/option-list';
 import { OptionSearch } from '../../../shared/forms/option-search';
 import type { Option } from '../../../shared/models';
 import { WorkingLibrary } from '../working-library';
-import type { BookForm, LabelPart } from './book';
+import type { BookForm } from './book';
 import { BookService } from './book.service';
-import {
-  formParts,
-  labelError,
-  labelParts,
-  type LabelValues,
-  PART_LABEL,
-  problem,
-  same,
-  valuesOf,
-} from './label-pattern';
+import { labelError, problem, same } from './label-pattern';
+import { LabelPatternFields, labelPatternForm } from './label-pattern-fields';
 import { LabelText } from './label-text';
 
 const EMPTY: BookForm = {
@@ -86,16 +77,17 @@ const bookError = (error: unknown) => {
 @Component({
   selector: 'app-book-edit-page',
   imports: [
+    ErrorState,
+    RetryAlert,
     FormField,
     HlmButtonImports,
-    HlmEmptyImports,
     HlmFieldImports,
     HlmInputImports,
     HlmNativeSelectImports,
     HlmSkeletonImports,
     HlmTextareaImports,
+    LabelPatternFields,
     LabelText,
-    NgIcon,
     OptionList,
     OptionSearch,
     PageHeader,
@@ -128,15 +120,7 @@ const bookError = (error: unknown) => {
     }
 
     @if (data.error()) {
-      <div hlmEmpty role="alert" class="border">
-        <div hlmEmptyHeader>
-          <div hlmEmptyMedia variant="icon"><ng-icon [svg]="icons.error" /></div>
-          <div hlmEmptyTitle>No se pudo cargar el libro</div>
-        </div>
-        <div hlmEmptyContent>
-          <button hlmBtn type="button" variant="outline" (click)="data.reload()">Reintentar</button>
-        </div>
-      </div>
+      <app-error-state title="No se pudo cargar el libro" (retry)="data.reload()" />
     } @else if (data.hasValue()) {
       @let f = model();
       @let locked = shared();
@@ -397,102 +381,19 @@ const bookError = (error: unknown) => {
             </div>
             <div [class]="divider" aria-hidden="true"></div>
             @if (label.error()) {
-              <div role="alert" class="flex items-center gap-3 p-4 text-sm text-muted-foreground">
-                No se pudo cargar el tejuelo
-                <button hlmBtn type="button" variant="outline" size="sm" (click)="label.reload()">
-                  Reintentar
-                </button>
-              </div>
+              <app-retry-alert
+                class="p-4"
+                message="No se pudo cargar el tejuelo"
+                (retry)="label.reload()"
+              />
             } @else if (label.value(); as l) {
-              <div class="flex flex-col gap-5 p-4">
-                @if (!l.existing) {
-                  <label class="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      class="size-4 accent-primary"
-                      [checked]="createLabel()"
-                      (change)="createLabel.set($any($event.target).checked)"
-                    />
-                    El libro aún no tiene tejuelo en {{ libraryName() }}: crearlo al guardar
-                  </label>
-                } @else if (!librarian()) {
-                  <p class="text-sm text-muted-foreground">
-                    Solo un bibliotecario puede cambiar el patrón de tejuelo.
-                  </p>
-                }
-                <fieldset
-                  class="grid gap-5 sm:grid-cols-2"
-                  [disabled]="l.existing ? !librarian() : !createLabel()"
-                >
-                  @for (p of formParts(l); track p.part) {
-                    @let id = 'edit-label-' + p.part;
-                    <div hlmField>
-                      <label hlmFieldLabel [for]="id">
-                        {{ partLabel[p.part] }}
-                        @if (p.required) {
-                          <span class="sr-only">(obligatorio)</span>
-                        }
-                      </label>
-                      @if (p.editable) {
-                        <input
-                          hlmInput
-                          maxlength="50"
-                          [id]="id"
-                          [attr.list]="id + '-options'"
-                          [value]="labelValues()[p.part] ?? ''"
-                          (input)="setPart(p.part, $any($event.target).value)"
-                        />
-                        <datalist [id]="id + '-options'">
-                          @for (v of p.derived; track v) {
-                            <option [value]="v"></option>
-                          }
-                          @for (s of p.suggestions; track s.id) {
-                            <option [value]="s.id">{{ s.detail }}</option>
-                          }
-                        </datalist>
-                      } @else {
-                        <hlm-native-select
-                          class="w-full"
-                          [selectId]="id"
-                          [disabled]="
-                            !p.derived.length || (l.existing ? !librarian() : !createLabel())
-                          "
-                          [value]="labelValues()[p.part] ?? ''"
-                          (valueChange)="setPart(p.part, $event ?? '')"
-                        >
-                          @if (!p.derived.length) {
-                            <option hlmNativeSelectOption value="">Sin dato</option>
-                          }
-                          @for (v of p.derived; track v) {
-                            <option
-                              hlmNativeSelectOption
-                              [value]="v"
-                              [selected]="v === labelValues()[p.part]"
-                            >
-                              {{ v }}
-                            </option>
-                          }
-                        </hlm-native-select>
-                      }
-                    </div>
-                  }
-                </fieldset>
-                @if (l.existing && labelChanged()) {
-                  <div hlmField [forceInvalid]="reasonMissing()">
-                    <label hlmFieldLabel for="edit-label-reason">Motivo del cambio</label>
-                    <input
-                      hlmInput
-                      id="edit-label-reason"
-                      [forceInvalid]="reasonMissing()"
-                      [value]="labelReason()"
-                      (input)="labelReason.set($any($event.target).value)"
-                    />
-                    <hlm-field-error [forceShow]="reasonMissing()">
-                      Indica por qué cambia el tejuelo.
-                    </hlm-field-error>
-                  </div>
-                }
-              </div>
+              <app-label-pattern-fields
+                class="p-4"
+                idPrefix="edit-label"
+                [pattern]="l"
+                [form]="labelForm"
+                [libraryName]="libraryName()"
+              />
             } @else {
               <div
                 role="status"
@@ -521,7 +422,6 @@ const bookError = (error: unknown) => {
 export class BookEditPage {
   private readonly service = inject(BookService);
   private readonly library = inject(WorkingLibrary);
-  private readonly session = inject(Session);
   private readonly router = inject(Router);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
 
@@ -624,36 +524,16 @@ export class BookEditPage {
     },
     loader: ({ params }) => this.service.labelPattern(params.id, params.library),
   });
-  protected readonly libraryName = computed(() => this.library.current()?.name);
-  protected readonly librarian = computed(() => this.session.account()?.role === 'LIBRARIAN');
-  protected readonly partLabel = PART_LABEL;
-  protected readonly formParts = formParts;
-
-  protected readonly labelValues = linkedSignal(() => valuesOf(this.label.value()));
-  protected readonly createLabel = signal(false);
-  protected readonly labelReason = signal('');
-  protected readonly labelChanged = computed(
-    () => this.label.hasValue() && !same(this.labelValues(), valuesOf(this.label.value())),
+  protected readonly libraryName = computed(() => this.library.current()?.name ?? '');
+  protected readonly labelForm = labelPatternForm(() =>
+    this.label.hasValue() ? this.label.value() : undefined,
   );
-  private readonly triedSave = signal(false);
-  protected readonly reasonMissing = computed(
-    () => this.triedSave() && this.labelChanged() && !this.labelReason().trim(),
-  );
-  /** Qué hacer con el tejuelo al guardar. */
-  private readonly labelAction = computed<'create' | 'customize' | null>(() => {
-    const pattern = this.label.value();
-    if (!pattern) return null;
-    if (!pattern.existing) return this.createLabel() ? 'create' : null;
-    return this.labelChanged() ? 'customize' : null;
-  });
-
-  protected setPart(part: LabelPart, value: string) {
-    this.labelValues.update((v) => ({ ...v, [part]: value }));
-  }
 
   // Guardar
 
-  protected readonly changed = computed(() => this.bookChanged() || this.labelAction() !== null);
+  protected readonly changed = computed(
+    () => this.bookChanged() || this.labelForm.action() !== null,
+  );
   protected readonly saving = signal(false);
   protected readonly saveError = signal<string | null>(null);
 
@@ -670,8 +550,7 @@ export class BookEditPage {
   }
 
   protected save() {
-    this.triedSave.set(true);
-    if (this.saving() || this.reasonMissing()) return;
+    if (!this.labelForm.submit() || this.saving()) return;
     void submit(this.form, async () => {
       const id = this.id();
       const library = this.library.current();
@@ -687,15 +566,11 @@ export class BookEditPage {
             return undefined;
           }
         }
-        const action = this.labelAction();
+        const action = this.labelForm.action();
         if (action && library) {
           try {
-            await this.service.saveLabel(
-              id,
-              library,
-              this.labelParts(action),
-              action === 'customize' ? this.labelReason().trim() : null,
-            );
+            const { parts, reason } = this.labelForm.request(action);
+            await this.service.saveLabel(id, library, parts, reason);
           } catch (error) {
             // Lo del libro ya quedó guardado (si había cambios).
             const prefix =
@@ -714,16 +589,11 @@ export class BookEditPage {
     });
   }
 
-  private labelParts(action: 'create' | 'customize'): LabelValues {
-    return labelParts(action, this.labelValues(), valuesOf(this.label.value()));
-  }
-
   protected readonly columns =
     'grid items-start gap-8 @4xl/main:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]';
   protected readonly card = 'flex flex-col rounded-md border bg-card';
   protected readonly cardTitle = 'px-4 py-3.5 text-base font-medium';
   protected readonly divider = 'mx-4 h-px shrink-0 bg-border';
-  protected readonly icons = { error: lucideCircleAlert };
 }
 
 const withChosen = (options: Option[], chosen: Option | null): Option[] =>

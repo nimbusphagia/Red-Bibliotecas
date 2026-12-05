@@ -1,4 +1,4 @@
-import type { LabelState } from '../books/book';
+import type { Copy } from '../copies/copy';
 
 export interface Shelf {
   id: number;
@@ -15,18 +15,10 @@ export interface Shelf {
   outdatedLabels: number;
 }
 
-/** Un ejemplar guardado en un estante. */
-export interface ShelfCopy {
-  id: number;
+/** Un ejemplar guardado en un estante, con su libro. */
+export interface ShelfCopy extends Copy {
   bookId: number;
   bookTitle: string | null;
-  copyNumber: number;
-  /** Con el daño sin reparar. */
-  damaged: boolean;
-  onLoan: boolean;
-  labelState: LabelState;
-  /** El tejuelo que tiene puesto o, sin él, el que toca; `null` sin patrón. */
-  label: string | null;
 }
 
 export interface ShelfStats {
@@ -37,9 +29,3 @@ export interface ShelfForm {
   name: string;
   description: string | null;
 }
-
-/** Icono del estante general, en la tarjeta y en el detalle: el nombre se lee y la descripción va en un tooltip. */
-export const GENERAL_SHELF = {
-  label: 'Estante general',
-  description: 'Donde van los ejemplares nuevos si no se elige otro estante.',
-};

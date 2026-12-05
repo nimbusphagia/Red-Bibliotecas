@@ -1,10 +1,10 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { BrnDialogRef, injectBrnDialogContext } from '@spartan-ng/brain/dialog';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { HlmInputImports } from '@spartan-ng/helm/input';
+import { isConflict, saver } from '../../../shared/forms/saver';
 import type { Library } from '../working-library';
 import type { Shelf } from './shelf';
 import { ShelfService } from './shelf.service';
@@ -61,13 +61,13 @@ export interface ShelfDialogData {
       </div>
     </form>
 
-    @if (error(); as message) {
+    @if (submission.error(); as message) {
       <p role="alert" class="text-sm text-destructive">{{ message }}</p>
     }
 
     <div hlmDialogFooter>
       <button hlmBtn type="button" variant="outline" (click)="ref.close()">Cancelar</button>
-      <button hlmBtn type="submit" form="shelf-form" [disabled]="saving()">
+      <button hlmBtn type="submit" form="shelf-form" [disabled]="submission.saving()">
         {{ shelf ? 'Guardar' : 'Crear' }}
       </button>
     </div>
@@ -84,30 +84,23 @@ export class ShelfDialog {
 
   /** Los errores de los campos salen al intentar guardar. */
   protected readonly submitted = signal(false);
-  protected readonly saving = signal(false);
-  protected readonly error = signal('');
+  protected readonly submission = saver();
 
   protected async save() {
     this.submitted.set(true);
     const name = this.name().trim();
-    if (!name || this.saving()) return;
-    this.saving.set(true);
-    this.error.set('');
-    try {
-      const form = { name, description: this.description().trim() || null };
-      await (this.shelf
-        ? this.service.edit(this.shelf.id, form, this.data.library)
-        : this.service.create(form, this.data.library));
-      this.ref.close(true);
-    } catch (error) {
-      const taken = error instanceof HttpErrorResponse && error.status === 409;
-      this.error.set(
-        taken
+    if (!name) return;
+    const form = { name, description: this.description().trim() || null };
+    const saved = await this.submission.run(
+      () =>
+        this.shelf
+          ? this.service.edit(this.shelf.id, form, this.data.library)
+          : this.service.create(form, this.data.library),
+      (error) =>
+        isConflict(error)
           ? 'Ya hay un estante con ese nombre en la biblioteca.'
           : `No se pudo ${this.shelf ? 'guardar' : 'crear'} el estante. Intenta de nuevo.`,
-      );
-    } finally {
-      this.saving.set(false);
-    }
+    );
+    if (saved) this.ref.close(true);
   }
 }

@@ -1,6 +1,7 @@
 import type { Option } from '../models';
 
-const fold = (s: string) =>
+/** Para buscar sin mayúsculas ni tildes. */
+export const fold = (s: string) =>
   s
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
