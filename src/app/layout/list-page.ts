@@ -115,7 +115,7 @@ import { PageHeader } from './page-header';
       >
         <div
           class="min-w-0 flex-1 pt-7"
-          [class]="detail() ? listColumn : ''"
+          [class]="detail() ? (narrowList() ? narrowListColumn : listColumn) : ''"
           [class.hidden]="detail() && detailOpen()"
         >
           @if (skeleton()) {
@@ -216,6 +216,8 @@ export class ListPage {
 
   /** Si hay detalle que ver: sin ancho para los dos, va en lugar de la lista. */
   readonly detailOpen = input(false, { transform: booleanAttribute });
+  /** Lista más estrecha junto al detalle, para tarjetas cortas; así el detalle tiene más sitio. */
+  readonly narrowList = input(false, { transform: booleanAttribute });
 
   protected readonly card = contentChild.required<TemplateRef<unknown>>('card');
   protected readonly detail = contentChild<TemplateRef<unknown>>('detail');
@@ -228,6 +230,8 @@ export class ListPage {
    */
   protected readonly listColumn =
     '@4xl/main:-ms-1 @4xl/main:-me-7 @4xl/main:block @4xl/main:max-w-120 @4xl/main:overflow-y-auto @4xl/main:ps-1 @4xl/main:pe-7 @5xl/main:max-w-136';
+  protected readonly narrowListColumn =
+    '@4xl/main:-ms-1 @4xl/main:-me-7 @4xl/main:block @4xl/main:max-w-88 @4xl/main:overflow-y-auto @4xl/main:ps-1 @4xl/main:pe-7 @5xl/main:max-w-96';
   /** Fila del final de la lista, para `pagedList`. */
   readonly end = viewChild<ElementRef<HTMLElement>>('end');
 

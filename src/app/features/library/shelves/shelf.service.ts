@@ -1,0 +1,122 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import type { Page, PagedModel } from '../../../shared/models';
+import type { CopyStatus, LabelState } from '../books/book';
+import type { Library } from '../working-library';
+import type { Shelf, ShelfCopy, ShelfForm, ShelfStats } from './shelf';
+
+interface ShelfResponse {
+  id: number;
+  libraryId: number;
+  name: string;
+  description: string | null;
+  defaultShelf: boolean;
+  /** Contados como en el catálogo de libros; `available` no se usa. */
+  copies: { total: number; damaged: number; outdatedLabels: number };
+}
+
+interface CopyResponse {
+  id: number;
+  bookId: number;
+  bookTitle: string | null;
+  copyNumber: number;
+  status: CopyStatus;
+  damagedAt: string | null;
+  label: { state: LabelState; text: string | null; placedText: string | null };
+}
+
+const ALL_LIMIT = 200;
+
+export interface ShelfListParams {
+  library: Library;
+  search: string;
+  limit: number;
+  offset: number;
+}
+
+const toShelf = (s: ShelfResponse): Shelf => ({
+  id: s.id,
+  libraryId: s.libraryId,
+  name: s.name,
+  description: s.description,
+  default: s.defaultShelf,
+  copies: s.copies.total,
+  damagedCopies: s.copies.damaged,
+  outdatedLabels: s.copies.outdatedLabels,
+});
+
+/** Para buscar sin mayúsculas ni tildes. */
+const fold = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+
+/**
+ * Estantes de una biblioteca. SpringLMS los da todos de una vez (el general
+ * primero y los demás por nombre), así que la búsqueda y las páginas son de aquí.
+ */
+@Injectable({ providedIn: 'root' })
+export class ShelfService {
+  private readonly http = inject(HttpClient);
+
+  private url(library: Library) {
+    return `/api/libraries/${library.id}/shelves`;
+  }
+
+  private async all(library: Library): Promise<Shelf[]> {
+    const shelves = await firstValueFrom(this.http.get<ShelfResponse[]>(this.url(library)));
+    return shelves.map(toShelf);
+  }
+
+  /** Por nombre o descripción. */
+  async list({ library, search, limit, offset }: ShelfListParams): Promise<Page<Shelf>> {
+    const query = fold(search.trim());
+    const shelves = (await this.all(library)).filter(
+      (s) => !query || fold(`${s.name} ${s.description ?? ''}`).includes(query),
+    );
+    return { items: shelves.slice(offset, offset + limit), total: shelves.length };
+  }
+
+  async stats(library: Library): Promise<ShelfStats> {
+    return { total: (await this.all(library)).length };
+  }
+
+  /**
+   * Los que siguen en el inventario (disponibles o prestados), en el orden en que
+   * están puestos: por tejuelo y número, y los que no tienen al final, por título.
+   * `search` busca en el título o el tejuelo puesto, sin mayúsculas ni tildes.
+   */
+  async copies(shelfId: number, library: Library, search = ''): Promise<ShelfCopy[]> {
+    let params = new HttpParams({ fromObject: { size: ALL_LIMIT } });
+    if (search) params = params.set('q', search);
+    const page = await firstValueFrom(
+      this.http.get<PagedModel<CopyResponse>>(`${this.url(library)}/${shelfId}/copies`, {
+        params,
+      }),
+    );
+    return page.content.map((c) => ({
+      id: c.id,
+      bookId: c.bookId,
+      bookTitle: c.bookTitle,
+      copyNumber: c.copyNumber,
+      damaged: c.damagedAt !== null,
+      onLoan: c.status === 'ON_LOAN',
+      labelState: c.label.state,
+      label: c.label.placedText ?? c.label.text,
+    }));
+  }
+
+  /** Con un nombre que ya tiene otro de la biblioteca, falla con 409. */
+  async create(form: ShelfForm, library: Library): Promise<Shelf> {
+    return toShelf(await firstValueFrom(this.http.post<ShelfResponse>(this.url(library), form)));
+  }
+
+  /** Con un nombre que ya tiene otro de la biblioteca, falla con 409. */
+  async edit(shelfId: number, form: ShelfForm, library: Library): Promise<Shelf> {
+    return toShelf(
+      await firstValueFrom(this.http.put<ShelfResponse>(`${this.url(library)}/${shelfId}`, form)),
+    );
+  }
+}

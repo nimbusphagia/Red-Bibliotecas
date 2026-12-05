@@ -1,9 +1,10 @@
 import {
   lucideClipboardClock,
   lucideHouse,
-  lucideLayoutGrid,
   lucideLibrary,
   lucideNotebookPen,
+  lucidePackageMinus,
+  lucidePackagePlus,
   lucideTags,
   lucideUsers,
 } from '@ng-icons/lucide';
@@ -21,8 +22,8 @@ export const LIBRARY_NAV: AreaNav = {
       href: '/libros',
       icon: lucideLibrary,
       children: [
+        { label: 'Estantería', href: '/libros/estantes', icon: lucideShelvingUnit },
         { label: 'Tejuelos', href: '/libros/tejuelos', icon: lucideTags },
-        { label: 'Estantería', href: '/libros/estanteria', icon: lucideShelvingUnit },
       ],
     },
     {
@@ -31,8 +32,15 @@ export const LIBRARY_NAV: AreaNav = {
       icon: lucideNotebookPen,
       children: [{ label: 'Visitantes', href: '/prestamos/visitantes', icon: lucideUsers }],
     },
-    { label: 'Organización', href: '/organizacion', icon: lucideLayoutGrid },
-    { label: 'Inventario', href: '/inventario', icon: lucideClipboardClock },
+    {
+      label: 'Inventario',
+      href: '/inventario',
+      icon: lucideClipboardClock,
+      children: [
+        { label: 'Entrada', href: '/inventario/entrada', icon: lucidePackagePlus },
+        { label: 'Salida', href: '/inventario/salida', icon: lucidePackageMinus },
+      ],
+    },
   ],
   place: WorkingLibrary,
   settings: '/configuracion',

@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, resource, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { map } from 'rxjs';
 import { NgIcon } from '@ng-icons/core';
 import {
   lucideBook,
@@ -194,7 +195,7 @@ import { WorkingLibrary } from '../working-library';
             </button>
           </div>
           <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
-          <app-book-copies [bookId]="b.id" [count]="b.copies" />
+          <app-book-copies [bookId]="b.id" [count]="b.copies" [highlight]="highlight()" />
         </section>
 
         <!-- La ficha, que ocupa lo que queda, y debajo los descriptores. -->
@@ -273,7 +274,12 @@ export class BookPage {
   private readonly service = inject(BookService);
   protected readonly library = inject(WorkingLibrary);
   private readonly dialog = inject(HlmDialogService);
-  private readonly params = toSignal(inject(ActivatedRoute).paramMap);
+  private readonly route = inject(ActivatedRoute);
+  private readonly params = toSignal(this.route.paramMap);
+  /** El ejemplar a resaltar al llegar, p. ej. desde un estante (`?ejemplar=`). */
+  protected readonly highlight = toSignal(
+    this.route.queryParamMap.pipe(map((q) => Number(q.get('ejemplar')) || undefined)),
+  );
 
   /** `undefined` si el id de la URL no es válido: así no se pide nada. */
   protected readonly id = computed(() => {
