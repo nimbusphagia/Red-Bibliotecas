@@ -232,7 +232,7 @@ export class ShelfDetail {
 
   protected readonly shownLabel = shownLabel;
   protected readonly placeholders = [1, 2, 3];
-  protected readonly actionPlaceholders = [1, 2, 3, 4];
+  protected readonly actionPlaceholders = [1, 2, 3];
   protected readonly icons = {
     back: lucideArrowLeft,
     edit: lucidePencil,

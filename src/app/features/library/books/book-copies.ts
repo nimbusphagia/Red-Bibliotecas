@@ -102,7 +102,7 @@ const FLASH_MS = 2500;
               >
                 <ng-icon [svg]="icons.shelf" />
               </a>
-              <app-copy-actions [copy]="c" [move]="false" />
+              <app-copy-actions [copy]="c" />
             </div>
           </li>
         } @empty {
