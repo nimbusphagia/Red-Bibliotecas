@@ -3,6 +3,8 @@ import {
   lucideHouse,
   lucideLibrary,
   lucideNotebookPen,
+  lucidePackageMinus,
+  lucidePackagePlus,
   lucideTags,
   lucideUsers,
 } from '@ng-icons/lucide';
@@ -30,7 +32,15 @@ export const LIBRARY_NAV: AreaNav = {
       icon: lucideNotebookPen,
       children: [{ label: 'Visitantes', href: '/prestamos/visitantes', icon: lucideUsers }],
     },
-    { label: 'Inventario', href: '/inventario', icon: lucideClipboardClock },
+    {
+      label: 'Inventario',
+      href: '/inventario',
+      icon: lucideClipboardClock,
+      children: [
+        { label: 'Entrada', href: '/inventario/entrada', icon: lucidePackagePlus },
+        { label: 'Salida', href: '/inventario/salida', icon: lucidePackageMinus },
+      ],
+    },
   ],
   place: WorkingLibrary,
   settings: '/configuracion',

@@ -8,9 +8,9 @@ import type { NavItem } from '../nav';
 
 /**
  * Enlaces del área; el de la ruta actual (o una subruta) queda activo. Si el
- * enlace tiene subpáginas, van siempre debajo en una lista (se oculta con el
- * sidebar colapsado). Estando en una subpágina, se marca ella y no el enlace
- * de arriba.
+ * enlace tiene subpáginas, van debajo en una lista; con el sidebar colapsado
+ * esa lista se oculta y las subpáginas pasan a ser iconos al mismo nivel que
+ * el resto. Estando en una subpágina, se marca ella y no el enlace de arriba.
  */
 @Component({
   selector: 'app-sidebar-nav',
@@ -53,6 +53,23 @@ import type { NavItem } from '../nav';
               </ul>
             }
           </li>
+
+          <!-- Contraído: las subpáginas como iconos al nivel de los demás. -->
+          @for (child of item.children ?? []; track child.href) {
+            <li hlmSidebarMenuItem class="hidden group-data-[collapsible=icon]:block">
+              <a
+                hlmSidebarMenuButton
+                class="text-sidebar-muted-foreground hover:text-sidebar-accent-foreground aria-[current=page]:text-sidebar-accent-foreground"
+                [routerLink]="child.href"
+                [attr.aria-current]="isActive(child.href) ? 'page' : null"
+                [isActive]="isActive(child.href)"
+                [tooltip]="child.label"
+              >
+                <ng-icon [svg]="child.icon" />
+                <span>{{ child.label }}</span>
+              </a>
+            </li>
+          }
         }
       </ul>
     </div>
