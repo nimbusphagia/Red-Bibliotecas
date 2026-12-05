@@ -7,9 +7,9 @@ export type Reputation = 'NEW' | 'RELIABLE' | 'REGULAR' | 'AT_RISK';
 /** Cómo se muestra cada reputación. */
 export const REPUTATIONS: Record<Reputation, Status> = {
   NEW: { label: 'Nuevo' },
-  RELIABLE: { label: 'Confiable', border: 'border-reliable/50', dot: 'bg-reliable' },
-  REGULAR: { label: 'Regular', border: 'border-primary/50', dot: 'bg-primary' },
-  AT_RISK: { label: 'En riesgo', border: 'border-damaged/50', dot: 'bg-damaged' },
+  RELIABLE: { label: 'Confiable', border: 'border-reliable/50' },
+  REGULAR: { label: 'Regular', border: 'border-primary/50' },
+  AT_RISK: { label: 'En riesgo', border: 'border-damaged/50' },
 };
 
 export interface VisitorRole extends Option {
@@ -26,6 +26,13 @@ export interface Visitor {
   reputation: Reputation;
 }
 
+/** Cifras de los visitantes activos de la institución. */
+export interface VisitorStats {
+  total: number;
+  reliable: number;
+  atRisk: number;
+}
+
 export interface VisitorForm {
   name: string;
   roleId: number;
@@ -35,9 +42,6 @@ export interface VisitorForm {
 export interface VisitorFilters {
   role?: Option;
   grade?: Option;
-  status?: Option;
+  /** Cualquiera de ellas; sin ninguna, todas. */
+  reputation?: Reputation[];
 }
-
-const ACTIVE: Option = { id: 1, label: 'Activos' };
-const INACTIVE: Option = { id: 0, label: 'Inactivos' };
-export const STATUSES = { active: ACTIVE, inactive: INACTIVE };

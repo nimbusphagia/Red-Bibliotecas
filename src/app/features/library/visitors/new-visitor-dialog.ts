@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, resource, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, resource, signal } from '@angular/core';
 import { BrnDialogRef } from '@spartan-ng/brain/dialog';
+import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
@@ -15,6 +16,7 @@ import { VisitorService } from './visitor.service';
 @Component({
   selector: 'app-new-visitor-dialog',
   imports: [
+    HlmBadgeImports,
     HlmButtonImports,
     HlmDialogImports,
     HlmFieldImports,
@@ -46,24 +48,38 @@ import { VisitorService } from './visitor.service';
         </div>
 
         @let noRole = submitted() && !role();
-        <div hlmField [forceInvalid]="noRole">
-          <label hlmFieldLabel for="new-visitor-role">Rol</label>
-          <hlm-native-select
-            class="w-full"
-            selectId="new-visitor-role"
-            [disabled]="!options.hasValue()"
-            [forceInvalid]="noRole"
-            [value]="roleId()"
-            (valueChange)="roleId.set($event ?? '')"
-          >
-            <option hlmNativeSelectOption value="">{{ placeholder() }}</option>
-            <!-- Con error, \`value()\` lanza. -->
-            @if (options.hasValue()) {
+        <div hlmField role="radiogroup" aria-labelledby="new-visitor-role" [forceInvalid]="noRole">
+          <span hlmFieldLabel id="new-visitor-role">Rol</span>
+          <!-- Con error, \`value()\` lanza. -->
+          @if (options.hasValue()) {
+            <ul class="flex flex-wrap gap-2">
               @for (r of options.value().roles; track r.id) {
-                <option hlmNativeSelectOption [value]="r.id">{{ r.label }}</option>
+                @let checked = r.id.toString() === roleId();
+                <li class="flex">
+                  <button
+                    hlmBadge
+                    type="button"
+                    variant="outline"
+                    role="radio"
+                    [class]="
+                      'h-7 px-2.5 hover:bg-accent hover:text-accent-foreground ' +
+                      (checked
+                        ? 'border-primary bg-accent text-accent-foreground'
+                        : noRole
+                          ? 'border-destructive text-foreground/80'
+                          : 'border-foreground/35 text-foreground/80')
+                    "
+                    [attr.aria-checked]="checked"
+                    (click)="roleId.set(r.id.toString())"
+                  >
+                    {{ r.label }}
+                  </button>
+                </li>
               }
-            }
-          </hlm-native-select>
+            </ul>
+          } @else {
+            <p class="text-sm text-muted-foreground">{{ placeholder() }}</p>
+          }
           <hlm-field-error [forceShow]="noRole">Elige un rol.</hlm-field-error>
         </div>
 
@@ -117,14 +133,17 @@ export class NewVisitorDialog {
       return { roles, grades };
     },
   });
-  protected readonly placeholder = computed(() => {
-    if (this.options.error()) return 'No se pudieron cargar';
-    return this.options.hasValue() ? 'Elige un rol' : 'Cargando…';
-  });
+  protected readonly placeholder = computed(() =>
+    this.options.error() ? 'No se pudieron cargar los roles.' : 'Cargando…',
+  );
 
   protected readonly name = signal('');
-  /** Los ids, como los da el select: vacío es sin elegir. */
-  protected readonly roleId = signal('');
+  /** Los ids, como texto: vacío es sin elegir. El rol empieza en estudiante (el que lleva grado). */
+  protected readonly roleId = linkedSignal(() =>
+    this.options.hasValue()
+      ? (this.options.value().roles.find((r) => r.requiresGrade)?.id.toString() ?? '')
+      : '',
+  );
   protected readonly gradeId = signal('');
   protected readonly role = computed(() =>
     this.options.hasValue()

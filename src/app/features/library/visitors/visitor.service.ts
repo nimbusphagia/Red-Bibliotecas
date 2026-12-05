@@ -4,12 +4,12 @@ import { firstValueFrom } from 'rxjs';
 import { Session } from '../../../core/auth/session';
 import type { Option, Page, PagedModel } from '../../../shared/models';
 import {
-  STATUSES,
   type Reputation,
   type Visitor,
   type VisitorFilters,
   type VisitorForm,
   type VisitorRole,
+  type VisitorStats,
 } from './visitor';
 
 interface RoleResponse {
@@ -31,6 +31,11 @@ interface VisitorResponse {
   grade: GradeResponse | null;
   active: boolean;
   reputation: Reputation;
+}
+
+interface SummaryResponse {
+  total: number;
+  reputation: Partial<Record<Reputation, number>>;
 }
 
 export interface VisitorListParams extends VisitorFilters {
@@ -77,18 +82,34 @@ export class VisitorService {
     let params = new HttpParams()
       .set('page', Math.floor(p.offset / p.limit))
       .set('size', p.limit)
+      // Solo los activos: los inactivos no se listan.
+      .set('active', true)
       // El id desempata los nombres repetidos, para que no salten de página.
       .append('sort', 'name,asc')
       .append('sort', 'id,asc');
     if (p.search) params = params.set('search', p.search);
     if (p.role) params = params.set('roleId', p.role.id);
     if (p.grade) params = params.set('gradeId', p.grade.id);
-    if (p.status) params = params.set('active', p.status.id === STATUSES.active.id);
+    for (const r of p.reputation ?? []) params = params.append('reputation', r);
 
     const page = await firstValueFrom(
       this.http.get<PagedModel<VisitorResponse>>(this.url('visitors'), { params }),
     );
     return { items: page.content.map(toVisitor), total: page.page.totalElements };
+  }
+
+  /** De los activos, sin más filtros. */
+  async stats(): Promise<VisitorStats> {
+    const s = await firstValueFrom(
+      this.http.get<SummaryResponse>(this.url('visitors/summary'), {
+        params: { active: true },
+      }),
+    );
+    return {
+      total: s.total,
+      reliable: s.reputation.RELIABLE ?? 0,
+      atRisk: s.reputation.AT_RISK ?? 0,
+    };
   }
 
   async detail(id: number): Promise<Visitor> {
