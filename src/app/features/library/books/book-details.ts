@@ -189,8 +189,8 @@ export class BookDetails {
   }
 }
 
-/** El fondo del diálogo: el de los popovers con algo del azul primario, menos gris. */
-const DIALOG_BG = 'bg-[color-mix(in_oklab,var(--popover),var(--primary)_12%)]';
+/** El fondo del diálogo: el de las tarjetas con algo del azul primario, menos gris. */
+const DIALOG_BG = 'bg-[color-mix(in_oklab,var(--card),var(--primary)_10%)]';
 
 /** Los datos de una tarjeta de la ficha, sin cortar; el icono de cada uno, de un color. */
 @Component({
