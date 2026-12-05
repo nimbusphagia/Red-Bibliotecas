@@ -172,14 +172,14 @@ import { WorkingLibrary } from '../working-library';
           <app-book-copies [bookId]="b.id" [count]="b.copies" [highlight]="highlight()" />
         </section>
 
-        <!-- La ficha, con su alto, y debajo los descriptores, en lo que queda. -->
+        <!-- La ficha y debajo los descriptores, cada uno con su alto; lo que sobre, vacío. -->
         <div class="flex min-h-0 min-w-0 flex-col gap-5">
           <app-book-details [book]="b" />
 
-          <!-- Todos, debajo del título; en fila, con scroll si no caben. -->
+          <!-- Todos, debajo del título; en fila, con scroll si no caben en lo que queda. -->
           <section
             aria-labelledby="tags-heading"
-            class="flex flex-col overflow-hidden rounded-sm border border-dashed border-foreground/25 @4xl/main:min-h-0 @4xl/main:flex-1"
+            class="flex flex-col overflow-hidden rounded-sm border border-dashed border-foreground/25 @4xl/main:min-h-0"
           >
             <div class="flex h-11 shrink-0 items-center px-4">
               <h2 id="tags-heading" class="text-sm font-medium text-muted-foreground">
@@ -207,7 +207,7 @@ import { WorkingLibrary } from '../working-library';
         <div class="flex flex-col gap-5">
           <div hlmSkeleton class="h-72 w-full"></div>
           <div hlmSkeleton class="h-36 w-full"></div>
-          <div hlmSkeleton class="h-40 w-full @4xl/main:h-auto @4xl/main:flex-1"></div>
+          <div hlmSkeleton class="h-40 w-full"></div>
         </div>
       </div>
     }
