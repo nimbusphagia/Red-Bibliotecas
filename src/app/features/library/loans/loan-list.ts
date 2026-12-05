@@ -1,12 +1,4 @@
-import {
-  Component,
-  computed,
-  inject,
-  linkedSignal,
-  resource,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { Component, computed, inject, resource, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
@@ -25,6 +17,7 @@ import { ListPage } from '../../../layout/list-page';
 import { StatList, type Stat } from '../../../shared/ui/stat-list';
 import { debounced } from '../../../shared/utils/debounced';
 import { pagedList } from '../../../shared/utils/paged-list';
+import { listSelection } from '../list-selection';
 import { WorkingLibrary } from '../working-library';
 import { LOAN_STATUSES, type Loan, type LoanStats, type LoanStatus } from './loan';
 import { LoanDetail } from './loan-detail';
@@ -65,7 +58,7 @@ const FILTERS: { label: string; status: LoanStatus[] }[] = [
       [icon]="icon"
       [list]="loans"
       [waiting]="library.libraries.isLoading()"
-      [detailOpen]="!!picked()"
+      [detailOpen]="!!selection.picked()"
       [(search)]="search"
     >
       <div pageAction class="ms-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-3">
@@ -108,16 +101,16 @@ const FILTERS: { label: string; status: LoanStatus[] }[] = [
       <ng-template #card let-loan>
         <app-loan-item
           [loan]="loan"
-          [selected]="loan.id === selected()?.id"
-          (picked)="pickedId.set(loan.id)"
+          [selected]="loan.id === selection.selected()?.id"
+          (picked)="selection.pickedId.set(loan.id)"
         />
       </ng-template>
       <ng-template #detail>
-        @if (selected(); as loan) {
+        @if (selection.selected(); as loan) {
           <app-loan-detail
             [loan]="loan"
             (changed)="onChanged($event)"
-            (closed)="pickedId.set(undefined)"
+            (closed)="selection.pickedId.set(undefined)"
           />
         }
       </ng-template>
@@ -157,23 +150,7 @@ export class LoanList {
     end: () => this.page()?.end(),
   });
 
-  /** El que se pulsó; al cambiar de biblioteca, ninguno. */
-  protected readonly pickedId = linkedSignal<unknown, number | undefined>({
-    source: this.library.current,
-    computation: () => undefined,
-  });
-  /** Si deja de estar en la lista (p. ej. al filtrar), ya no cuenta. */
-  protected readonly picked = computed(() =>
-    this.loans.items().find((l) => l.id === this.pickedId()),
-  );
-  /**
-   * El que se muestra: sin pulsar ninguno, el primero. Al cambiar de biblioteca, la
-   * lista aún trae los de la anterior.
-   */
-  protected readonly selected = computed(
-    () =>
-      this.picked() ?? this.loans.items().find((l) => l.libraryId === this.library.current()?.id),
-  );
+  protected readonly selection = listSelection(this.loans.items, this.library.current);
 
   /** Una devolución puede cerrar el préstamo y cambiar las cifras. */
   protected onChanged(loan: Loan) {
