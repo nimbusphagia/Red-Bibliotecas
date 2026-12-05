@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
+import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { LoadMore } from '../../../shared/ui/load-more';
 import { RetryAlert } from '../../../shared/ui/retry-alert';
@@ -33,7 +34,16 @@ const FLASH_MS = 2500;
  */
 @Component({
   selector: 'app-book-copies',
-  imports: [RetryAlert, CopyActions, HlmSkeletonImports, LabelText, LoadMore, NgIcon, RouterLink],
+  imports: [
+    RetryAlert,
+    CopyActions,
+    HlmBadgeImports,
+    HlmSkeletonImports,
+    LabelText,
+    LoadMore,
+    NgIcon,
+    RouterLink,
+  ],
   // Apilada, alto fijo; en fila, el que deja la página.
   host: {
     class: 'block h-[28rem] overflow-y-auto @4xl/main:h-auto @4xl/main:min-h-0 @4xl/main:flex-1',
@@ -49,7 +59,7 @@ const FLASH_MS = 2500;
       <ul role="status" aria-label="Cargando ejemplares" [class]="list">
         @for (i of placeholders(); track i) {
           <li [class]="row">
-            <div hlmSkeleton class="h-4 w-8 self-start"></div>
+            <div hlmSkeleton class="h-5 w-9 self-start"></div>
             <div class="flex flex-col gap-1.5 pe-4">
               <div hlmSkeleton class="h-4 w-24"></div>
               <div hlmSkeleton class="h-3 w-28"></div>
@@ -62,7 +72,12 @@ const FLASH_MS = 2500;
       <ul [class]="list">
         @for (c of copies.items(); track c.id) {
           <li [class]="c.id === flashing() ? flashRow : row" [attr.data-copy]="c.id">
-            <span class="self-start text-muted-foreground tabular-nums">#{{ c.id }}</span>
+            <span
+              hlmBadge
+              variant="outline"
+              class="self-start px-1.5 font-normal text-muted-foreground tabular-nums"
+              >#{{ c.id }}</span
+            >
             <div class="flex min-w-0 flex-col pe-4">
               <span class="min-w-0 truncate font-medium">
                 @if (c.label.state === 'NO_PATTERN') {
