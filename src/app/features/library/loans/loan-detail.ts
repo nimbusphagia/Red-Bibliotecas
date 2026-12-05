@@ -106,7 +106,7 @@ const ON_LOAN: Status = {
           @for (line of l.lines; track line.id) {
             <!-- Los que salieron del inventario, apagados y sin fondo. -->
             @let gone = !!line.outcome && removed.includes(line.outcome);
-            <li [class]="row" [class.text-muted-foreground]="gone" [class.bg-muted/40]="!gone">
+            <li [class]="row" [class.text-muted-foreground]="gone" [class.bg-muted/10]="!gone">
               <span class="tabular-nums">#{{ line.copyId }}</span>
               <div class="flex min-w-0 flex-col items-start gap-0.5">
                 <a

@@ -177,7 +177,7 @@ import { ShelfService } from './shelf.service';
       } @else if (shown()?.length) {
         <ul [class]="list" aria-label="Ejemplares del estante">
           @for (c of shown(); track c.id) {
-            <li [class]="row" class="bg-muted/40">
+            <li [class]="row" class="bg-muted/10">
               <span class="tabular-nums">#{{ c.id }}</span>
               <div [class]="cell">
                 <a

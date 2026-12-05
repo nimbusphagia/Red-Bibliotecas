@@ -231,7 +231,7 @@ export class BookCopies {
    */
   protected readonly list = 'grid grid-cols-[repeat(4,auto)] justify-between gap-x-6 gap-y-2 p-3';
   protected readonly row =
-    'col-span-full grid grid-cols-subgrid items-center rounded-md border bg-muted/40 px-3 py-2 text-sm transition-[background-color,border-color,box-shadow] duration-700';
+    'col-span-full grid grid-cols-subgrid items-center rounded-md border bg-muted/10 px-3 py-2 text-sm transition-[background-color,border-color,box-shadow] duration-700';
   /** La fila de `highlight`, mientras dura el resaltado. */
   protected readonly flashRow = `${this.row} border-primary/60 bg-primary/10 ring-2 ring-primary/30`;
   protected readonly labelActions = LABEL_ACTIONS;
