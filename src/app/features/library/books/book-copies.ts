@@ -28,20 +28,12 @@ const FLASH_MS = 2500;
 
 /**
  * Ejemplares de un libro, en la página del libro, en una lista de alto fijo
- * con scroll: tejuelo y, debajo, número y estante (enlace a su página),
- * y acciones.
+ * con scroll: número, tejuelo y, debajo, estante (enlace a su página), y
+ * acciones.
  */
 @Component({
   selector: 'app-book-copies',
-  imports: [
-    RetryAlert,
-    CopyActions,
-    HlmSkeletonImports,
-    LabelText,
-    LoadMore,
-    NgIcon,
-    RouterLink,
-  ],
+  imports: [RetryAlert, CopyActions, HlmSkeletonImports, LabelText, LoadMore, NgIcon, RouterLink],
   // Apilada, alto fijo; en fila, el que deja la página.
   host: {
     class: 'block h-[28rem] overflow-y-auto @4xl/main:h-auto @4xl/main:min-h-0 @4xl/main:flex-1',
@@ -57,7 +49,8 @@ const FLASH_MS = 2500;
       <ul role="status" aria-label="Cargando ejemplares" [class]="list">
         @for (i of placeholders(); track i) {
           <li [class]="row">
-            <div class="flex flex-col gap-1.5">
+            <div hlmSkeleton class="h-4 w-8 self-start"></div>
+            <div class="flex flex-col gap-1.5 pe-4">
               <div hlmSkeleton class="h-4 w-24"></div>
               <div hlmSkeleton class="h-3 w-28"></div>
             </div>
@@ -69,7 +62,8 @@ const FLASH_MS = 2500;
       <ul [class]="list">
         @for (c of copies.items(); track c.id) {
           <li [class]="c.id === flashing() ? flashRow : row" [attr.data-copy]="c.id">
-            <div class="flex min-w-0 flex-col">
+            <span class="self-start text-muted-foreground tabular-nums">#{{ c.id }}</span>
+            <div class="flex min-w-0 flex-col pe-4">
               <span class="min-w-0 truncate font-medium">
                 @if (c.label.state === 'NO_PATTERN') {
                   <span class="text-muted-foreground">Sin patrón de tejuelo</span>
@@ -80,19 +74,15 @@ const FLASH_MS = 2500;
                   }
                 }
               </span>
-              <span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-                <span class="shrink-0 tabular-nums">#{{ c.id }}</span>
-                <span aria-hidden="true">·</span>
-                <a
-                  class="flex min-w-0 items-center gap-1 hover:text-foreground hover:underline"
-                  [routerLink]="['/libros/estantes', c.shelfId]"
-                >
-                  <ng-icon [svg]="icons.shelf" class="shrink-0" aria-hidden="true" />
-                  <span class="sr-only">Estante:</span>
-                  <span class="truncate">{{ c.shelfName }}</span>
-                  <span class="sr-only">({{ c.libraryName }})</span>
-                </a>
-              </span>
+              <a
+                class="flex min-w-0 items-center gap-1 self-start text-xs text-muted-foreground hover:text-foreground hover:underline"
+                [routerLink]="['/libros/estantes', c.shelfId]"
+              >
+                <ng-icon [svg]="icons.shelf" class="shrink-0" aria-hidden="true" />
+                <span class="sr-only">Estante:</span>
+                <span class="truncate">{{ c.shelfName }}</span>
+                <span class="sr-only">({{ c.libraryName }})</span>
+              </a>
             </div>
             <app-copy-actions [copy]="c" />
           </li>
@@ -157,13 +147,12 @@ export class BookCopies {
   });
 
   /**
-   * Tejuelo (con el número debajo) y
-   * acciones. Las filas son subgrids de la lista, así que cada columna mide lo
-   * que su dato más ancho y alinean entre filas; lo que sobra se reparte entre
-   * columnas (`justify-between`), con las acciones al final. Cada fila, una
-   * tarjeta aparte.
+   * Número, tejuelo (con el estante debajo) y acciones. Las filas son subgrids
+   * de la lista, así que el número mide lo que el más ancho y los tejuelos
+   * alinean entre filas; el número, pegado al tejuelo, y lo que sobra, para el
+   * tejuelo, con las acciones al final. Cada fila, una tarjeta aparte.
    */
-  protected readonly list = `${COPY_LIST} grid-cols-[repeat(2,auto)] justify-between gap-x-6`;
+  protected readonly list = `${COPY_LIST} grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2.5`;
   protected readonly shownLabel = shownLabel;
   protected readonly icons = {
     shelf: lucideShelvingUnit,
