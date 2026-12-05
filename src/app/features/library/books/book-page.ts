@@ -176,10 +176,13 @@ import { WorkingLibrary } from '../working-library';
         <div class="flex min-h-0 min-w-0 flex-col gap-5">
           <app-book-details [book]="b" />
 
-          <!-- Todos, debajo del título; en fila, con scroll si no caben en lo que queda. -->
+          <!--
+            Todos, debajo del título; en fila, con scroll si no caben en lo que
+            queda. Sus colores, apagados hasta pasar el ratón por la sección.
+          -->
           <section
             aria-labelledby="tags-heading"
-            class="flex flex-col overflow-hidden rounded-sm border border-dashed border-foreground/25 @4xl/main:min-h-0"
+            class="group flex flex-col overflow-hidden rounded-sm border border-dashed border-foreground/25 @4xl/main:min-h-0"
           >
             <div class="flex h-11 shrink-0 items-center px-4">
               <h2 id="tags-heading" class="text-sm font-medium text-muted-foreground">
@@ -188,7 +191,9 @@ import { WorkingLibrary } from '../working-library';
             </div>
             <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
             @if (b.tags.length) {
-              <ul class="flex min-h-0 flex-wrap content-start gap-1.5 overflow-y-auto p-4">
+              <ul
+                class="flex min-h-0 flex-wrap content-start gap-1.5 overflow-y-auto p-4 saturate-25 transition-[filter] duration-300 group-hover:saturate-100"
+              >
                 @for (tag of b.tags; track tag) {
                   <li>
                     <span hlmBadge variant="outline" [class]="tagChip($index)">{{ tag }}</span>
