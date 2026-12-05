@@ -14,7 +14,7 @@ import { type Copy, LABEL_ACTIONS, LABEL_BUTTON } from './copy';
 
 /**
  * Acciones de un ejemplar, solo iconos con el nombre en un tooltip: reportar o reparar, mover (si `move`), el
- * tejuelo y prestar o devolver. Reparar, etiquetar, actualizar y devolver, resaltadas. Aún no hacen nada.
+ * tejuelo y prestar o devolver. Reparar, actualizar y devolver, resaltadas. Aún no hacen nada.
  */
 @Component({
   selector: 'app-copy-actions',
