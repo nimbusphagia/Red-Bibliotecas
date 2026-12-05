@@ -183,7 +183,7 @@ export class BookDetails {
   protected open(group: Group) {
     this.dialog.open(DetailsDialog, {
       closeLabel: 'Cerrar',
-      contentClass: `sm:w-fit sm:min-w-md sm:max-w-2xl p-5 ${DIALOG_BG}`,
+      contentClass: `sm:w-fit sm:min-w-md sm:max-w-2xl p-5 pt-4 ${DIALOG_BG}`,
       context: group,
     });
   }
@@ -197,7 +197,7 @@ const DIALOG_BG = 'bg-[color-mix(in_oklab,var(--card),var(--primary)_10%)]';
   selector: 'app-details-dialog',
   imports: [HlmDialogImports, NgIcon],
   // El título separado de los datos por una línea, como en las tarjetas.
-  host: { class: 'flex flex-col gap-4' },
+  host: { class: 'flex flex-col gap-3' },
   template: `
     <div hlmDialogHeader>
       <h2 hlmDialogTitle class="text-lg">{{ group.title }}</h2>
