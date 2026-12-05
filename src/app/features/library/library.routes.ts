@@ -19,7 +19,14 @@ export const libraryRoutes: Routes = [
       // Temporal: aún no existen; sin esto caerían en `libros/:id`.
       { path: 'libros/nuevo', loadComponent: home },
       { path: 'libros/tejuelos', loadComponent: home },
-      { path: 'libros/estanteria', loadComponent: home },
+      {
+        path: 'libros/estanteria',
+        loadComponent: () => import('./shelves/shelf-list').then((m) => m.ShelfList),
+      },
+      {
+        path: 'libros/estanteria/:id',
+        loadComponent: () => import('./shelves/shelf-page').then((m) => m.ShelfPage),
+      },
       {
         path: 'libros/:id/editar',
         loadComponent: () => import('./books/book-edit-page').then((m) => m.BookEditPage),
@@ -39,10 +46,6 @@ export const libraryRoutes: Routes = [
       {
         path: 'prestamos/visitantes/:id',
         loadComponent: () => import('./visitors/visitor-page').then((m) => m.VisitorPage),
-      },
-      {
-        path: 'organizacion/estantes/:id',
-        loadComponent: () => import('./shelves/shelf-page').then((m) => m.ShelfPage),
       },
       {
         path: 'cuenta',

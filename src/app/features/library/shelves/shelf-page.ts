@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { PageHeader } from '../../../layout/page-header';
 
-/** Página de un estante (`organizacion/estantes/:id`); de momento, vacía. */
+/** Página de un estante (`libros/estanteria/:id`); de momento, vacía. */
 @Component({
   selector: 'app-shelf-page',
   imports: [PageHeader],

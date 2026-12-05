@@ -97,7 +97,7 @@ const LABEL_ACTIONS: Record<LabelState, { label: string; icon: string }> = {
               variant="ghost"
               size="sm"
               class="-mx-3 h-7 justify-self-start text-muted-foreground"
-              [routerLink]="['/organizacion/estantes', c.shelfId]"
+              [routerLink]="['/libros/estanteria', c.shelfId]"
             >
               <ng-icon [svg]="icons.shelf" aria-hidden="true" />
               {{ c.shelfName }}

@@ -1,7 +1,6 @@
 import {
   lucideClipboardClock,
   lucideHouse,
-  lucideLayoutGrid,
   lucideLibrary,
   lucideNotebookPen,
   lucideTags,
@@ -31,7 +30,6 @@ export const LIBRARY_NAV: AreaNav = {
       icon: lucideNotebookPen,
       children: [{ label: 'Visitantes', href: '/prestamos/visitantes', icon: lucideUsers }],
     },
-    { label: 'Organización', href: '/organizacion', icon: lucideLayoutGrid },
     { label: 'Inventario', href: '/inventario', icon: lucideClipboardClock },
   ],
   place: WorkingLibrary,
