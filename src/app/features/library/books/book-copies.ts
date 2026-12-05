@@ -9,14 +9,18 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { NgIcon } from '@ng-icons/core';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
+import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { LoadMore } from '../../../shared/ui/load-more';
 import { RetryAlert } from '../../../shared/ui/retry-alert';
 import { pagedList } from '../../../shared/utils/paged-list';
 import { CopyActions } from '../copies/copy-actions';
 import { COPY_LIST, COPY_ROW, shownLabel } from '../copies/copy';
 import { BookService } from './book.service';
+import { lucideShelvingUnit } from '../../../shared/ui/icons';
 import { LabelText } from './label-text';
 import { WorkingLibrary } from '../working-library';
 
@@ -27,8 +31,8 @@ const FLASH_MS = 2500;
 
 /**
  * Ejemplares de un libro, en la página del libro, en una lista de alto fijo
- * con scroll: número, tejuelo y, debajo, estante (enlace a su página), y
- * acciones.
+ * con scroll: número, tejuelo, el estante (un botón a su página, con el nombre
+ * en un tooltip) y acciones.
  */
 @Component({
   selector: 'app-book-copies',
@@ -36,9 +40,12 @@ const FLASH_MS = 2500;
     RetryAlert,
     CopyActions,
     HlmBadgeImports,
+    HlmButtonImports,
     HlmSkeletonImports,
+    HlmTooltipImports,
     LabelText,
     LoadMore,
+    NgIcon,
     RouterLink,
   ],
   // Apilada, alto fijo; en fila, el que deja la página.
@@ -57,11 +64,8 @@ const FLASH_MS = 2500;
         @for (i of placeholders(); track i) {
           <li [class]="row">
             <div hlmSkeleton class="h-5 w-9"></div>
-            <div class="flex flex-col gap-1.5 pe-4">
-              <div hlmSkeleton class="h-4 w-24"></div>
-              <div hlmSkeleton class="h-3 w-28"></div>
-            </div>
-            <div hlmSkeleton class="h-7 w-34"></div>
+            <div hlmSkeleton class="h-4 w-24"></div>
+            <div hlmSkeleton class="h-7 w-43"></div>
           </li>
         }
       </ul>
@@ -75,27 +79,31 @@ const FLASH_MS = 2500;
               class="px-1.5 font-normal text-muted-foreground tabular-nums"
               >#{{ c.id }}</span
             >
-            <div class="flex min-w-0 flex-col pe-4">
-              <span class="min-w-0 truncate font-medium">
-                @if (c.label.state === 'NO_PATTERN') {
-                  <span class="text-muted-foreground">Sin patrón de tejuelo</span>
-                } @else {
-                  <app-label-text [text]="shownLabel(c)" />
-                  @if (c.label.state === 'OUTDATED') {
-                    <span class="sr-only">(desactualizado, debe ser {{ c.label.text }})</span>
-                  }
+            <span class="min-w-0 truncate pe-4 font-medium">
+              @if (c.label.state === 'NO_PATTERN') {
+                <span class="text-muted-foreground">Sin patrón de tejuelo</span>
+              } @else {
+                <app-label-text [text]="shownLabel(c)" />
+                @if (c.label.state === 'OUTDATED') {
+                  <span class="sr-only">(desactualizado, debe ser {{ c.label.text }})</span>
                 }
-              </span>
+              }
+            </span>
+            <div class="flex items-center gap-2">
+              <!-- Como las acciones, pero lleva a la página del estante. -->
               <a
-                class="flex min-w-0 self-start text-xs text-muted-foreground hover:text-foreground hover:underline"
+                hlmBtn
+                variant="outline"
+                size="icon-sm"
+                class="size-7"
+                [attr.aria-label]="'Estante: ' + c.shelfName + ' (' + c.libraryName + ')'"
+                [hlmTooltip]="c.shelfName"
                 [routerLink]="['/libros/estantes', c.shelfId]"
               >
-                <span class="sr-only">Estante:</span>
-                <span class="truncate">{{ c.shelfName }}</span>
-                <span class="sr-only">({{ c.libraryName }})</span>
+                <ng-icon [svg]="icons.shelf" />
               </a>
+              <app-copy-actions [copy]="c" />
             </div>
-            <app-copy-actions [copy]="c" />
           </li>
         } @empty {
           <li class="col-span-full py-3 text-sm text-muted-foreground">No hay ejemplares.</li>
@@ -158,13 +166,16 @@ export class BookCopies {
   });
 
   /**
-   * Número, tejuelo (con el estante debajo) y acciones. Las filas son subgrids
+   * Número, tejuelo y botones (estante y acciones). Las filas son subgrids
    * de la lista, así que el número mide lo que el más ancho y los tejuelos
    * alinean entre filas; el número, pegado al tejuelo, y lo que sobra, para el
    * tejuelo, con las acciones al final. Cada fila, una tarjeta aparte.
    */
   protected readonly list = `${COPY_LIST} grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2.5`;
   protected readonly shownLabel = shownLabel;
+  protected readonly icons = {
+    shelf: lucideShelvingUnit,
+  };
   protected readonly row = `${COPY_ROW} transition-[background-color,border-color,box-shadow] duration-700`;
   /** La fila de `highlight`, mientras dura el resaltado. */
   protected readonly flashRow = `${this.row} border-primary/60 bg-primary/10 ring-2 ring-primary/30`;
