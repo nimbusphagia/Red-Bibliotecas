@@ -7,6 +7,7 @@ import {
   lucideLibrary,
   lucidePlus,
   lucideRefreshCw,
+  lucideTags,
 } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialogService } from '@spartan-ng/helm/dialog';
@@ -89,6 +90,10 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
             <ng-icon [svg]="icons.shelves" />
             Estantería
           </a>
+          <a hlmBtn variant="outline" size="sm" routerLink="tejuelos">
+            <ng-icon [svg]="icons.labels" />
+            Tejuelos
+          </a>
           <!-- Temporal: \`libros/nuevo\` aún muestra el inicio. -->
           <a hlmBtn size="sm" routerLink="nuevo">
             <ng-icon [svg]="icons.add" strokeWidth="2.75" />
@@ -161,6 +166,7 @@ export class BookList {
     books: lucideLibrary,
     add: lucidePlus,
     shelves: lucideShelvingUnit,
+    labels: lucideTags,
   };
 
   protected readonly search = signal('');
