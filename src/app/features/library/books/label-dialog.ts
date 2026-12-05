@@ -1,17 +1,14 @@
-import { Component, computed, inject, linkedSignal, resource, signal } from '@angular/core';
+import { Component, inject, resource } from '@angular/core';
 import { BrnDialogRef, injectBrnDialogContext } from '@spartan-ng/brain/dialog';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialogImports } from '@spartan-ng/helm/dialog';
-import { HlmFieldImports } from '@spartan-ng/helm/field';
-import { HlmInputImports } from '@spartan-ng/helm/input';
-import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { RetryAlert } from '../../../shared/ui/retry-alert';
-import { Session } from '../../../core/auth/session';
 import type { Library } from '../working-library';
-import type { LabelPart } from './book';
+import { saver } from '../../../shared/forms/saver';
 import { BookService } from './book.service';
-import { formParts, labelError, labelParts, PART_LABEL, same, valuesOf } from './label-pattern';
+import { labelError } from './label-pattern';
+import { LabelPatternFields, labelPatternForm } from './label-pattern-fields';
 import { LabelText } from './label-text';
 
 export interface LabelDialogData {
@@ -32,9 +29,7 @@ export interface LabelDialogData {
     RetryAlert,
     HlmButtonImports,
     HlmDialogImports,
-    HlmFieldImports,
-    HlmInputImports,
-    HlmNativeSelectImports,
+    LabelPatternFields,
     HlmSkeletonImports,
     LabelText,
   ],
@@ -61,91 +56,12 @@ export interface LabelDialogData {
           {{ l.existing ? 'Tejuelo actual' : 'Tejuelo sugerido' }}:
           <app-label-text class="text-foreground" [text]="l.text" />
         </p>
-        @if (!l.existing) {
-          <label class="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              class="size-4 accent-primary"
-              [checked]="createLabel()"
-              (change)="createLabel.set($any($event.target).checked)"
-            />
-            El libro aún no tiene tejuelo en {{ data.library.name }}: crearlo al guardar
-          </label>
-        } @else if (!librarian()) {
-          <p class="text-sm text-muted-foreground">
-            Solo un bibliotecario puede cambiar el patrón de tejuelo.
-          </p>
-        }
-        <fieldset
-          class="grid gap-5 sm:grid-cols-2"
-          [disabled]="l.existing ? !librarian() : !createLabel()"
-        >
-          @for (p of formParts(l); track p.part) {
-            @let id = 'label-edit-' + p.part;
-            <div hlmField>
-              <label hlmFieldLabel [for]="id">
-                {{ partLabel[p.part] }}
-                @if (p.required) {
-                  <span class="sr-only">(obligatorio)</span>
-                }
-              </label>
-              @if (p.editable) {
-                <input
-                  hlmInput
-                  maxlength="50"
-                  [id]="id"
-                  [attr.list]="id + '-options'"
-                  [value]="labelValues()[p.part] ?? ''"
-                  (input)="setPart(p.part, $any($event.target).value)"
-                />
-                <datalist [id]="id + '-options'">
-                  @for (v of p.derived; track v) {
-                    <option [value]="v"></option>
-                  }
-                  @for (s of p.suggestions; track s.id) {
-                    <option [value]="s.id">{{ s.detail }}</option>
-                  }
-                </datalist>
-              } @else {
-                <hlm-native-select
-                  class="w-full"
-                  [selectId]="id"
-                  [disabled]="!p.derived.length || (l.existing ? !librarian() : !createLabel())"
-                  [value]="labelValues()[p.part] ?? ''"
-                  (valueChange)="setPart(p.part, $event ?? '')"
-                >
-                  @if (!p.derived.length) {
-                    <option hlmNativeSelectOption value="">Sin dato</option>
-                  }
-                  @for (v of p.derived; track v) {
-                    <option
-                      hlmNativeSelectOption
-                      [value]="v"
-                      [selected]="v === labelValues()[p.part]"
-                    >
-                      {{ v }}
-                    </option>
-                  }
-                </hlm-native-select>
-              }
-            </div>
-          }
-        </fieldset>
-        @if (l.existing && labelChanged()) {
-          <div hlmField [forceInvalid]="reasonMissing()">
-            <label hlmFieldLabel for="label-edit-reason">Motivo del cambio</label>
-            <input
-              hlmInput
-              id="label-edit-reason"
-              [forceInvalid]="reasonMissing()"
-              [value]="labelReason()"
-              (input)="labelReason.set($any($event.target).value)"
-            />
-            <hlm-field-error [forceShow]="reasonMissing()">
-              Indica por qué cambia el tejuelo.
-            </hlm-field-error>
-          </div>
-        }
+        <app-label-pattern-fields
+          idPrefix="label-edit"
+          [pattern]="l"
+          [form]="form"
+          [libraryName]="data.library.name"
+        />
       </form>
     } @else {
       <div role="status" aria-label="Cargando tejuelo" class="grid gap-5 sm:grid-cols-2">
@@ -154,74 +70,45 @@ export interface LabelDialogData {
       </div>
     }
 
-    @if (saveError(); as message) {
+    @if (submission.error(); as message) {
       <p role="alert" class="text-sm text-destructive">{{ message }}</p>
     }
 
     <div hlmDialogFooter>
       <button hlmBtn type="button" variant="outline" (click)="ref.close()">Cancelar</button>
-      <button hlmBtn type="submit" form="label-edit" [disabled]="saving() || !action()">
-        {{ saving() ? 'Guardando…' : 'Guardar' }}
+      <button
+        hlmBtn
+        type="submit"
+        form="label-edit"
+        [disabled]="submission.saving() || !form.action()"
+      >
+        {{ submission.saving() ? 'Guardando…' : 'Guardar' }}
       </button>
     </div>
   `,
 })
 export class LabelDialog {
   private readonly service = inject(BookService);
-  private readonly session = inject(Session);
   protected readonly ref = inject<BrnDialogRef<boolean>>(BrnDialogRef);
   protected readonly data = injectBrnDialogContext<LabelDialogData>();
-  protected readonly partLabel = PART_LABEL;
-  protected readonly formParts = formParts;
 
   protected readonly label = resource({
     loader: () => this.service.labelPattern(this.data.bookId, this.data.library),
   });
-  protected readonly librarian = computed(() => this.session.account()?.role === 'LIBRARIAN');
-
-  protected readonly labelValues = linkedSignal(() => valuesOf(this.label.value()));
-  protected readonly createLabel = signal(false);
-  protected readonly labelReason = signal('');
-  protected readonly labelChanged = computed(
-    () => this.label.hasValue() && !same(this.labelValues(), valuesOf(this.label.value())),
+  protected readonly form = labelPatternForm(() =>
+    this.label.hasValue() ? this.label.value() : undefined,
   );
-  private readonly triedSave = signal(false);
-  protected readonly reasonMissing = computed(
-    () => this.triedSave() && this.labelChanged() && !this.labelReason().trim(),
-  );
-  /** Qué hacer con el tejuelo al guardar. */
-  protected readonly action = computed<'create' | 'customize' | null>(() => {
-    const pattern = this.label.value();
-    if (!pattern) return null;
-    if (!pattern.existing) return this.createLabel() ? 'create' : null;
-    return this.labelChanged() ? 'customize' : null;
-  });
 
-  protected readonly saving = signal(false);
-  protected readonly saveError = signal<string | null>(null);
-
-  protected setPart(part: LabelPart, value: string) {
-    this.labelValues.update((v) => ({ ...v, [part]: value }));
-  }
+  protected readonly submission = saver();
 
   protected async save() {
-    this.triedSave.set(true);
-    const action = this.action();
-    if (!action || this.saving() || this.reasonMissing()) return;
-    this.saving.set(true);
-    this.saveError.set(null);
-    try {
-      await this.service.saveLabel(
-        this.data.bookId,
-        this.data.library,
-        labelParts(action, this.labelValues(), valuesOf(this.label.value())),
-        action === 'customize' ? this.labelReason().trim() : null,
-      );
-      this.ref.close(true);
-    } catch (error) {
-      this.saveError.set('No se pudo guardar el tejuelo: ' + labelError(error));
-    } finally {
-      this.saving.set(false);
-    }
+    const action = this.form.action();
+    if (!this.form.submit() || !action) return;
+    const { parts, reason } = this.form.request(action);
+    const saved = await this.submission.run(
+      () => this.service.saveLabel(this.data.bookId, this.data.library, parts, reason),
+      (error) => 'No se pudo guardar el tejuelo: ' + labelError(error),
+    );
+    if (saved) this.ref.close(true);
   }
 }
