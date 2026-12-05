@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { toCopy, type CopyResponse, type CopyStatus } from '../copies/copy';
 import { Session } from '../../../core/auth/session';
 import {
   pageParams,
@@ -20,10 +21,8 @@ import {
   type CatalogStats,
   type Contributor,
   type CopyEntry,
-  type CopyStatus,
   type LabelPart,
   type LabelPattern,
-  type LabelState,
   type Shelf,
 } from './book';
 
@@ -78,14 +77,9 @@ interface AuthorResponse {
   lastName: string | null;
 }
 
-interface CopyResponse {
-  id: number;
-  copyNumber: number;
+interface BookCopyResponse extends CopyResponse {
   shelfId: number;
   shelfName: string;
-  status: CopyStatus;
-  damagedAt: string | null;
-  label: { state: LabelState; text: string | null; placedText: string | null };
 }
 
 interface ShelfResponse {
@@ -313,21 +307,17 @@ export class BookService {
   /** Ejemplares del libro en la biblioteca, los mismos que cuenta `copies` en la lista. */
   async copies(bookId: number, library: Library): Promise<BookCopy[]> {
     const page = await firstValueFrom(
-      this.http.get<PagedModel<CopyResponse>>(`/api/libraries/${library.id}/copies`, {
+      this.http.get<PagedModel<BookCopyResponse>>(`/api/libraries/${library.id}/copies`, {
         params: this.query({ bookId, size: ALL_LIMIT, sort: 'iteration,asc' }),
       }),
     );
     return page.content
       .filter((c) => HELD.includes(c.status))
       .map((c): BookCopy => ({
-        id: c.id,
-        copyNumber: c.copyNumber,
+        ...toCopy(c),
         libraryName: library.name,
         shelfId: c.shelfId,
         shelfName: c.shelfName,
-        status: c.status,
-        damaged: c.damagedAt !== null,
-        label: { state: c.label.state, text: c.label.text, placedText: c.label.placedText },
       }));
   }
 

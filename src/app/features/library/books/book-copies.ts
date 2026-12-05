@@ -10,19 +10,11 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import {
-  lucideArrowDown,
-  lucideArrowRightLeft,
-  lucideArrowUp,
-  lucideFlag,
-  lucideHammer,
-} from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
-import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { RetryAlert } from '../../../shared/ui/retry-alert';
-import { type BookCopy, LABEL_ACTIONS, LABEL_BUTTON } from './book';
+import { CopyActions } from '../copies/copy-actions';
+import { COPY_LIST, COPY_ROW, shownLabel } from '../copies/copy';
 import { BookService } from './book.service';
 import { lucideShelvingUnit } from '../../../shared/ui/icons';
 import { LabelText } from './label-text';
@@ -36,18 +28,14 @@ const FLASH_MS = 2500;
 /**
  * Ejemplares de un libro, en la página del libro, en una lista de alto fijo
  * con scroll: id, tejuelo, estante (enlace a su página) y acciones.
- * Las acciones (reportar o reparar, mover, el tejuelo y prestar o devolver) son
- * solo iconos, con el nombre en un tooltip; reparar, etiquetar, actualizar y
- * devolver, resaltadas. Aún no hacen nada.
  */
 @Component({
   selector: 'app-book-copies',
   imports: [
     RetryAlert,
     HlmButtonImports,
-    HlmDropdownMenuImports,
+    CopyActions,
     HlmSkeletonImports,
-    HlmTooltipImports,
     LabelText,
     NgIcon,
     RouterLink,
@@ -84,9 +72,7 @@ const FLASH_MS = 2500;
                 @if (c.label.state === 'NO_PATTERN') {
                   <span class="text-muted-foreground">Sin patrón de tejuelo</span>
                 } @else {
-                  <!-- Sin poner, el que toca; si no, el que tiene puesto. -->
-                  @let text = c.label.state === 'UNLABELLED' ? c.label.text : c.label.placedText;
-                  <app-label-text [text]="text" class="text-muted-foreground" />
+                  <app-label-text [text]="shownLabel(c)" class="text-muted-foreground" />
                   @if (c.label.state === 'OUTDATED') {
                     <span class="sr-only">(desactualizado, debe ser {{ c.label.text }})</span>
                   }
@@ -105,84 +91,13 @@ const FLASH_MS = 2500;
               <span class="sr-only">({{ c.libraryName }})</span>
             </a>
 
-            <div
-              role="group"
-              class="flex justify-end gap-2 [&>button]:size-7"
-              [attr.aria-label]="'Acciones del ejemplar ' + c.id"
-            >
-              @if (c.damaged) {
-                <button
-                  hlmBtn
-                  type="button"
-                  variant="outline"
-                  class="border-damaged/50 text-damaged hover:text-damaged dark:border-damaged/50"
-                  size="icon-sm"
-                  aria-label="Reparar"
-                  hlmTooltip="Reparar"
-                >
-                  <ng-icon [svg]="icons.repair" />
-                </button>
-              } @else {
-                <button
-                  hlmBtn
-                  type="button"
-                  variant="outline"
-                  size="icon-sm"
-                  aria-label="Reportar"
-                  hlmTooltip="Reportar"
-                  [hlmDropdownMenuTrigger]="report"
-                  align="end"
-                >
-                  <ng-icon [svg]="icons.report" />
-                </button>
-              }
-              <button
-                hlmBtn
-                type="button"
-                variant="outline"
-                size="icon-sm"
-                aria-label="Mover"
-                hlmTooltip="Mover"
-              >
-                <ng-icon [svg]="icons.move" />
-              </button>
-              @let label = labelActions[c.label.state];
-              <button
-                hlmBtn
-                type="button"
-                variant="outline"
-                size="icon-sm"
-                [class]="labelButton[c.label.state]"
-                [attr.aria-label]="label.label"
-                [hlmTooltip]="label.label"
-              >
-                <ng-icon [svg]="label.icon" />
-              </button>
-              @let loan = loanAction(c);
-              <button
-                hlmBtn
-                type="button"
-                [variant]="c.status === 'ON_LOAN' ? 'default' : 'outline'"
-                size="icon-sm"
-                [attr.aria-label]="loan.label"
-                [hlmTooltip]="loan.label"
-              >
-                <ng-icon [svg]="loan.icon" />
-              </button>
-            </div>
+            <app-copy-actions [copy]="c" />
           </li>
         } @empty {
           <li class="col-span-full py-3 text-sm text-muted-foreground">No hay ejemplares.</li>
         }
       </ul>
     }
-
-    <ng-template #report>
-      <div hlmDropdownMenu>
-        <button hlmDropdownMenuItem type="button">Perdido</button>
-        <button hlmDropdownMenuItem type="button">Dañado</button>
-      </div>
-    </ng-template>
   `,
 })
 export class BookCopies {
@@ -230,17 +145,12 @@ export class BookCopies {
    * columnas (`justify-between`), con las acciones al final. Cada fila, una
    * tarjeta aparte.
    */
-  protected readonly list = 'grid grid-cols-[repeat(4,auto)] justify-between gap-x-6 gap-y-2 p-3';
-  protected readonly row =
-    'col-span-full grid grid-cols-subgrid items-center rounded-md border bg-muted/10 px-3 py-2 text-sm transition-[background-color,border-color,box-shadow] duration-700';
+  protected readonly list = `${COPY_LIST} grid-cols-[repeat(4,auto)] justify-between gap-x-6`;
+  protected readonly shownLabel = shownLabel;
+  protected readonly row = `${COPY_ROW} transition-[background-color,border-color,box-shadow] duration-700`;
   /** La fila de `highlight`, mientras dura el resaltado. */
   protected readonly flashRow = `${this.row} border-primary/60 bg-primary/10 ring-2 ring-primary/30`;
-  protected readonly labelActions = LABEL_ACTIONS;
-  protected readonly labelButton = LABEL_BUTTON;
   protected readonly icons = {
-    report: lucideFlag,
-    repair: lucideHammer,
-    move: lucideArrowRightLeft,
     shelf: lucideShelvingUnit,
   };
 
@@ -253,10 +163,4 @@ export class BookCopies {
     const n = Math.min(Math.max(this.count() ?? 1, 1), MAX_PLACEHOLDERS);
     return Array.from({ length: n }, (_, i) => i);
   });
-
-  protected loanAction(c: BookCopy) {
-    return c.status === 'ON_LOAN'
-      ? { label: 'Devolver', icon: lucideArrowDown }
-      : { label: 'Prestar', icon: lucideArrowUp };
-  }
 }

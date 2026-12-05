@@ -8,7 +8,6 @@ import {
   resource,
   signal,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
   lucideArrowDown,
@@ -25,7 +24,8 @@ import { formatDate } from '../../../shared/utils/date';
 import { ROLE_LABEL } from '../../../core/auth/account';
 import { Session } from '../../../core/auth/session';
 import { StatusBadge, type Status } from '../../../shared/ui/status-badge';
-import { LabelText } from '../books/label-text';
+import { CopyTitle } from '../copies/copy-title';
+import { COPY_LIST, COPY_ROW, GONE_COPY_ROW } from '../copies/copy';
 import { VisitorItem } from '../visitors/visitor-item';
 import { VisitorService } from '../visitors/visitor.service';
 import { WorkingLibrary } from '../working-library';
@@ -50,9 +50,8 @@ const ON_LOAN: Status = {
     HlmDropdownMenuImports,
     HlmSkeletonImports,
     HlmTooltipImports,
-    LabelText,
+    CopyTitle,
     NgIcon,
-    RouterLink,
     StatusBadge,
     VisitorItem,
   ],
@@ -100,25 +99,15 @@ const ON_LOAN: Status = {
         }
         <ul [class]="list" aria-label="Ejemplares prestados">
           @for (line of l.lines; track line.id) {
-            <!-- Los que salieron del inventario, apagados y sin fondo. -->
             @let gone = !!line.outcome && removed.includes(line.outcome);
-            <li [class]="row" [class.text-muted-foreground]="gone" [class.bg-muted/10]="!gone">
+            <li [class]="gone ? goneRow : row">
               <span class="tabular-nums">#{{ line.copyId }}</span>
-              <div class="flex min-w-0 flex-col items-start gap-0.5">
-                <a
-                  class="max-w-full rounded-sm break-words focus-ring hover:underline"
-                  [routerLink]="['/libros', line.bookId]"
-                >
-                  {{ line.bookTitle ?? 'Libro' }}
-                </a>
-                <span class="max-w-full truncate text-xs text-muted-foreground" title="Tejuelo">
-                  @if (line.label) {
-                    <app-label-text [text]="line.label" />
-                  } @else {
-                    ---
-                  }
-                </span>
-              </div>
+              <app-copy-title
+                [bookId]="line.bookId"
+                [title]="line.bookTitle"
+                [label]="line.label"
+                [highlight]="line.copyId"
+              />
               @let status = lineStatus(line);
               <div class="flex flex-col gap-0.5 text-xs text-muted-foreground">
                 <span title="Fecha de conclusión">
@@ -252,10 +241,9 @@ export class LoanDetail {
    * Como la lista de ejemplares de un libro, con el tejuelo bajo el título y el estado bajo la fecha.
    * La columna del estado tiene ancho fijo si cabe, para que no se pegue al botón.
    */
-  protected readonly list =
-    'grid grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-3 gap-y-2 p-3 @lg:grid-cols-[auto_minmax(0,1fr)_9rem_auto] @lg:gap-x-6 @2xl:grid-cols-[auto_minmax(0,1fr)_11rem_auto]';
-  protected readonly row =
-    'col-span-full grid grid-cols-subgrid items-center rounded-md border px-3 py-2 text-sm';
+  protected readonly list = `${COPY_LIST} grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-3 @lg:grid-cols-[auto_minmax(0,1fr)_9rem_auto] @lg:gap-x-6 @2xl:grid-cols-[auto_minmax(0,1fr)_11rem_auto]`;
+  protected readonly row = COPY_ROW;
+  protected readonly goneRow = GONE_COPY_ROW;
   /** Como en los ejemplares de un libro. */
   protected readonly returnButton =
     '[--primary:white] [--primary-foreground:black] dark:[--primary:var(--foreground)]';

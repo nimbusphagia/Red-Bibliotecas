@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { fold } from '../../../shared/utils/matching';
 import type { Page, PagedModel } from '../../../shared/models';
-import type { CopyStatus, LabelState } from '../books/book';
+import { toCopy, type CopyResponse } from '../copies/copy';
 import type { Library } from '../working-library';
 import type { Shelf, ShelfCopy, ShelfForm, ShelfStats } from './shelf';
 
@@ -17,14 +17,9 @@ interface ShelfResponse {
   copies: { total: number; damaged: number; outdatedLabels: number };
 }
 
-interface CopyResponse {
-  id: number;
+interface ShelfCopyResponse extends CopyResponse {
   bookId: number;
   bookTitle: string | null;
-  copyNumber: number;
-  status: CopyStatus;
-  damagedAt: string | null;
-  label: { state: LabelState; text: string | null; placedText: string | null };
 }
 
 const ALL_LIMIT = 200;
@@ -86,20 +81,11 @@ export class ShelfService {
     let params = new HttpParams({ fromObject: { size: ALL_LIMIT } });
     if (search) params = params.set('q', search);
     const page = await firstValueFrom(
-      this.http.get<PagedModel<CopyResponse>>(`${this.url(library)}/${shelfId}/copies`, {
+      this.http.get<PagedModel<ShelfCopyResponse>>(`${this.url(library)}/${shelfId}/copies`, {
         params,
       }),
     );
-    return page.content.map((c) => ({
-      id: c.id,
-      bookId: c.bookId,
-      bookTitle: c.bookTitle,
-      copyNumber: c.copyNumber,
-      damaged: c.damagedAt !== null,
-      onLoan: c.status === 'ON_LOAN',
-      labelState: c.label.state,
-      label: c.label.placedText ?? c.label.text,
-    }));
+    return page.content.map((c) => ({ ...toCopy(c), bookId: c.bookId, bookTitle: c.bookTitle }));
   }
 
   /** Con un nombre que ya tiene otro de la biblioteca, falla con 409. */
