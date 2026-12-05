@@ -1,12 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, resource, signal, viewChild } from '@angular/core';
+import { Component, computed, inject, resource, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { NgIcon } from '@ng-icons/core';
 import {
   lucideBook,
-  lucideChevronUp,
   lucidePencil,
   lucideLibrary,
   lucideHammer,
@@ -25,7 +24,6 @@ import { EmptyState, ErrorState } from '../../../shared/ui/empty-state';
 import { StatList, type Stat } from '../../../shared/ui/stat-list';
 import { originCrumbs, setBreadcrumbs } from '../../../layout/breadcrumbs';
 import { PageHeader } from '../../../layout/page-header';
-import { type Chip, OverflowChips } from '../../../shared/ui/overflow-chips';
 import { type BookStock, catalogOf } from './book';
 import { BookCopies } from './book-copies';
 import { BookDetails } from './book-details';
@@ -54,7 +52,6 @@ import { WorkingLibrary } from '../working-library';
     HlmTooltipImports,
     LabelText,
     NgIcon,
-    OverflowChips,
     PageHeader,
     RouterLink,
     StatList,
@@ -174,38 +171,22 @@ import { WorkingLibrary } from '../working-library';
           <app-book-copies [bookId]="b.id" [count]="b.copies" [highlight]="highlight()" />
         </section>
 
-        <!-- La ficha, que ocupa lo que queda, y debajo los descriptores. -->
+        <!-- La ficha, con su alto, y debajo los descriptores, en lo que queda. -->
         <div class="flex min-h-0 min-w-0 flex-col gap-5">
           <app-book-details [book]="b" />
 
-          <!--
-            Cerrada, una fila con los que caben y +n; al pulsarlo se abre hacia
-            arriba, quitándole alto a la ficha, con todos debajo del título.
-          -->
+          <!-- Todos, debajo del título; en fila, con scroll si no caben. -->
           <section
             aria-labelledby="tags-heading"
-            class="flex flex-col rounded-sm border border-dashed border-foreground/25"
-            [class]="tagsOpen() ? 'shrink-0 overflow-hidden @4xl/main:max-h-80' : 'shrink-0'"
+            class="flex flex-col overflow-hidden rounded-sm border border-dashed border-foreground/25 @4xl/main:min-h-0 @4xl/main:flex-1"
           >
-            @if (tagsOpen()) {
-              <div class="flex h-11 shrink-0 items-center justify-between gap-4 px-4">
-                <h2 id="tags-heading" class="text-sm font-medium text-muted-foreground">
-                  Descriptores
-                </h2>
-                <button
-                  hlmBtn
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  class="size-7"
-                  aria-label="Contraer"
-                  title="Contraer"
-                  (click)="tagsOpen.set(false)"
-                >
-                  <ng-icon [svg]="icons.collapse" />
-                </button>
-              </div>
-              <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
+            <div class="flex h-11 shrink-0 items-center px-4">
+              <h2 id="tags-heading" class="text-sm font-medium text-muted-foreground">
+                Descriptores
+              </h2>
+            </div>
+            <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
+            @if (b.tags.length) {
               <ul class="flex min-h-0 flex-wrap content-start gap-1.5 overflow-y-auto p-4">
                 @for (tag of b.tags; track tag) {
                   <li>
@@ -214,22 +195,7 @@ import { WorkingLibrary } from '../working-library';
                 }
               </ul>
             } @else {
-              <div class="flex h-11 items-center gap-3 px-4">
-                <h2 id="tags-heading" class="shrink-0 text-sm font-medium text-muted-foreground">
-                  Descriptores
-                </h2>
-                <div class="h-4 w-px shrink-0 bg-border" aria-hidden="true"></div>
-                @if (b.tags.length) {
-                  <app-overflow-chips
-                    class="min-w-0"
-                    [chips]="tagChips()"
-                    expandable
-                    (expand)="tagsOpen.set(true)"
-                  />
-                } @else {
-                  <span class="text-sm text-muted-foreground">Sin descriptores</span>
-                }
-              </div>
+              <p class="p-4 text-sm text-muted-foreground">Sin descriptores</p>
             }
           </section>
         </div>
@@ -238,9 +204,9 @@ import { WorkingLibrary } from '../working-library';
       <div role="status" aria-label="Cargando" [class]="columns">
         <div hlmSkeleton class="h-[31rem] w-full @4xl/main:order-last @4xl/main:h-auto"></div>
         <div class="flex flex-col gap-5">
-          <div hlmSkeleton class="h-[25rem] w-full @4xl/main:h-auto @4xl/main:flex-1"></div>
-          <div hlmSkeleton class="h-52 w-full @4xl/main:h-auto @4xl/main:flex-1"></div>
-          <div hlmSkeleton class="h-11 w-full"></div>
+          <div hlmSkeleton class="h-72 w-full"></div>
+          <div hlmSkeleton class="h-36 w-full"></div>
+          <div hlmSkeleton class="h-40 w-full @4xl/main:h-auto @4xl/main:flex-1"></div>
         </div>
       </div>
     }
@@ -318,15 +284,6 @@ export class BookPage {
     'grid gap-5 @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:grid-cols-[31rem_minmax(0,1fr)]';
   /** Como las etiquetas de la lista de libros. */
   protected readonly tagChip = 'h-6 px-2.5 font-normal text-muted-foreground';
-  protected readonly tagChips = computed(() =>
-    (this.book.value()?.tags ?? []).map((label): Chip => ({
-      label,
-      variant: 'outline',
-      class: this.tagChip,
-    })),
-  );
-  /** Si los descriptores están abiertos, con todos a la vista. */
-  protected readonly tagsOpen = signal(false);
   private readonly copies = viewChild(BookCopies);
 
   /** Pide cuántos ejemplares agregar y, si se agregaron, recarga la lista y las cifras. */
@@ -369,7 +326,6 @@ export class BookPage {
   protected readonly icons = {
     add: lucidePlus,
     edit: lucidePencil,
-    collapse: lucideChevronUp,
     label: lucideTag,
     notFound: lucideSearchX,
   };

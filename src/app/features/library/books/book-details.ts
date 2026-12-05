@@ -102,15 +102,12 @@ const groups = (b: BookListItem): Group[] => [
 @Component({
   selector: 'app-book-details',
   imports: [HlmButtonImports, NgIcon, PeopleField],
-  // En fila, el alto que dejan los descriptores, con scroll si no cabe.
-  host: {
-    class: 'flex flex-col gap-5 @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:overflow-y-auto',
-  },
+  // Con su alto: los descriptores ocupan lo que queda.
+  host: { class: 'flex shrink-0 flex-col gap-5' },
   template: `
     @for (g of groups(); track g.title; let i = $index) {
       <section
         class="flex shrink-0 flex-col rounded-sm border border-dashed border-foreground/25"
-        [class]="g.fill ? '@4xl/main:flex-1' : ''"
         [attr.aria-labelledby]="'details-' + i"
       >
         <div class="flex h-11 shrink-0 items-center justify-between gap-4 px-4">
