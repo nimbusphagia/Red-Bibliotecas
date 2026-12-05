@@ -147,6 +147,9 @@ const toListItem = (b: BookResponse): BookListItem => ({
   tags: b.tags.map((t) => t.name),
   copies: b.copies?.total ?? null,
   damagedCopies: b.copies?.damaged ?? 0,
+  // `total` cuenta los disponibles y los prestados; `available`, los que se
+  // pueden prestar (sin los dañados).
+  loanedCopies: b.copies ? b.copies.total - b.copies.available - b.copies.damaged : 0,
   outdatedLabels: b.copies?.outdatedLabels ?? 0,
   shared: b.institutionId === null,
   active: b.active,

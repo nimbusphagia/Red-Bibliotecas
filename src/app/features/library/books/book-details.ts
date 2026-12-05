@@ -109,7 +109,8 @@ const groups = (b: BookListItem): Group[] => [
   template: `
     @for (g of groups(); track g.title; let i = $index) {
       <section
-        class="flex shrink-0 flex-col rounded-md border bg-card @4xl/main:flex-1"
+        class="flex shrink-0 flex-col rounded-md border bg-card"
+        [class]="g.fill ? '@4xl/main:flex-1' : ''"
         [attr.aria-labelledby]="'details-' + i"
       >
         <div class="flex h-11 shrink-0 items-center justify-between gap-4 px-4">

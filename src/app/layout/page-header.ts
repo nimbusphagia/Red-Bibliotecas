@@ -6,7 +6,8 @@ import { Breadcrumbs } from './breadcrumbs';
 /**
  * Cabecera de una página del layout: icono (opcional), título, descripción y
  * acciones (contenido proyectado, junto al título). Lo marcado con
- * `pageTitleAddon` va dentro del título, detrás del texto. En móvil lleva el botón que
+ * `pageTitleAddon` va dentro del título, detrás del texto, y lo marcado con
+ * `pageDescription`, debajo, en lugar de (o tras) la descripción. En móvil lleva el botón que
  * abre el menú, que ahí no se ve, salvo que la página tenga padre: entonces va
  * en la barra de arriba.
  */
@@ -30,6 +31,7 @@ import { Breadcrumbs } from './breadcrumbs';
       @if (description(); as description) {
         <p class="mt-1 text-sm text-muted-foreground">{{ description }}</p>
       }
+      <ng-content select="[pageDescription]" />
     </div>
     <ng-content />
   `,

@@ -9,6 +9,7 @@ import {
   lucideChevronUp,
   lucidePencil,
   lucideLibrary,
+  lucideNotebookPen,
   lucidePlus,
   lucideSearchX,
   lucideTag,
@@ -24,7 +25,7 @@ import { plural } from '../../../shared/utils/plural';
 import { originCrumbs, setBreadcrumbs } from '../../../layout/breadcrumbs';
 import { PageHeader } from '../../../layout/page-header';
 import { type Chip, OverflowChips } from '../../../shared/ui/overflow-chips';
-import { catalogOf, names } from './book';
+import { catalogOf } from './book';
 import { BookCopies } from './book-copies';
 import { BookDetails } from './book-details';
 import { BookService } from './book.service';
@@ -68,11 +69,18 @@ import { WorkingLibrary } from '../working-library';
   },
   template: `
     <header class="flex flex-col gap-3">
-      <app-page-header
-        class="[&_h1]:text-xl"
-        [title]="book.value()?.title ?? 'Libro'"
-        [description]="writers()"
-      >
+      <app-page-header class="[&_h1]:text-xl" [title]="book.value()?.title ?? 'Libro'">
+        @if (label.value(); as code) {
+          <p
+            pageDescription
+            class="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground"
+            title="Tejuelo del libro"
+          >
+            <ng-icon [svg]="icons.label" class="shrink-0" aria-hidden="true" />
+            <span class="sr-only">Tejuelo:</span>
+            <app-label-text [text]="code" />
+          </p>
+        }
         @if (catalog(); as c) {
           <span
             pageTitleAddon
@@ -87,16 +95,45 @@ import { WorkingLibrary } from '../working-library';
           </span>
         }
         <div class="ms-auto flex items-center gap-3">
-          @if (label.value(); as code) {
-            <span
-              hlmBadge
-              variant="outline"
-              class="h-7 bg-muted px-2.5 text-muted-foreground"
-              title="Tejuelo del libro"
-            >
-              <span class="sr-only">Tejuelo:</span>
-              <app-label-text [text]="code" />
-            </span>
+          @let loaded = book.value();
+          <!-- Siempre los tres; en cero, apagados. -->
+          @if (loaded && loaded.copies !== null) {
+            <ul class="flex flex-wrap items-center gap-1.5" aria-label="Ejemplares">
+              <li>
+                <span hlmBadge variant="outline" class="h-7 px-2.5 text-muted-foreground">
+                  <ng-icon [svg]="icons.loaned" aria-hidden="true" />
+                  {{ loaned() }}
+                </span>
+              </li>
+              <li>
+                <span
+                  hlmBadge
+                  variant="outline"
+                  [class]="
+                    'h-7 px-2.5 ' +
+                    (loaded.damagedCopies ? 'text-destructive' : 'text-muted-foreground')
+                  "
+                >
+                  <ng-icon [svg]="icons.damaged" aria-hidden="true" />
+                  {{ damaged() }}
+                </span>
+              </li>
+              <li>
+                <span
+                  hlmBadge
+                  variant="outline"
+                  [class]="
+                    'h-7 px-2.5 ' +
+                    (loaded.outdatedLabels
+                      ? 'text-amber-700 dark:text-outdated'
+                      : 'text-muted-foreground')
+                  "
+                >
+                  <ng-icon [svg]="icons.outdated" aria-hidden="true" />
+                  {{ outdated() }}
+                </span>
+              </li>
+            </ul>
             <div class="h-4 w-px bg-border" aria-hidden="true"></div>
           }
           @if (book.value()?.shared) {
@@ -127,28 +164,6 @@ import { WorkingLibrary } from '../working-library';
           }
         </div>
       </app-page-header>
-
-      @let loaded = book.value();
-      @if (loaded && (loaded.damagedCopies || loaded.outdatedLabels)) {
-        <ul class="flex flex-wrap gap-1.5" aria-label="Avisos">
-          @if (loaded.damagedCopies) {
-            <li>
-              <span hlmBadge variant="outline" class="text-destructive">
-                <ng-icon [svg]="icons.damaged" aria-hidden="true" />
-                {{ damaged() }}
-              </span>
-            </li>
-          }
-          @if (loaded.outdatedLabels) {
-            <li>
-              <span hlmBadge variant="outline" class="text-amber-700 dark:text-outdated">
-                <ng-icon [svg]="icons.outdated" aria-hidden="true" />
-                {{ outdated() }}
-              </span>
-            </li>
-          }
-        </ul>
-      }
     </header>
 
     @if (notFound()) {
@@ -163,7 +178,7 @@ import { WorkingLibrary } from '../working-library';
       <div [class]="columns">
         <section
           aria-labelledby="copies-heading"
-          class="flex min-h-0 flex-col overflow-hidden rounded-md border bg-card"
+          class="flex min-h-0 flex-col overflow-hidden rounded-md border bg-card @4xl/main:order-last"
         >
           <div class="flex h-11 shrink-0 items-center justify-between gap-4 px-4">
             <h2 id="copies-heading" class="text-sm font-medium text-muted-foreground">
@@ -199,8 +214,8 @@ import { WorkingLibrary } from '../working-library';
           -->
           <section
             aria-labelledby="tags-heading"
-            class="flex flex-col rounded-md border bg-card"
-            [class]="tagsOpen() ? 'shrink-0 overflow-hidden @4xl/main:max-h-64' : 'shrink-0'"
+            class="flex flex-col rounded-sm border border-dashed border-foreground/25"
+            [class]="tagsOpen() ? 'shrink-0 overflow-hidden @4xl/main:max-h-80' : 'shrink-0'"
           >
             @if (tagsOpen()) {
               <div class="flex h-11 shrink-0 items-center justify-between gap-4 px-4">
@@ -251,7 +266,7 @@ import { WorkingLibrary } from '../working-library';
       </div>
     } @else {
       <div role="status" aria-label="Cargando" [class]="columns">
-        <div hlmSkeleton class="h-[31rem] w-full @4xl/main:h-auto"></div>
+        <div hlmSkeleton class="h-[31rem] w-full @4xl/main:order-last @4xl/main:h-auto"></div>
         <div class="flex flex-col gap-5">
           <div hlmSkeleton class="h-[25rem] w-full @4xl/main:h-auto @4xl/main:flex-1"></div>
           <div hlmSkeleton class="h-52 w-full @4xl/main:h-auto @4xl/main:flex-1"></div>
@@ -306,6 +321,10 @@ export class BookPage {
     return this.id() === undefined || (error instanceof HttpErrorResponse && error.status === 404);
   });
 
+  protected readonly loaned = computed(() => {
+    const n = this.book.value()?.loanedCopies ?? 0;
+    return plural(n, 'ejemplar prestado', 'ejemplares prestados');
+  });
   protected readonly damaged = computed(() => {
     const n = this.book.value()?.damagedCopies ?? 0;
     return plural(n, 'ejemplar dañado', 'ejemplares dañados');
@@ -318,14 +337,12 @@ export class BookPage {
     const book = this.book.value();
     return book && catalogOf(book.shared);
   });
-  /** Bajo el título; los demás colaboradores van en la ficha. */
-  protected readonly writers = computed(() => {
-    const writers = this.book.value()?.writers ?? [];
-    return writers.length ? names(writers) : undefined;
-  });
-  /** Ejemplares y detalles en una fila hasta abajo (apilados si no caben); la tabla, más ancha. */
+  /**
+   * Ejemplares y detalles en una fila hasta abajo (apilados si no caben, con los
+   * ejemplares arriba); en fila, los ejemplares a la derecha y más anchos.
+   */
   protected readonly columns =
-    'grid gap-5 @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:grid-cols-[minmax(0,1fr)_27rem]';
+    'grid gap-5 @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:grid-cols-[31rem_minmax(0,1fr)]';
   /** Como las etiquetas de la lista de libros. */
   protected readonly tagChip = 'h-6 px-2.5 font-normal text-muted-foreground';
   protected readonly tagChips = computed(() =>
@@ -375,8 +392,10 @@ export class BookPage {
     add: lucidePlus,
     edit: lucidePencil,
     collapse: lucideChevronUp,
+    loaned: lucideNotebookPen,
     damaged: lucideWrench,
     outdated: lucideTag,
+    label: lucideTag,
     notFound: lucideSearchX,
   };
 }

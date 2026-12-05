@@ -47,6 +47,8 @@ export interface BookListItem {
   copies: number | null;
   /** Ejemplares de la institución dañados (en estanterías de reparación). */
   damagedCopies: number;
+  /** Ejemplares de la institución prestados. */
+  loanedCopies: number;
   /** Ejemplares cuyo tejuelo puesto ya no coincide con el que toca. */
   outdatedLabels: number;
   /** Del catálogo compartido de la organización; si no, propio de la institución. */

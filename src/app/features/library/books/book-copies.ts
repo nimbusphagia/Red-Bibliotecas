@@ -10,7 +10,6 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { LoadMore } from '../../../shared/ui/load-more';
 import { RetryAlert } from '../../../shared/ui/retry-alert';
@@ -29,13 +28,13 @@ const FLASH_MS = 2500;
 
 /**
  * Ejemplares de un libro, en la página del libro, en una lista de alto fijo
- * con scroll: id, tejuelo, estante (enlace a su página) y acciones.
+ * con scroll: tejuelo y, debajo, número y estante (enlace a su página),
+ * y acciones.
  */
 @Component({
   selector: 'app-book-copies',
   imports: [
     RetryAlert,
-    HlmButtonImports,
     CopyActions,
     HlmSkeletonImports,
     LabelText,
@@ -58,9 +57,10 @@ const FLASH_MS = 2500;
       <ul role="status" aria-label="Cargando ejemplares" [class]="list">
         @for (i of placeholders(); track i) {
           <li [class]="row">
-            <div hlmSkeleton class="h-4 w-10"></div>
-            <div hlmSkeleton class="h-4 w-24"></div>
-            <div hlmSkeleton class="h-4 w-20"></div>
+            <div class="flex flex-col gap-1.5">
+              <div hlmSkeleton class="h-4 w-24"></div>
+              <div hlmSkeleton class="h-3 w-28"></div>
+            </div>
             <div hlmSkeleton class="h-7 w-34"></div>
           </li>
         }
@@ -69,31 +69,31 @@ const FLASH_MS = 2500;
       <ul [class]="list">
         @for (c of copies.items(); track c.id) {
           <li [class]="c.id === flashing() ? flashRow : row" [attr.data-copy]="c.id">
-            <span class="tabular-nums">#{{ c.id }}</span>
-            <span class="flex min-w-0 items-center gap-2">
-              <span class="min-w-0 truncate">
+            <div class="flex min-w-0 flex-col">
+              <span class="min-w-0 truncate font-medium">
                 @if (c.label.state === 'NO_PATTERN') {
                   <span class="text-muted-foreground">Sin patrón de tejuelo</span>
                 } @else {
-                  <app-label-text [text]="shownLabel(c)" class="text-muted-foreground" />
+                  <app-label-text [text]="shownLabel(c)" />
                   @if (c.label.state === 'OUTDATED') {
                     <span class="sr-only">(desactualizado, debe ser {{ c.label.text }})</span>
                   }
                 }
               </span>
-            </span>
-            <a
-              hlmBtn
-              variant="ghost"
-              size="sm"
-              class="-mx-3 h-7 justify-self-start text-muted-foreground"
-              [routerLink]="['/libros/estantes', c.shelfId]"
-            >
-              <ng-icon [svg]="icons.shelf" aria-hidden="true" />
-              {{ c.shelfName }}
-              <span class="sr-only">({{ c.libraryName }})</span>
-            </a>
-
+              <span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                <span class="shrink-0 tabular-nums">#{{ c.id }}</span>
+                <span aria-hidden="true">·</span>
+                <a
+                  class="flex min-w-0 items-center gap-1 hover:text-foreground hover:underline"
+                  [routerLink]="['/libros/estantes', c.shelfId]"
+                >
+                  <ng-icon [svg]="icons.shelf" class="shrink-0" aria-hidden="true" />
+                  <span class="sr-only">Estante:</span>
+                  <span class="truncate">{{ c.shelfName }}</span>
+                  <span class="sr-only">({{ c.libraryName }})</span>
+                </a>
+              </span>
+            </div>
             <app-copy-actions [copy]="c" />
           </li>
         } @empty {
@@ -157,20 +157,20 @@ export class BookCopies {
   });
 
   /**
-   * Id, tejuelo, estante y
+   * Tejuelo (con el número debajo) y
    * acciones. Las filas son subgrids de la lista, así que cada columna mide lo
    * que su dato más ancho y alinean entre filas; lo que sobra se reparte entre
    * columnas (`justify-between`), con las acciones al final. Cada fila, una
    * tarjeta aparte.
    */
-  protected readonly list = `${COPY_LIST} grid-cols-[repeat(4,auto)] justify-between gap-x-6`;
+  protected readonly list = `${COPY_LIST} grid-cols-[repeat(2,auto)] justify-between gap-x-6`;
   protected readonly shownLabel = shownLabel;
-  protected readonly row = `${COPY_ROW} transition-[background-color,border-color,box-shadow] duration-700`;
-  /** La fila de `highlight`, mientras dura el resaltado. */
-  protected readonly flashRow = `${this.row} border-primary/60 bg-primary/10 ring-2 ring-primary/30`;
   protected readonly icons = {
     shelf: lucideShelvingUnit,
   };
+  protected readonly row = `${COPY_ROW} transition-[background-color,border-color,box-shadow] duration-700`;
+  /** La fila de `highlight`, mientras dura el resaltado. */
+  protected readonly flashRow = `${this.row} border-primary/60 bg-primary/10 ring-2 ring-primary/30`;
 
   /** Vuelve a pedirlos, p. ej. tras agregar ejemplares. */
   reload() {
