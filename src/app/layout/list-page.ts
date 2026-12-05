@@ -72,8 +72,11 @@ import { PageHeader } from './page-header';
 
       <div
         hlmInputGroup
-        class="order-first h-8 w-full shrink-0 @2xl/main:w-96"
-        [class]="searchFirst() ? '' : '@2xl/main:order-none'"
+        class="order-first h-8 w-full shrink-0"
+        [class]="
+          (wideSearch() ? '@2xl/main:w-112' : '@2xl/main:w-96') +
+          (searchFirst() ? '' : ' @2xl/main:order-none')
+        "
       >
         <input
           #searchBox
@@ -111,14 +114,18 @@ import { PageHeader } from './page-header';
               [class]="columns()"
             >
               @for (i of placeholders; track i) {
-                <li class="flex flex-col gap-3 rounded-sm border bg-card p-4">
-                  <div class="flex h-5 items-center">
-                    <div hlmSkeleton class="h-4 w-2/5"></div>
-                  </div>
-                  <div class="flex h-4 items-center gap-4">
-                    <div hlmSkeleton class="h-3 w-24"></div>
-                    <div hlmSkeleton class="h-3 w-28"></div>
-                  </div>
+                <li class="flex min-w-0 flex-col gap-3 rounded-sm border bg-card p-4">
+                  @if (placeholder(); as content) {
+                    <ng-container *ngTemplateOutlet="content" />
+                  } @else {
+                    <div class="flex h-5 items-center">
+                      <div hlmSkeleton class="h-4 w-2/5"></div>
+                    </div>
+                    <div class="flex h-4 items-center gap-4">
+                      <div hlmSkeleton class="h-3 w-24"></div>
+                      <div hlmSkeleton class="h-3 w-28"></div>
+                    </div>
+                  }
                 </li>
               }
             </ul>
@@ -192,6 +199,10 @@ export class ListPage {
   readonly search = model.required<string>();
   /** Buscador a la izquierda, con los filtros a continuación. */
   readonly searchFirst = input(false, { transform: booleanAttribute });
+  /** Buscador más ancho, para cuando busca en muchos campos. */
+  readonly wideSearch = input(false, { transform: booleanAttribute });
+  /** Tarjetas anchas: dos columnas como mucho. */
+  readonly wideCards = input(false, { transform: booleanAttribute });
   readonly list =
     input.required<Omit<ReturnType<typeof pagedList<object, { id: number }>>, 'patch'>>();
   /** Si aún falta algo para poder pedir la lista, p. ej. la biblioteca. */
@@ -204,9 +215,14 @@ export class ListPage {
 
   protected readonly card = contentChild.required<TemplateRef<unknown>>('card');
   protected readonly detail = contentChild<TemplateRef<unknown>>('detail');
-  protected readonly columns = computed(() =>
-    this.detail() ? '' : '@2xl/main:grid-cols-2 @5xl/main:grid-cols-3',
-  );
+  /** El contenido de cada tarjeta del esqueleto, con las medidas de las de verdad. */
+  protected readonly placeholder = contentChild<TemplateRef<unknown>>('placeholder');
+  protected readonly columns = computed(() => {
+    if (this.detail()) return '';
+    return this.wideCards()
+      ? '@2xl/main:grid-cols-2'
+      : '@2xl/main:grid-cols-2 @5xl/main:grid-cols-3';
+  });
   /**
    * Con detalle al lado. Los márgenes negativos llevan la barra de scroll hasta el
    * detalle y dejan sitio al foco de las tarjetas, que si no se cortaría.

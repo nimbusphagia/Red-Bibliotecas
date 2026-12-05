@@ -27,20 +27,6 @@ import { catalogOf, volumeName, names, type BookListItem, type Contributor } fro
 import type { CatalogFilters } from './filters/filter-panel';
 
 /**
- * Columnas de la fila, compartidas con la cabecera de la lista para que
- * alineen. Título y ejemplares siempre; según el ancho, colaboradores (con la
- * serie debajo) y editorial (con la colección debajo). La de ejemplares tiene
- * ancho fijo: cada fila es su propia rejilla y con uno automático no
- * alinearían.
- */
-export const BOOK_COLUMNS = {
-  row: 'grid items-center gap-4 grid-cols-[minmax(0,1fr)_6rem] @xl/main:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_6rem] @3xl/main:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1fr)_6rem]',
-  author: 'hidden @xl/main:flex',
-  publisher: 'hidden @3xl/main:flex',
-  copies: 'text-right tabular-nums',
-} as const;
-
-/**
  * Tarjeta de la lista de libros, siempre de tres líneas; el título lleva a la
  * página del libro. Arriba el título (truncado si no cabe), los avisos, los
  * ejemplares y el catálogo; debajo, los colaboradores (uno por rol y cuántos
