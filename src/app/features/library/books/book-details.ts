@@ -95,9 +95,9 @@ const groups = (b: BookListItem): Group[] => [
  * Ficha del libro, junto a los ejemplares en su página: detalles y, debajo,
  * clasificación, cada una en un recuadro discontinuo como el de los
  * descriptores, con sus datos en dos columnas del mismo ancho (ver
- * `BY_COLUMNS`). Cada dato lleva su icono, el nombre encima y el valor debajo. Sale todo aunque esté vacío, con «---». En los detalles
- * los valores presentes van en el azul primario y se cortan en una línea; el
- * botón de la cabecera los abre enteros en un diálogo.
+ * `BY_COLUMNS`). Cada dato lleva su icono, el nombre encima y el valor debajo.
+ * Sale todo aunque esté vacío, con «---». En los detalles los valores se
+ * cortan en una línea; el botón de la cabecera los abre enteros en un diálogo.
  */
 @Component({
   selector: 'app-book-details',
@@ -144,19 +144,13 @@ const groups = (b: BookListItem): Group[] => [
                 <ng-icon [svg]="f.icon" />
               </span>
               @if (g.truncate && f.names) {
-                <div
-                  appPeopleField
-                  [class.text-primary]="g.fill && f.value"
-                  [label]="f.label"
-                  [names]="f.names"
-                ></div>
+                <div appPeopleField [label]="f.label" [names]="f.names"></div>
               } @else {
                 <div class="min-w-0 text-sm">
                   <dt class="text-xs text-muted-foreground">{{ f.label }}</dt>
                   <dd
                     [class]="g.truncate ? 'truncate' : 'break-words'"
                     [class.text-muted-foreground]="!f.value"
-                    [class.text-primary]="g.fill && f.value"
                     [attr.title]="g.truncate && f.value ? f.value : null"
                   >
                     {{ f.value || '---' }}
