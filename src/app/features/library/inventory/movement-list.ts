@@ -41,7 +41,7 @@ const FILTERS: { label: string; type?: MovementType }[] = [
   host: { class: 'contents' },
   template: `
     <app-list-page
-      title="Inventario"
+      title="Historial de Movimientos"
       description="Consulta las entradas y salidas de ejemplares de la biblioteca y quién las firmó."
       [icon]="icons.inventory"
       [list]="movements"
