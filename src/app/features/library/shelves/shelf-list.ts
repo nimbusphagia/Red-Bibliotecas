@@ -1,11 +1,10 @@
 import { Component, computed, inject, resource, signal, viewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { lucideArrowRightLeft, lucideLibrary, lucidePlus } from '@ng-icons/lucide';
+import { lucideArrowRightLeft, lucidePlus } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialogService } from '@spartan-ng/helm/dialog';
 import { HlmSeparatorImports } from '@spartan-ng/helm/separator';
-import { setBreadcrumbs } from '../../../layout/breadcrumbs';
 import { ListPage } from '../../../layout/list-page';
 import { lucideShelvingUnit } from '../../../shared/ui/icons';
 import { StatList, type Stat } from '../../../shared/ui/stat-list';
@@ -131,13 +130,6 @@ export class ShelfList {
     this.library.current,
     Number(inject(ActivatedRoute).snapshot.paramMap.get('id')) || undefined,
   );
-
-  constructor() {
-    setBreadcrumbs(() => [
-      { label: 'Libros', link: '/libros', icon: lucideLibrary },
-      { label: 'Estantería', icon: lucideShelvingUnit },
-    ]);
-  }
 
   /** Para crear uno o, con `shelf`, editarlo. Uno nuevo también cambia las cifras. */
   protected openDialog(shelf?: Shelf) {

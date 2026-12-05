@@ -55,7 +55,8 @@ import { ShelfService } from './shelf.service';
     RetryAlert,
     NgIcon,
   ],
-  // Con la lista al lado, ocupa el alto de la columna y solo los ejemplares hacen scroll.
+  // Con la lista al lado, ocupa el alto de la columna, tenga los ejemplares que tenga,
+  // y solo ellos hacen scroll.
   host: { class: '@container flex flex-col gap-5 @4xl/main:h-full' },
   template: `
     <button
@@ -73,7 +74,7 @@ import { ShelfService } from './shelf.service';
     @let s = shelf();
     <section
       aria-labelledby="shelf-heading"
-      class="flex min-h-0 flex-col rounded-md border bg-card"
+      class="flex min-h-0 flex-1 flex-col rounded-md border bg-card"
     >
       <header class="flex flex-col gap-2 px-4 py-3">
         <div class="flex min-w-0 items-center gap-2">
@@ -118,7 +119,7 @@ import { ShelfService } from './shelf.service';
         </p>
       </header>
       <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
-      <div hlmInputGroup class="mx-3 mt-3 h-8 w-auto shrink-0">
+      <div hlmInputGroup class="mx-3 mt-3 mb-2 h-8 w-auto shrink-0">
         <input
           #searchBox
           hlmInputGroupInput
