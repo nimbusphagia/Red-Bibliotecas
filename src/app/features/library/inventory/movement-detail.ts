@@ -116,7 +116,7 @@ export class MovementDetail {
   private readonly movementId = computed(() => this.movement().id);
   /** Las migas que la página del libro pone delante: vuelven a este movimiento. */
   protected readonly from = computed((): Crumb[] => [
-    { label: 'Historial de Movimientos', link: `/inventario/${this.movementId()}`, icon: lucideClipboardClock },
+    { label: 'Movimientos', link: `/inventario/${this.movementId()}`, icon: lucideClipboardClock },
   ]);
   protected readonly detail = resource({
     params: () => {
