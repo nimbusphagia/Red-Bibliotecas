@@ -23,6 +23,7 @@ import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
 import { HlmSeparatorImports } from '@spartan-ng/helm/separator';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
+import type { Crumb } from '../../../layout/breadcrumbs';
 import { plural } from '../../../shared/utils/plural';
 import { CopiesBadge } from '../../../shared/ui/copies-badge';
 import { LoadMore } from '../../../shared/ui/load-more';
@@ -167,6 +168,7 @@ import { ShelfService } from './shelf.service';
                 [title]="c.bookTitle"
                 [label]="shownLabel(c)"
                 [highlight]="c.id"
+                [from]="from()"
               />
               <app-copy-actions [copy]="c" />
             </li>
@@ -201,6 +203,10 @@ export class ShelfDetail {
 
   /** Aparte, para no volver a pedirlos si solo cambia el estante. */
   private readonly shelfId = computed(() => this.shelf().id);
+  /** Las migas que la página del libro pone delante: vuelven a este estante. */
+  protected readonly from = computed((): Crumb[] => [
+    { label: 'Estantería', link: `/libros/estantes/${this.shelfId()}`, icon: lucideShelvingUnit },
+  ]);
   /**
    * Una señal suelta y no `linkedSignal` del estante: `debounced` la lee al crearse,
    * antes de que llegue el input.

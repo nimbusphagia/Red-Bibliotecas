@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { lucideChevronRight } from '@ng-icons/lucide';
@@ -27,7 +27,11 @@ import { TopBarActionsSlot } from './top-bar-actions';
               <ng-icon [svg]="crumb.icon" class="shrink-0" aria-hidden="true" />
             }
             @if (crumb.link && !last) {
-              <a [routerLink]="crumb.link" class="transition-colors hover:text-foreground">
+              <a
+                [routerLink]="crumb.link"
+                [state]="{ from: crumb.from }"
+                class="transition-colors hover:text-foreground"
+              >
                 {{ crumb.label }}
               </a>
             } @else {
@@ -53,7 +57,11 @@ import { TopBarActionsSlot } from './top-bar-actions';
   `,
 })
 export class TopBar {
-  protected readonly crumbs = inject(Breadcrumbs).items;
+  private readonly items = inject(Breadcrumbs).items;
+  /** Cada una lleva a su página con las anteriores como origen (`originCrumbs`). */
+  protected readonly crumbs = computed(() =>
+    this.items().map((crumb, i, all) => ({ ...crumb, from: all.slice(0, i) })),
+  );
   protected readonly actions = inject(TopBarActionsSlot).template;
 
   protected readonly icons = {
