@@ -1,20 +1,14 @@
 import { Component, computed, input } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import {
-  lucideArrowDown,
-  lucideArrowRightLeft,
-  lucideArrowUp,
-  lucideFlag,
-  lucideHammer,
-} from '@ng-icons/lucide';
+import { lucideArrowDown, lucideArrowUp, lucideFlag, lucideHammer } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { type Copy, LABEL_ACTIONS, LABEL_BUTTON } from './copy';
 
 /**
- * Acciones de un ejemplar, solo iconos con el nombre en un tooltip: reportar o reparar, mover, el
- * tejuelo y prestar o devolver. Reparar, etiquetar, actualizar y devolver, resaltadas. Aún no hacen nada.
+ * Acciones de un ejemplar, solo iconos con el nombre en un tooltip: reportar o reparar, el
+ * tejuelo y prestar o devolver. Reparar, actualizar y devolver, resaltadas. Aún no hacen nada.
  */
 @Component({
   selector: 'app-copy-actions',
@@ -52,16 +46,6 @@ import { type Copy, LABEL_ACTIONS, LABEL_BUTTON } from './copy';
         <ng-icon [svg]="icons.report" />
       </button>
     }
-    <button
-      hlmBtn
-      type="button"
-      variant="outline"
-      size="icon-sm"
-      aria-label="Mover"
-      hlmTooltip="Mover"
-    >
-      <ng-icon [svg]="icons.move" />
-    </button>
     @let label = labelActions[c.label.state];
     <button
       hlmBtn
@@ -107,6 +91,5 @@ export class CopyActions {
   protected readonly icons = {
     repair: lucideHammer,
     report: lucideFlag,
-    move: lucideArrowRightLeft,
   };
 }

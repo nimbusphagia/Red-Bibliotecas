@@ -14,7 +14,7 @@ const REASON_DOTS: Partial<Record<MovementReason, string>> = {
 };
 
 /**
- * Tarjeta de la lista de movimientos: la fecha, el motivo, quien lo firmó y los
+ * Tarjeta de la lista de movimientos: el número, la fecha, el motivo, quien lo firmó y los
  * ejemplares. Al pulsarla se elige, para verlos.
  */
 @Component({
@@ -31,6 +31,14 @@ const REASON_DOTS: Partial<Record<MovementReason, string>> = {
     >
       <div hlmItemContent class="min-w-0 gap-3">
         <div class="flex min-w-0 items-center gap-1.5">
+          <!-- El número, como el de los ejemplares; el botón ya lo lee. -->
+          <span
+            hlmBadge
+            variant="outline"
+            class="shrink-0 px-1.5 font-normal text-muted-foreground tabular-nums"
+            aria-hidden="true"
+            >#{{ m.id }}</span
+          >
           <!-- El botón cubre toda la tarjeta. -->
           <button
             type="button"
@@ -39,16 +47,19 @@ const REASON_DOTS: Partial<Record<MovementReason, string>> = {
             (click)="picked.emit()"
           >
             <span class="block truncate">
-              <span class="sr-only">{{ types[m.type].label }} del</span>
+              <span class="sr-only">{{ types[m.type].label }} #{{ m.id }} del</span>
               {{ date(m.createdAt) }}
             </span>
           </button>
-          <!-- Arriba las entradas y abajo las salidas; el tipo ya lo lee el título. Va por encima
-               del botón, para que se vea su title. -->
+          <!-- Arriba las entradas y abajo las salidas, en rojo; el tipo ya lo lee el título.
+               Va por encima del botón, para que se vea su title. -->
           <span
             hlmBadge
             variant="outline"
-            class="relative shrink-0 px-1.5 text-muted-foreground"
+            class="relative shrink-0 px-1.5"
+            [class]="
+              m.type === 'EXIT' ? 'border-destructive/50 text-destructive' : 'text-muted-foreground'
+            "
             aria-hidden="true"
             [title]="types[m.type].label"
           >

@@ -1,18 +1,19 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, resource, signal, viewChild } from '@angular/core';
+import { Component, computed, inject, resource, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { NgIcon } from '@ng-icons/core';
 import {
   lucideBook,
-  lucideChevronUp,
   lucidePencil,
   lucideLibrary,
+  lucideHammer,
+  lucideNotebookPen,
   lucidePlus,
+  lucideRefreshCw,
   lucideSearchX,
   lucideTag,
-  lucideWrench,
 } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -20,11 +21,11 @@ import { HlmDialogService } from '@spartan-ng/helm/dialog';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { EmptyState, ErrorState } from '../../../shared/ui/empty-state';
-import { plural } from '../../../shared/utils/plural';
+import { hueBorder } from '../../../shared/ui/hues';
+import { StatList, type Stat } from '../../../shared/ui/stat-list';
 import { originCrumbs, setBreadcrumbs } from '../../../layout/breadcrumbs';
 import { PageHeader } from '../../../layout/page-header';
-import { type Chip, OverflowChips } from '../../../shared/ui/overflow-chips';
-import { catalogOf, names } from './book';
+import { type BookStock, catalogOf } from './book';
 import { BookCopies } from './book-copies';
 import { BookDetails } from './book-details';
 import { BookService } from './book.service';
@@ -52,9 +53,9 @@ import { WorkingLibrary } from '../working-library';
     HlmTooltipImports,
     LabelText,
     NgIcon,
-    OverflowChips,
     PageHeader,
     RouterLink,
+    StatList,
   ],
   // En fila ocupa el alto que queda (sobre el padding del layout, que se
   // mantiene): la ficha se ajusta a ese alto y los ejemplares hacen scroll
@@ -68,11 +69,18 @@ import { WorkingLibrary } from '../working-library';
   },
   template: `
     <header class="flex flex-col gap-3">
-      <app-page-header
-        class="[&_h1]:text-xl"
-        [title]="book.value()?.title ?? 'Libro'"
-        [description]="writers()"
-      >
+      <app-page-header class="[&_h1]:text-xl" [title]="book.value()?.title ?? 'Libro'">
+        @if (label.value(); as code) {
+          <p
+            pageDescription
+            class="mt-1 flex items-center gap-1 text-xs text-muted-foreground"
+            title="Tejuelo del libro"
+          >
+            <ng-icon [svg]="icons.label" size="12" class="shrink-0" aria-hidden="true" />
+            <span class="sr-only">Tejuelo:</span>
+            <app-label-text [text]="code" />
+          </p>
+        }
         @if (catalog(); as c) {
           <span
             pageTitleAddon
@@ -87,16 +95,13 @@ import { WorkingLibrary } from '../working-library';
           </span>
         }
         <div class="ms-auto flex items-center gap-3">
-          @if (label.value(); as code) {
-            <span
-              hlmBadge
-              variant="outline"
-              class="h-7 bg-muted px-2.5 text-muted-foreground"
-              title="Tejuelo del libro"
-            >
-              <span class="sr-only">Tejuelo:</span>
-              <app-label-text [text]="code" />
-            </span>
+          <!-- Como las cifras de la lista de libros; si fallan, no se muestran. -->
+          @if (!stock.error()) {
+            <app-stat-list
+              label="Ejemplares en la biblioteca"
+              [stats]="statCards"
+              [values]="stock.value()"
+            />
             <div class="h-4 w-px bg-border" aria-hidden="true"></div>
           }
           @if (book.value()?.shared) {
@@ -127,28 +132,6 @@ import { WorkingLibrary } from '../working-library';
           }
         </div>
       </app-page-header>
-
-      @let loaded = book.value();
-      @if (loaded && (loaded.damagedCopies || loaded.outdatedLabels)) {
-        <ul class="flex flex-wrap gap-1.5" aria-label="Avisos">
-          @if (loaded.damagedCopies) {
-            <li>
-              <span hlmBadge variant="outline" class="text-destructive">
-                <ng-icon [svg]="icons.damaged" aria-hidden="true" />
-                {{ damaged() }}
-              </span>
-            </li>
-          }
-          @if (loaded.outdatedLabels) {
-            <li>
-              <span hlmBadge variant="outline" class="text-amber-700 dark:text-outdated">
-                <ng-icon [svg]="icons.outdated" aria-hidden="true" />
-                {{ outdated() }}
-              </span>
-            </li>
-          }
-        </ul>
-      }
     </header>
 
     @if (notFound()) {
@@ -163,7 +146,7 @@ import { WorkingLibrary } from '../working-library';
       <div [class]="columns">
         <section
           aria-labelledby="copies-heading"
-          class="flex min-h-0 flex-col overflow-hidden rounded-md border bg-card"
+          class="flex min-h-0 flex-col overflow-hidden rounded-md border bg-card @4xl/main:order-last"
         >
           <div class="flex h-11 shrink-0 items-center justify-between gap-4 px-4">
             <h2 id="copies-heading" class="text-sm font-medium text-muted-foreground">
@@ -189,73 +172,42 @@ import { WorkingLibrary } from '../working-library';
           <app-book-copies [bookId]="b.id" [count]="b.copies" [highlight]="highlight()" />
         </section>
 
-        <!-- La ficha, que ocupa lo que queda, y debajo los descriptores. -->
+        <!-- La ficha y debajo los descriptores, cada uno con su alto; lo que sobre, vacío. -->
         <div class="flex min-h-0 min-w-0 flex-col gap-5">
           <app-book-details [book]="b" />
 
-          <!--
-            Cerrada, una fila con los que caben y +n; al pulsarlo se abre hacia
-            arriba, quitándole alto a la ficha, con todos debajo del título.
-          -->
+          <!-- Todos, debajo del título; en fila, con scroll si no caben en lo que queda. -->
           <section
             aria-labelledby="tags-heading"
-            class="flex flex-col rounded-md border bg-card"
-            [class]="tagsOpen() ? 'shrink-0 overflow-hidden @4xl/main:max-h-64' : 'shrink-0'"
+            class="flex flex-col overflow-hidden rounded-sm border border-dashed border-foreground/25 @4xl/main:min-h-0"
           >
-            @if (tagsOpen()) {
-              <div class="flex h-11 shrink-0 items-center justify-between gap-4 px-4">
-                <h2 id="tags-heading" class="text-sm font-medium text-muted-foreground">
-                  Descriptores
-                </h2>
-                <button
-                  hlmBtn
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  class="size-7"
-                  aria-label="Contraer"
-                  title="Contraer"
-                  (click)="tagsOpen.set(false)"
-                >
-                  <ng-icon [svg]="icons.collapse" />
-                </button>
-              </div>
-              <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
+            <div class="flex h-11 shrink-0 items-center px-4">
+              <h2 id="tags-heading" class="text-sm font-medium text-muted-foreground">
+                Descriptores
+              </h2>
+            </div>
+            <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
+            @if (b.tags.length) {
               <ul class="flex min-h-0 flex-wrap content-start gap-1.5 overflow-y-auto p-4">
                 @for (tag of b.tags; track tag) {
                   <li>
-                    <span hlmBadge variant="outline" [class]="tagChip">{{ tag }}</span>
+                    <span hlmBadge variant="outline" [class]="tagChip($index)">{{ tag }}</span>
                   </li>
                 }
               </ul>
             } @else {
-              <div class="flex h-11 items-center gap-3 px-4">
-                <h2 id="tags-heading" class="shrink-0 text-sm font-medium text-muted-foreground">
-                  Descriptores
-                </h2>
-                <div class="h-4 w-px shrink-0 bg-border" aria-hidden="true"></div>
-                @if (b.tags.length) {
-                  <app-overflow-chips
-                    class="min-w-0"
-                    [chips]="tagChips()"
-                    expandable
-                    (expand)="tagsOpen.set(true)"
-                  />
-                } @else {
-                  <span class="text-sm text-muted-foreground">Sin descriptores</span>
-                }
-              </div>
+              <p class="p-4 text-sm text-muted-foreground">Sin descriptores</p>
             }
           </section>
         </div>
       </div>
     } @else {
       <div role="status" aria-label="Cargando" [class]="columns">
-        <div hlmSkeleton class="h-[31rem] w-full @4xl/main:h-auto"></div>
+        <div hlmSkeleton class="h-[31rem] w-full @4xl/main:order-last @4xl/main:h-auto"></div>
         <div class="flex flex-col gap-5">
-          <div hlmSkeleton class="h-[25rem] w-full @4xl/main:h-auto @4xl/main:flex-1"></div>
-          <div hlmSkeleton class="h-52 w-full @4xl/main:h-auto @4xl/main:flex-1"></div>
-          <div hlmSkeleton class="h-11 w-full"></div>
+          <div hlmSkeleton class="h-72 w-full"></div>
+          <div hlmSkeleton class="h-36 w-full"></div>
+          <div hlmSkeleton class="h-40 w-full"></div>
         </div>
       </div>
     }
@@ -294,6 +246,15 @@ export class BookPage {
     },
     loader: ({ params }) => this.service.labelCode(params.id, params.library),
   });
+  /** Los ejemplares del libro en la biblioteca de trabajo, en la cabecera. */
+  protected readonly stock = resource({
+    params: () => {
+      const id = this.id();
+      const library = this.library.current();
+      return id && library ? { id, library } : undefined;
+    },
+    loader: ({ params }) => this.service.stock(params.id, params.library),
+  });
 
   constructor() {
     setBreadcrumbs(() => [
@@ -306,40 +267,27 @@ export class BookPage {
     return this.id() === undefined || (error instanceof HttpErrorResponse && error.status === 404);
   });
 
-  protected readonly damaged = computed(() => {
-    const n = this.book.value()?.damagedCopies ?? 0;
-    return plural(n, 'ejemplar dañado', 'ejemplares dañados');
-  });
-  protected readonly outdated = computed(() => {
-    const n = this.book.value()?.outdatedLabels ?? 0;
-    return plural(n, 'tejuelo desactualizado', 'tejuelos desactualizados');
-  });
+  /** Con los mismos iconos que las cifras de la lista de libros. */
+  protected readonly statCards: Stat<keyof BookStock>[] = [
+    { key: 'loaned', label: 'Prestados', icon: lucideNotebookPen },
+    { key: 'outdatedLabels', label: 'Tejuelos desactualizados', icon: lucideRefreshCw },
+    { key: 'damaged', label: 'Dañados', icon: lucideHammer },
+  ];
   protected readonly catalog = computed(() => {
     const book = this.book.value();
     return book && catalogOf(book.shared);
   });
-  /** Bajo el título; los demás colaboradores van en la ficha. */
-  protected readonly writers = computed(() => {
-    const writers = this.book.value()?.writers ?? [];
-    return writers.length ? names(writers) : undefined;
-  });
-  /** Ejemplares y detalles en una fila hasta abajo (apilados si no caben); la tabla, más ancha. */
+  /**
+   * Ejemplares y detalles en una fila hasta abajo (apilados si no caben, con los
+   * ejemplares arriba); en fila, los ejemplares a la derecha y más anchos.
+   */
   protected readonly columns =
-    'grid gap-5 @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:grid-cols-[minmax(0,1fr)_27rem]';
-  /** Como las etiquetas de la lista de libros. */
-  protected readonly tagChip = 'h-6 px-2.5 font-normal text-muted-foreground';
-  protected readonly tagChips = computed(() =>
-    (this.book.value()?.tags ?? []).map((label): Chip => ({
-      label,
-      variant: 'outline',
-      class: this.tagChip,
-    })),
-  );
-  /** Si los descriptores están abiertos, con todos a la vista. */
-  protected readonly tagsOpen = signal(false);
+    'grid gap-5 @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:grid-cols-[31rem_minmax(0,1fr)]';
+  /** Como las etiquetas de la lista de libros; el borde, de un tono de la paleta. */
+  protected readonly tagChip = (i: number) => `h-6 px-2.5 font-normal ${hueBorder(i)}`;
   private readonly copies = viewChild(BookCopies);
 
-  /** Pide cuántos ejemplares agregar y, si se agregaron, recarga la lista. */
+  /** Pide cuántos ejemplares agregar y, si se agregaron, recarga la lista y las cifras. */
   protected addCopies(bookId: number) {
     const library = this.library.current();
     if (!library) return;
@@ -349,13 +297,16 @@ export class BookPage {
         context: { bookId, library } satisfies NewCopiesData,
       })
       .closed$.subscribe((added) => {
-        if (added) this.copies()?.reload();
+        if (!added) return;
+        this.copies()?.reload();
+        this.stock.reload();
       });
   }
 
   /**
    * Los del catálogo compartido solo tienen el tejuelo para editar: en un
-   * diálogo, y si se guardó, recarga el de la cabecera.
+   * diálogo, y si se guardó, recarga el de la cabecera y las cifras (cambia
+   * cuáles están desactualizados).
    */
   protected editLabel() {
     const bookId = this.id();
@@ -367,16 +318,16 @@ export class BookPage {
         context: { bookId, library } satisfies LabelDialogData,
       })
       .closed$.subscribe((saved) => {
-        if (saved) this.label.reload();
+        if (!saved) return;
+        this.label.reload();
+        this.stock.reload();
       });
   }
 
   protected readonly icons = {
     add: lucidePlus,
     edit: lucidePencil,
-    collapse: lucideChevronUp,
-    damaged: lucideWrench,
-    outdated: lucideTag,
+    label: lucideTag,
     notFound: lucideSearchX,
   };
 }

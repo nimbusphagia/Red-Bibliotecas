@@ -52,10 +52,10 @@ export const LABEL_ACTIONS: Record<LabelState, { label: string; icon: string }> 
   NO_PATTERN: { label: 'Etiquetar', icon: lucideTag },
 };
 
-/** Etiquetar y actualizar, con el borde y el icono de color. */
+/** Actualizar, con el borde y el icono de color; etiquetar e imprimir, sin. */
 export const LABEL_BUTTON: Record<LabelState, string> = {
-  NO_PATTERN: 'border-primary/50 text-primary hover:text-primary dark:border-primary/50',
-  UNLABELLED: 'border-primary/50 text-primary hover:text-primary dark:border-primary/50',
+  NO_PATTERN: '',
+  UNLABELLED: '',
   OUTDATED: 'border-outdated/50 text-outdated hover:text-outdated dark:border-outdated/50',
   LABELLED: '',
 };

@@ -18,6 +18,7 @@ import {
   type BookListItem,
   type BookListParams,
   type BookSort,
+  type BookStock,
   type CatalogStats,
   type Contributor,
   type CopyEntry,
@@ -253,10 +254,25 @@ export class BookService {
 
   /**
    * Un libro del catálogo, con los mismos datos que en la lista. Fuera de la
-   * lista SpringLMS no cuenta los ejemplares (`copies` queda en `null`).
+   * lista SpringLMS no cuenta los ejemplares (`copies` queda en `null`): para
+   * eso, `stock`.
    */
   async detail(bookId: number): Promise<BookListItem> {
     return toListItem(await this.get<BookResponse>(`books/${bookId}`, new HttpParams()));
+  }
+
+  /** Ejemplares del libro en la biblioteca: prestados, dañados y con el tejuelo desactualizado. */
+  async stock(bookId: number, library: Library): Promise<BookStock> {
+    const c = await firstValueFrom(
+      this.http.get<CopyCount>(`/api/libraries/${library.id}/books/${bookId}/stock`),
+    );
+    // `total` cuenta los disponibles y los prestados; `available`, los que se
+    // pueden prestar (sin los dañados).
+    return {
+      loaned: c.total - c.available - c.damaged,
+      damaged: c.damaged,
+      outdatedLabels: c.outdatedLabels,
+    };
   }
 
   /** Un libro para editarlo; `shared` si es del catálogo compartido (no se puede). */

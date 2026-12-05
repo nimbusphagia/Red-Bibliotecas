@@ -21,6 +21,7 @@ import {
   lucidePenLine,
 } from '@ng-icons/lucide';
 import { volumeName, names, type BookListItem, type Contributor } from './book';
+import { hue } from '../../../shared/ui/hues';
 import { PeopleField } from './people-field';
 
 interface Field {
@@ -93,23 +94,21 @@ const groups = (b: BookListItem): Group[] => [
 
 /**
  * Ficha del libro, junto a los ejemplares en su página: detalles y, debajo,
- * clasificación, cada una en una tarjeta con sus datos en dos columnas del
- * mismo ancho (ver `BY_COLUMNS`). Cada dato lleva su icono, el nombre encima
- * y el valor debajo. Sale todo aunque esté vacío, con «---». En los detalles
- * los valores se cortan en una línea; el botón de la cabecera los abre enteros
- * en un diálogo.
+ * clasificación, cada una en un recuadro discontinuo como el de los
+ * descriptores, con sus datos en dos columnas del mismo ancho (ver
+ * `BY_COLUMNS`). Cada dato lleva su icono, el nombre encima y el valor debajo.
+ * Sale todo aunque esté vacío, con «---». En los detalles los valores se
+ * cortan en una línea; el botón de la cabecera los abre enteros en un diálogo.
  */
 @Component({
   selector: 'app-book-details',
   imports: [HlmButtonImports, NgIcon, PeopleField],
-  // En fila, el alto que dejan los descriptores, con scroll si no cabe.
-  host: {
-    class: 'flex flex-col gap-5 @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:overflow-y-auto',
-  },
+  // Con su alto: los descriptores ocupan lo que queda.
+  host: { class: 'flex shrink-0 flex-col gap-5' },
   template: `
     @for (g of groups(); track g.title; let i = $index) {
       <section
-        class="flex shrink-0 flex-col rounded-md border bg-card @4xl/main:flex-1"
+        class="flex shrink-0 flex-col rounded-sm border border-dashed border-foreground/25"
         [attr.aria-labelledby]="'details-' + i"
       >
         <div class="flex h-11 shrink-0 items-center justify-between gap-4 px-4">
@@ -133,11 +132,11 @@ const groups = (b: BookListItem): Group[] => [
         </div>
         <div class="mx-4 h-px bg-border" aria-hidden="true"></div>
         <dl class="gap-x-6 px-4 pt-3" [class]="g.fill ? byColumns : byRows">
-          @for (f of g.fields; track f.label) {
+          @for (f of g.fields; track f.label; let j = $index) {
             <div class="mb-3 flex min-w-0 items-center gap-2.5">
               <span
                 class="flex size-8 shrink-0 items-center justify-center rounded-full border"
-                [class.text-muted-foreground]="!f.value"
+                [class]="f.value ? hue(j) : 'text-muted-foreground'"
                 aria-hidden="true"
               >
                 <ng-icon [svg]="f.icon" />
@@ -169,41 +168,54 @@ export class BookDetails {
   protected readonly groups = computed(() => groups(this.book()));
   protected readonly byColumns = BY_COLUMNS;
   protected readonly byRows = BY_ROWS;
+  /**
+   * El icono de cada dato con valor, de un tono de la paleta (en los detalles,
+   * el mismo que en el diálogo).
+   */
+  protected readonly hue = hue;
   protected readonly icons = { expand: lucideArrowUpRight };
   private readonly dialog = inject(HlmDialogService);
 
-  /** Abre los datos de la tarjeta, enteros, en un diálogo. */
+  /**
+   * Abre los datos de la tarjeta, enteros, en un diálogo: angosto, pero crece
+   * con los valores largos hasta un tope, y ahí los parte en líneas.
+   */
   protected open(group: Group) {
     this.dialog.open(DetailsDialog, {
       closeLabel: 'Cerrar',
-      contentClass: 'sm:max-w-2xl',
+      contentClass: `sm:w-fit sm:min-w-md sm:max-w-2xl p-5 pt-4 ${DIALOG_BG}`,
       context: group,
     });
   }
 }
 
-/** Los datos de una tarjeta de la ficha, sin cortar. */
+/** El fondo del diálogo: el de las tarjetas con algo del azul primario, menos gris. */
+const DIALOG_BG = 'bg-[color-mix(in_oklab,var(--card),var(--primary)_10%)]';
+
+/** Los datos de una tarjeta de la ficha, sin cortar; el icono de cada uno, de un color. */
 @Component({
   selector: 'app-details-dialog',
   imports: [HlmDialogImports, NgIcon],
-  host: { class: 'flex flex-col gap-6' },
+  // El título separado de los datos por una línea, como en las tarjetas.
+  host: { class: 'flex flex-col gap-3' },
   template: `
     <div hlmDialogHeader>
       <h2 hlmDialogTitle class="text-lg">{{ group.title }}</h2>
     </div>
-    <dl class="grid gap-x-8 gap-y-4 sm:grid-cols-2">
-      @for (f of group.fields; track f.label) {
-        <div class="flex items-start gap-3">
+    <div class="h-px bg-border" aria-hidden="true"></div>
+    <dl class="grid gap-x-8 gap-y-3.5 sm:grid-cols-2">
+      @for (f of group.fields; track f.label; let i = $index) {
+        <div class="flex min-w-0 items-start gap-3">
           <span
             class="flex size-8 shrink-0 items-center justify-center rounded-full border"
-            [class.text-muted-foreground]="!f.value"
+            [class]="f.value ? hue(i) : 'text-muted-foreground'"
             aria-hidden="true"
           >
             <ng-icon [svg]="f.icon" />
           </span>
-          <div class="min-w-0 text-sm">
+          <div class="flex min-w-0 flex-col gap-0.5 text-sm">
             <dt class="text-xs text-muted-foreground">{{ f.label }}</dt>
-            <dd class="break-words" [class.text-muted-foreground]="!f.value">
+            <dd class="leading-snug break-words" [class.text-muted-foreground]="!f.value">
               {{ f.value || '---' }}
             </dd>
           </div>
@@ -214,4 +226,6 @@ export class BookDetails {
 })
 class DetailsDialog {
   protected readonly group = injectBrnDialogContext<Group>();
+  /** Un tono de la paleta por dato, en el icono de los que tienen valor. */
+  protected readonly hue = hue;
 }
