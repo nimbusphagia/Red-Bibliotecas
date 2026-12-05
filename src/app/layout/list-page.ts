@@ -70,28 +70,30 @@ import { PageHeader } from './page-header';
         <ng-content />
       </ul>
 
-      <div
-        hlmInputGroup
-        class="order-first h-8 w-full shrink-0"
-        [class]="
-          (wideSearch() ? '@2xl/main:w-112' : '@2xl/main:w-96') +
-          (searchFirst() ? '' : ' @2xl/main:order-none')
-        "
-      >
-        <input
-          #searchBox
-          hlmInputGroupInput
-          class="h-8"
-          type="search"
-          [attr.aria-label]="searchLabel()"
-          [placeholder]="searchPlaceholder()"
-          [value]="search()"
-          (input)="search.set(searchBox.value)"
-        />
-        <div hlmInputGroupAddon>
-          <ng-icon [svg]="icons.search" />
+      @if (searchLabel(); as label) {
+        <div
+          hlmInputGroup
+          class="order-first h-8 w-full shrink-0"
+          [class]="
+            (wideSearch() ? '@2xl/main:w-112' : '@2xl/main:w-96') +
+            (searchFirst() ? '' : ' @2xl/main:order-none')
+          "
+        >
+          <input
+            #searchBox
+            hlmInputGroupInput
+            class="h-8"
+            type="search"
+            [attr.aria-label]="label"
+            [placeholder]="searchPlaceholder()"
+            [value]="search()"
+            (input)="search.set(searchBox.value)"
+          />
+          <div hlmInputGroupAddon>
+            <ng-icon [svg]="icons.search" />
+          </div>
         </div>
-      </div>
+      }
     </div>
 
     @if (list().error()) {
@@ -172,9 +174,10 @@ export class ListPage {
   readonly title = input.required<string>();
   readonly icon = input.required<string>();
   readonly description = input.required<string>();
-  readonly searchLabel = input.required<string>();
-  readonly searchPlaceholder = input.required<string>();
-  readonly search = model.required<string>();
+  /** Sin él, no hay buscador. */
+  readonly searchLabel = input<string>();
+  readonly searchPlaceholder = input('');
+  readonly search = model('');
   /** Buscador a la izquierda, con los filtros a continuación. */
   readonly searchFirst = input(false, { transform: booleanAttribute });
   /** Buscador más ancho, para cuando busca en muchos campos. */

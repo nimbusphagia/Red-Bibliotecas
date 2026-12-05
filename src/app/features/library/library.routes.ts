@@ -48,6 +48,17 @@ export const libraryRoutes: Routes = [
         loadComponent: () => import('./visitors/visitor-page').then((m) => m.VisitorPage),
       },
       {
+        path: 'inventario',
+        loadComponent: () => import('./inventory/movement-list').then((m) => m.MovementList),
+      },
+      // Temporal: aún no existen; sin esto caerían en `inventario/:id`.
+      { path: 'inventario/entrada', loadComponent: home },
+      { path: 'inventario/salida', loadComponent: home },
+      {
+        path: 'inventario/:id',
+        loadComponent: () => import('./inventory/movement-list').then((m) => m.MovementList),
+      },
+      {
         path: 'cuenta',
         loadComponent: () => import('./account-page').then((m) => m.AccountPage),
       },

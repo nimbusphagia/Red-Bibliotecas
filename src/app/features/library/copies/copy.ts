@@ -42,7 +42,7 @@ export const toCopy = (c: CopyResponse): Copy => ({
 });
 
 /** El tejuelo que tiene puesto o, sin él, el que toca; `null` sin patrón. */
-export const shownLabel = (c: Copy) => c.label.placedText ?? c.label.text;
+export const shownLabel = (c: Pick<Copy, 'label'>) => c.label.placedText ?? c.label.text;
 
 /** Acción del tejuelo según su estado. */
 export const LABEL_ACTIONS: Record<LabelState, { label: string; icon: string }> = {
