@@ -2,7 +2,13 @@ import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Session } from '../../../core/auth/session';
-import type { Option, Page, PagedModel } from '../../../shared/models';
+import {
+  pageParams,
+  toPage,
+  type Option,
+  type Page,
+  type PagedModel,
+} from '../../../shared/models';
 import type { Library } from '../working-library';
 import {
   fullName,
@@ -241,15 +247,14 @@ export class BookService {
       categoryId: params.categoryId,
       subcategoryId: params.subcategoryId,
       active: true,
-      page: Math.floor(params.offset / params.limit),
-      size: params.limit,
+      ...pageParams(params),
     });
     const sorts =
       params.sortBy === 'title' ? SORT_FIELDS.title : [...SORT_FIELDS[params.sortBy], 'title'];
     for (const field of sorts) query = query.append('sort', `${field},${params.sortDir}`);
 
     const page = await this.get<PagedModel<BookResponse>>('books', query);
-    return { items: page.content.map(toListItem), total: page.page.totalElements };
+    return toPage(page, toListItem);
   }
 
   /**
@@ -269,7 +274,10 @@ export class BookService {
   /** Guarda todos los datos del libro (solo los propios de la institución). */
   async update(bookId: number, form: BookForm): Promise<void> {
     await firstValueFrom(
-      this.http.put(`/api/institutions/${this.institutionId()}/books/${bookId}`, toRequest(form)),
+      this.http.put(
+        `/api/institutions/${this.session.institutionId()}/books/${bookId}`,
+        toRequest(form),
+      ),
     );
   }
 
@@ -428,14 +436,8 @@ export class BookService {
   /** GET bajo `/api/institutions/{id}/`, la institución de la cuenta. */
   private get<T>(path: string, params: HttpParams): Promise<T> {
     return firstValueFrom(
-      this.http.get<T>(`/api/institutions/${this.institutionId()}/${path}`, { params }),
+      this.http.get<T>(`/api/institutions/${this.session.institutionId()}/${path}`, { params }),
     );
-  }
-
-  private institutionId(): number {
-    const institutionId = this.session.account()?.institutionId;
-    if (institutionId == null) throw new Error('La cuenta no pertenece a una institución');
-    return institutionId;
   }
 
   /** Parámetros de consulta sin los vacíos. */

@@ -4,6 +4,7 @@ import { lucideBadgeCheck, lucideBookCopy } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmItemImports } from '@spartan-ng/helm/item';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
+import { plural } from '../../../shared/utils/plural';
 import { GENERAL_SHELF, type Shelf } from './shelf';
 
 /**
@@ -36,7 +37,7 @@ import { GENERAL_SHELF, type Shelf } from './shelf';
           </button>
           @if (s.default) {
             <span
-              class="relative flex shrink-0 rounded-sm text-primary outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              class="relative flex shrink-0 rounded-sm text-primary focus-ring"
               tabindex="0"
               [hlmTooltip]="general.description"
             >
@@ -70,6 +71,6 @@ export class ShelfItem {
 
   protected readonly copiesLabel = computed(() => {
     const n = this.shelf().copies;
-    return n === 1 ? '1 ejemplar' : `${n} ejemplares`;
+    return plural(n, 'ejemplar', 'ejemplares');
   });
 }

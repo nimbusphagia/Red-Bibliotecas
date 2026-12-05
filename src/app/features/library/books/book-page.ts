@@ -21,6 +21,7 @@ import { HlmDialogService } from '@spartan-ng/helm/dialog';
 import { HlmEmptyImports } from '@spartan-ng/helm/empty';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
+import { plural } from '../../../shared/utils/plural';
 import { setBreadcrumbs } from '../../../layout/breadcrumbs';
 import { PageHeader } from '../../../layout/page-header';
 import { type Chip, OverflowChips } from '../../../shared/ui/overflow-chips';
@@ -313,11 +314,11 @@ export class BookPage {
 
   protected readonly damaged = computed(() => {
     const n = this.book.value()?.damagedCopies ?? 0;
-    return n === 1 ? '1 ejemplar dañado' : `${n} ejemplares dañados`;
+    return plural(n, 'ejemplar dañado', 'ejemplares dañados');
   });
   protected readonly outdated = computed(() => {
     const n = this.book.value()?.outdatedLabels ?? 0;
-    return n === 1 ? '1 tejuelo desactualizado' : `${n} tejuelos desactualizados`;
+    return plural(n, 'tejuelo desactualizado', 'tejuelos desactualizados');
   });
   protected readonly catalog = computed(() => {
     const book = this.book.value();

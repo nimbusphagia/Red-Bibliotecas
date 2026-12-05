@@ -18,6 +18,13 @@ export class Session {
 
   readonly account = this.current.asReadonly();
 
+  /** La institución de la cuenta, para las rutas de su API; la de plataforma no tiene. */
+  institutionId(): number {
+    const id = this.current()?.institutionId;
+    if (id == null) throw new Error('La cuenta no pertenece a una institución');
+    return id;
+  }
+
   /** Pregunta al backend quién es el usuario. Una vez: los guards esperan a esto. */
   restore(): Promise<Account | null> {
     this.restoring ??= firstValueFrom(this.http.get<Account>('/api/auth/me')).then(

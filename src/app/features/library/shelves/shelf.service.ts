@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { fold } from '../../../shared/utils/matching';
 import type { Page, PagedModel } from '../../../shared/models';
 import type { CopyStatus, LabelState } from '../books/book';
 import type { Library } from '../working-library';
@@ -45,13 +46,6 @@ const toShelf = (s: ShelfResponse): Shelf => ({
   damagedCopies: s.copies.damaged,
   outdatedLabels: s.copies.outdatedLabels,
 });
-
-/** Para buscar sin mayúsculas ni tildes. */
-const fold = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase();
 
 /**
  * Estantes de una biblioteca. SpringLMS los da todos de una vez (el general

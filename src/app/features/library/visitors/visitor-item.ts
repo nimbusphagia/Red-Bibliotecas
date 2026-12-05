@@ -25,7 +25,7 @@ import { REPUTATIONS, type Visitor, type VisitorFilters } from './visitor';
       <div hlmItemContent class="min-w-0 gap-3">
         <div class="flex min-w-0 items-center gap-1.5">
           <a
-            class="me-auto min-w-0 truncate rounded-sm text-sm font-medium outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            class="me-auto min-w-0 truncate rounded-sm text-sm font-medium focus-ring hover:underline"
             [title]="v.name"
             [routerLink]="['/prestamos/visitantes', v.id]"
           >
@@ -86,6 +86,6 @@ export class VisitorItem {
 
   protected readonly reputations = REPUTATIONS;
   protected readonly filterLink =
-    'truncate rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50';
+    'truncate rounded-sm hover:text-foreground hover:underline focus-ring';
   protected readonly icons = { role: lucideIdCard, grade: lucideGraduationCap };
 }

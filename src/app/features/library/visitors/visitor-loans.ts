@@ -2,10 +2,11 @@ import { Component, computed, ElementRef, inject, input, viewChild } from '@angu
 import { RouterLink } from '@angular/router';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
+import { formatDate } from '../../../shared/utils/date';
 import { StatusBadge } from '../../../shared/ui/status-badge';
 import { pagedList } from '../../../shared/utils/paged-list';
 import { WorkingLibrary } from '../working-library';
-import { LOAN_OUTCOMES, LOAN_STATUSES, loanDate, type LoanLine } from '../loans/loan';
+import { LOAN_OUTCOMES, LOAN_STATUSES, type LoanLine } from '../loans/loan';
 import { LoanService } from '../loans/loan.service';
 
 /**
@@ -48,7 +49,7 @@ import { LoanService } from '../loans/loan.service';
               @for (line of loan.lines; track line.id) {
                 <li class="flex items-baseline justify-between gap-4">
                   <a
-                    class="min-w-0 truncate rounded-sm outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    class="min-w-0 truncate rounded-sm focus-ring hover:underline"
                     [routerLink]="['/libros', line.bookId]"
                   >
                     {{ line.bookTitle ?? 'Libro' }}
@@ -97,7 +98,7 @@ export class VisitorLoans {
   );
 
   protected readonly statuses = LOAN_STATUSES;
-  protected readonly date = loanDate;
+  protected readonly date = formatDate;
 
   /** Qué pasó con el ejemplar, cuándo y con cuánto retraso. */
   protected outcome(line: LoanLine): string {

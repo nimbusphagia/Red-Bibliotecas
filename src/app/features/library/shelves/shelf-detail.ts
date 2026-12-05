@@ -32,6 +32,7 @@ import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
 import { HlmSeparatorImports } from '@spartan-ng/helm/separator';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
+import { plural } from '../../../shared/utils/plural';
 import { lucideShelvingUnit } from '../../../shared/ui/icons';
 import { debounced } from '../../../shared/utils/debounced';
 import { LABEL_ACTIONS, LABEL_BUTTON } from '../books/book';
@@ -84,7 +85,7 @@ import { ShelfService } from './shelf.service';
           <!-- Como en la tarjeta del estante, junto al nombre. -->
           @if (s.default) {
             <span
-              class="flex shrink-0 rounded-sm text-primary outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              class="flex shrink-0 rounded-sm text-primary focus-ring"
               tabindex="0"
               [hlmTooltip]="general.description"
             >
@@ -107,7 +108,7 @@ import { ShelfService } from './shelf.service';
           <div class="ms-auto flex shrink-0 items-center gap-4 ps-2">
             @for (a of alerts(); track a.label) {
               <span
-                class="flex items-center gap-2 rounded-sm text-sm text-muted-foreground tabular-nums outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                class="flex items-center gap-2 rounded-sm text-sm text-muted-foreground tabular-nums focus-ring"
                 tabindex="0"
                 [hlmTooltip]="a.label"
               >
@@ -181,7 +182,7 @@ import { ShelfService } from './shelf.service';
               <span class="tabular-nums">#{{ c.id }}</span>
               <div [class]="cell">
                 <a
-                  class="max-w-full rounded-sm break-words outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  class="max-w-full rounded-sm break-words focus-ring hover:underline"
                   [routerLink]="['/libros', c.bookId]"
                   [queryParams]="{ ejemplar: c.id }"
                 >
@@ -357,12 +358,12 @@ export class ShelfDetail {
     return [
       {
         count: s.damagedCopies,
-        label: s.damagedCopies === 1 ? '1 dañado' : `${s.damagedCopies} dañados`,
+        label: plural(s.damagedCopies, 'dañado', 'dañados'),
         icon: lucideHammer,
       },
       {
         count: s.outdatedLabels,
-        label: s.outdatedLabels === 1 ? '1 desactualizado' : `${s.outdatedLabels} desactualizados`,
+        label: plural(s.outdatedLabels, 'desactualizado', 'desactualizados'),
         icon: lucideRefreshCw,
       },
     ];
@@ -375,7 +376,7 @@ export class ShelfDetail {
   }
 
   protected copiesLabel(n: number) {
-    return n === 1 ? '1 ejemplar' : `${n} ejemplares`;
+    return plural(n, 'ejemplar', 'ejemplares');
   }
 
   /**

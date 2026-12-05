@@ -20,6 +20,7 @@ import {
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmItemImports } from '@spartan-ng/helm/item';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
+import { plural } from '../../../shared/utils/plural';
 import { type Chip, OverflowChips } from '../../../shared/ui/overflow-chips';
 import { OverflowRow } from '../../../shared/ui/overflow-row';
 import { catalogOf, volumeName, names, type BookListItem, type Contributor } from './book';
@@ -74,7 +75,7 @@ export const BOOK_COLUMNS = {
         -->
         <div class="flex min-w-0 items-center gap-1.5">
           <a
-            class="min-w-0 truncate rounded-sm text-sm font-medium outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            class="min-w-0 truncate rounded-sm text-sm font-medium focus-ring hover:underline"
             [title]="b.title"
             [routerLink]="['/libros', b.id]"
           >
@@ -227,8 +228,7 @@ export class BookItem {
   /** Filtro que pide al pulsar un autor, la editorial, la serie o la colección. */
   readonly filterBy = output<Partial<CatalogFilters>>();
 
-  protected readonly filterLink =
-    'rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50';
+  protected readonly filterLink = 'rounded-sm hover:text-foreground hover:underline focus-ring';
 
   protected readonly icons = {
     author: lucideUserPen,
@@ -276,7 +276,7 @@ export class BookItem {
 
   protected readonly copiesLabel = computed(() => {
     const n = this.book().copies ?? 0;
-    return n === 1 ? '1 ejemplar' : `${n} ejemplares`;
+    return plural(n, 'ejemplar', 'ejemplares');
   });
 
   protected readonly writers = computed(() => names(this.book().writers));
@@ -290,7 +290,7 @@ export class BookItem {
     const chips: Chip[] = [];
     if (b.damagedCopies) {
       chips.push({
-        label: b.damagedCopies === 1 ? '1 dañado' : `${b.damagedCopies} dañados`,
+        label: plural(b.damagedCopies, 'dañado', 'dañados'),
         short: `${b.damagedCopies}`,
         variant: 'outline',
         class: 'gap-1.5 border-damaged/50 text-muted-foreground',
@@ -299,7 +299,7 @@ export class BookItem {
     }
     if (b.outdatedLabels) {
       chips.push({
-        label: b.outdatedLabels === 1 ? '1 desactualizado' : `${b.outdatedLabels} desactualizados`,
+        label: plural(b.outdatedLabels, 'desactualizado', 'desactualizados'),
         short: `${b.outdatedLabels}`,
         variant: 'outline',
         class: 'gap-1.5 border-outdated/50 text-muted-foreground',

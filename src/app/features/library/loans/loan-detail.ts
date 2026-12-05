@@ -20,6 +20,7 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
+import { formatDate } from '../../../shared/utils/date';
 import { ROLE_LABEL } from '../../../core/auth/account';
 import { Session } from '../../../core/auth/session';
 import { StatusBadge, type Status } from '../../../shared/ui/status-badge';
@@ -27,14 +28,7 @@ import { LabelText } from '../books/label-text';
 import { VisitorItem } from '../visitors/visitor-item';
 import { VisitorService } from '../visitors/visitor.service';
 import { WorkingLibrary } from '../working-library';
-import {
-  LOAN_OUTCOMES,
-  LOAN_STATUSES,
-  loanDate,
-  type Loan,
-  type LoanLine,
-  type LoanOutcome,
-} from './loan';
+import { LOAN_OUTCOMES, LOAN_STATUSES, type Loan, type LoanLine, type LoanOutcome } from './loan';
 import { LoanService } from './loan.service';
 
 const ON_LOAN: Status = {
@@ -110,7 +104,7 @@ const ON_LOAN: Status = {
               <span class="tabular-nums">#{{ line.copyId }}</span>
               <div class="flex min-w-0 flex-col items-start gap-0.5">
                 <a
-                  class="max-w-full rounded-sm break-words outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  class="max-w-full rounded-sm break-words focus-ring hover:underline"
                   [routerLink]="['/libros', line.bookId]"
                 >
                   {{ line.bookTitle ?? 'Libro' }}
@@ -249,7 +243,7 @@ export class LoanDetail {
 
   protected readonly statuses = LOAN_STATUSES;
   protected readonly roles = { ...ROLE_LABEL, STAFF: 'Auxiliar' };
-  protected readonly date = loanDate;
+  protected readonly date = formatDate;
   protected readonly icons = {
     back: lucideArrowLeft,
     return: lucideArrowDown,
