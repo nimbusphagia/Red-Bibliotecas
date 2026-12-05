@@ -183,24 +183,27 @@ export class BookDetails {
   protected open(group: Group) {
     this.dialog.open(DetailsDialog, {
       closeLabel: 'Cerrar',
-      contentClass: 'sm:w-fit sm:min-w-md sm:max-w-2xl',
+      contentClass: `sm:w-fit sm:min-w-md sm:max-w-2xl p-5 ${DIALOG_BG}`,
       context: group,
     });
   }
 }
+
+/** El fondo del diálogo: el de los popovers con algo del azul primario, menos gris. */
+const DIALOG_BG = 'bg-[color-mix(in_oklab,var(--popover),var(--primary)_12%)]';
 
 /** Los datos de una tarjeta de la ficha, sin cortar; el icono de cada uno, de un color. */
 @Component({
   selector: 'app-details-dialog',
   imports: [HlmDialogImports, NgIcon],
   // El título separado de los datos por una línea, como en las tarjetas.
-  host: { class: 'flex flex-col gap-5' },
+  host: { class: 'flex flex-col gap-4' },
   template: `
     <div hlmDialogHeader>
       <h2 hlmDialogTitle class="text-lg">{{ group.title }}</h2>
     </div>
     <div class="h-px bg-border" aria-hidden="true"></div>
-    <dl class="grid gap-x-10 gap-y-5 sm:grid-cols-2">
+    <dl class="grid gap-x-8 gap-y-3.5 sm:grid-cols-2">
       @for (f of group.fields; track f.label; let i = $index) {
         <div class="flex min-w-0 items-start gap-3">
           <span
