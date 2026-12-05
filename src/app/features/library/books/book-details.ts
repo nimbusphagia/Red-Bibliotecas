@@ -170,11 +170,14 @@ export class BookDetails {
   protected readonly icons = { expand: lucideArrowUpRight };
   private readonly dialog = inject(HlmDialogService);
 
-  /** Abre los datos de la tarjeta, enteros, en un diálogo. */
+  /**
+   * Abre los datos de la tarjeta, enteros, en un diálogo: angosto, pero crece
+   * con los valores largos hasta un tope, y ahí los parte en líneas.
+   */
   protected open(group: Group) {
     this.dialog.open(DetailsDialog, {
       closeLabel: 'Cerrar',
-      contentClass: 'sm:max-w-2xl',
+      contentClass: 'sm:w-fit sm:min-w-md sm:max-w-2xl',
       context: group,
     });
   }
