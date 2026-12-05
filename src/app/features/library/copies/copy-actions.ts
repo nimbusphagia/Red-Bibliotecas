@@ -13,7 +13,7 @@ import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { type Copy, LABEL_ACTIONS, LABEL_BUTTON } from './copy';
 
 /**
- * Acciones de un ejemplar, solo iconos con el nombre en un tooltip: reportar o reparar, mover, el
+ * Acciones de un ejemplar, solo iconos con el nombre en un tooltip: reportar o reparar, mover (si `move`), el
  * tejuelo y prestar o devolver. Reparar, etiquetar, actualizar y devolver, resaltadas. Aún no hacen nada.
  */
 @Component({
@@ -52,16 +52,18 @@ import { type Copy, LABEL_ACTIONS, LABEL_BUTTON } from './copy';
         <ng-icon [svg]="icons.report" />
       </button>
     }
-    <button
-      hlmBtn
-      type="button"
-      variant="outline"
-      size="icon-sm"
-      aria-label="Mover"
-      hlmTooltip="Mover"
-    >
-      <ng-icon [svg]="icons.move" />
-    </button>
+    @if (move()) {
+      <button
+        hlmBtn
+        type="button"
+        variant="outline"
+        size="icon-sm"
+        aria-label="Mover"
+        hlmTooltip="Mover"
+      >
+        <ng-icon [svg]="icons.move" />
+      </button>
+    }
     @let label = labelActions[c.label.state];
     <button
       hlmBtn
@@ -96,6 +98,8 @@ import { type Copy, LABEL_ACTIONS, LABEL_BUTTON } from './copy';
 })
 export class CopyActions {
   readonly copy = input.required<Copy>();
+  /** Si lleva el botón de mover (en la página del libro no). */
+  readonly move = input(true);
 
   protected readonly loanAction = computed(() =>
     this.copy().onLoan

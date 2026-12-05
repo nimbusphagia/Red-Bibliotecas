@@ -65,7 +65,7 @@ const FLASH_MS = 2500;
           <li [class]="row">
             <div hlmSkeleton class="h-5 w-9"></div>
             <div hlmSkeleton class="h-4 w-24"></div>
-            <div hlmSkeleton class="h-7 w-43"></div>
+            <div hlmSkeleton class="h-7 w-34"></div>
           </li>
         }
       </ul>
@@ -102,7 +102,7 @@ const FLASH_MS = 2500;
               >
                 <ng-icon [svg]="icons.shelf" />
               </a>
-              <app-copy-actions [copy]="c" />
+              <app-copy-actions [copy]="c" [move]="false" />
             </div>
           </li>
         } @empty {
