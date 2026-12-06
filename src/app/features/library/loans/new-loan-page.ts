@@ -3,7 +3,6 @@ import {
   computed,
   ElementRef,
   inject,
-  effect,
   linkedSignal,
   signal,
   viewChild,
@@ -14,6 +13,7 @@ import {
   lucideCalendarCheck,
   lucideCalendarPlus,
   lucideGraduationCap,
+  lucideHammer,
   lucideIdCard,
   lucideNotebookPen,
   lucideSearch,
@@ -28,41 +28,51 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialogService } from '@spartan-ng/helm/dialog';
 import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
-import { HlmTextareaImports } from '@spartan-ng/helm/textarea';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { Session } from '../../../core/auth/session';
 import { setBreadcrumbs, type Crumb } from '../../../layout/breadcrumbs';
 import { hue } from '../../../shared/ui/hues';
+import { QuickFilter } from '../../../shared/forms/quick-filter';
+import type { Option } from '../../../shared/models';
 import { LoadMore } from '../../../shared/ui/load-more';
 import { RetryAlert } from '../../../shared/ui/retry-alert';
 import { StatusBadge, type Status } from '../../../shared/ui/status-badge';
 import { debounced } from '../../../shared/utils/debounced';
+import { matching } from '../../../shared/utils/matching';
 import { formatLongDate } from '../../../shared/utils/date';
 import { pagedList } from '../../../shared/utils/paged-list';
 import { CopyTitle } from '../copies/copy-title';
-import { COPY_LIST, COPY_ROW, GONE_COPY_ROW, SELECTED_COPY_ROW, shownLabel } from '../copies/copy';
-import type { LabelCopy } from '../labels/label';
+import { COPY_LIST, COPY_ROW, SELECTED_COPY_ROW, shownLabel } from '../copies/copy';
+import { LABEL_STATUSES, type LabelCopy } from '../labels/label';
 import { LabelService } from '../labels/label.service';
+import { ShelfService } from '../shelves/shelf.service';
 import { REPUTATIONS, type Visitor } from '../visitors/visitor';
 import { WorkingLibrary } from '../working-library';
+import { NoteDialog, type NoteDialogData } from './note-dialog';
 import { VisitorSearchDialog } from './visitor-search-dialog';
 
 /** Días que dura un préstamo: el vencimiento se calcula, no se elige. */
 const LOAN_DAYS = 14;
 
-/** Si se puede prestar: los prestados no; los dañados sí, pero avisa. */
-const AVAILABILITY = {
-  available: { label: 'Disponible', dot: 'bg-reliable' },
-  damaged: {
-    label: 'Dañado',
-    description: 'Tiene un daño sin reparar',
-    border: 'border-outdated/50',
-    dot: 'bg-outdated',
-  },
-  onLoan: { label: 'Prestado', description: 'Está en otro préstamo', dot: 'bg-muted-foreground' },
-} satisfies Record<string, Status>;
-const availability = (c: LabelCopy): Status =>
-  c.onLoan ? AVAILABILITY.onLoan : c.damaged ? AVAILABILITY.damaged : AVAILABILITY.available;
+/** Como los estados del tejuelo: en un badge o, donde no cabe, en un icono de su color. */
+type Warning = Status & { icon: string; color: string };
+const DAMAGED: Warning = {
+  label: 'Dañado',
+  description: 'Tiene un daño sin reparar',
+  border: 'border-damaged/50',
+  dot: 'bg-damaged',
+  // El de los dañados en las cifras del catálogo.
+  icon: lucideHammer,
+  color: 'text-damaged',
+};
+/**
+ * Solo lo que hay que ver antes de prestarlo: si está dañado o si su tejuelo está
+ * desactualizado (se puede, pero avisa). Los demás, sin nada.
+ */
+const warnings = (c: LabelCopy): Warning[] => [
+  ...(c.damaged ? [DAMAGED] : []),
+  ...(c.label.state === 'OUTDATED' ? [LABEL_STATUSES.OUTDATED] : []),
+];
 
 /**
  * Formulario de un préstamo nuevo (`prestamos/nuevo`): arriba, sus datos y los del visitante;
@@ -75,9 +85,9 @@ const availability = (c: LabelCopy): Status =>
     HlmButtonImports,
     HlmInputGroupImports,
     HlmSkeletonImports,
-    HlmTextareaImports,
     HlmTooltipImports,
     CopyTitle,
+    QuickFilter,
     LoadMore,
     NgIcon,
     RetryAlert,
@@ -125,51 +135,29 @@ const availability = (c: LabelCopy): Status =>
                 <dd>{{ dueLabel }}</dd>
               </div>
             </div>
-            <!-- Un dato más hasta que se le da click: entonces se abre el textarea, a todo el ancho. -->
-            @if (editingNotes()) {
-              <div class="mb-3 flex flex-col gap-1.5 @lg:col-span-2">
-                <dt>
-                  <label for="loan-notes" class="text-xs text-muted-foreground">Notas</label>
-                </dt>
-                <dd>
-                  <textarea
-                    #notesBox
-                    hlmTextarea
-                    id="loan-notes"
-                    rows="2"
-                    maxlength="500"
-                    class="min-h-16 w-full resize-none"
-                    [value]="notes()"
-                    (input)="notes.set(notesBox.value)"
-                    (blur)="editingNotes.set(false)"
-                    (keydown.escape)="editingNotes.set(false)"
-                  ></textarea>
-                </dd>
-              </div>
-            } @else {
-              <div class="mb-3 min-w-0">
-                <dt class="sr-only">Notas</dt>
-                <dd>
-                  <button
-                    type="button"
-                    class="-m-1 flex w-[calc(100%+0.5rem)] min-w-0 items-center gap-2.5 rounded-md p-1 text-start focus-ring hover:bg-accent"
-                    (click)="editingNotes.set(true)"
-                  >
-                    <span [class]="fieldIcon(3, notes())" aria-hidden="true"
-                      ><ng-icon [svg]="icons.notes"
-                    /></span>
-                    <span class="min-w-0 text-sm">
-                      <span class="block text-xs text-muted-foreground" aria-hidden="true"
-                        >Notas</span
-                      >
-                      <span class="block truncate" [class.text-muted-foreground]="!notes()">
-                        {{ notes() || 'Agregar nota' }}
-                      </span>
+            <!-- Un dato más; al darle click se abre un diálogo pequeño para escribirla. -->
+            <div class="mb-3 min-w-0">
+              <dt class="sr-only">Notas</dt>
+              <dd>
+                <button
+                  type="button"
+                  class="-m-1 flex w-[calc(100%+0.5rem)] min-w-0 items-center gap-2.5 rounded-md p-1 text-start focus-ring hover:bg-accent"
+                  (click)="editNotes()"
+                >
+                  <span [class]="fieldIcon(3, notes())" aria-hidden="true"
+                    ><ng-icon [svg]="icons.notes"
+                  /></span>
+                  <span class="min-w-0 text-sm">
+                    <span class="block text-xs text-muted-foreground" aria-hidden="true"
+                      >Notas</span
+                    >
+                    <span class="block truncate" [class.text-muted-foreground]="!notes()">
+                      {{ notes() || 'Agregar nota' }}
                     </span>
-                  </button>
-                </dd>
-              </div>
-            }
+                  </span>
+                </button>
+              </dd>
+            </div>
           </dl>
         </section>
 
@@ -216,8 +204,8 @@ const availability = (c: LabelCopy): Status =>
           aria-label="Ejemplares"
           class="@container flex min-h-80 min-w-0 flex-1 flex-col rounded-md border bg-card @4xl/main:min-h-0"
         >
-          <header class="flex shrink-0 px-4 py-3">
-            <div hlmInputGroup class="h-8 w-full @2xl:w-96">
+          <header class="flex shrink-0 flex-wrap items-center gap-3 px-4 py-3">
+            <div hlmInputGroup class="h-8 w-full shrink-0 @2xl:w-96">
               <input
                 #searchBox
                 hlmInputGroupInput
@@ -232,6 +220,15 @@ const availability = (c: LabelCopy): Status =>
                 <ng-icon [svg]="icons.search" />
               </div>
             </div>
+            <!-- Como la categoría en libros: se elige ahí mismo, buscando; con valor, se quita. -->
+            <app-quick-filter
+              class="max-w-full"
+              name="Estantería"
+              [value]="shelf()"
+              [fetchOptions]="shelfOptions"
+              (picked)="shelf.set($event)"
+              (cleared)="shelf.set(undefined)"
+            />
           </header>
           <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
           <!-- Solo la lista hace scroll; relative para que los sr-only de las filas no estiren la página. -->
@@ -265,13 +262,12 @@ const availability = (c: LabelCopy): Status =>
               >
                 @for (c of copies.items(); track c.id) {
                   @let checked = selected().has(c.id);
-                  <li [class]="c.onLoan ? goneRow : checked ? selectedRow : row">
+                  <li [class]="checked ? selectedRow : row">
                     <input
                       type="checkbox"
-                      class="size-4 cursor-pointer rounded-sm accent-primary focus-ring disabled:cursor-not-allowed"
+                      class="size-4 cursor-pointer rounded-sm accent-primary focus-ring"
                       [attr.aria-label]="'Seleccionar #' + c.id"
                       [checked]="checked"
-                      [disabled]="c.onLoan"
                       (change)="toggle(c)"
                     />
                     <app-copy-title
@@ -289,7 +285,11 @@ const availability = (c: LabelCopy): Status =>
                         >#{{ c.id }}</span
                       >
                     </app-copy-title>
-                    <app-status-badge name="Estado" [status]="availability(c)" />
+                    <div class="flex flex-wrap justify-end gap-1.5">
+                      @for (w of warnings(c); track w.label) {
+                        <app-status-badge name="Estado" [status]="w" />
+                      }
+                    </div>
                   </li>
                 }
                 @if (copies.hasMore()) {
@@ -301,9 +301,9 @@ const availability = (c: LabelCopy): Status =>
             } @else {
               <p class="p-3 text-sm text-muted-foreground">
                 {{
-                  query()
+                  query() || shelf()
                     ? 'Ningún ejemplar coincide con la búsqueda.'
-                    : 'No hay ejemplares en la biblioteca.'
+                    : 'No hay ejemplares disponibles en la biblioteca.'
                 }}
               </p>
             }
@@ -359,6 +359,13 @@ const availability = (c: LabelCopy): Status =>
                       >#{{ c.id }}</span
                     >
                   </app-copy-title>
+                  <!-- Los avisos de la lista, en un icono de su color; el nombre, en el tooltip. -->
+                  @for (w of warnings(c); track w.label) {
+                    <span class="flex shrink-0 p-0.5" [class]="w.color" [hlmTooltip]="w.label">
+                      <ng-icon [svg]="w.icon" aria-hidden="true" />
+                      <span class="sr-only">{{ w.label }}</span>
+                    </span>
+                  }
                   <button
                     hlmBtn
                     type="button"
@@ -396,6 +403,7 @@ const availability = (c: LabelCopy): Status =>
 })
 export class NewLoanPage {
   private readonly labels = inject(LabelService);
+  private readonly shelves = inject(ShelfService);
   private readonly dialog = inject(HlmDialogService);
   private readonly library = inject(WorkingLibrary);
   private readonly session = inject(Session);
@@ -412,9 +420,6 @@ export class NewLoanPage {
     ).toISOString(),
   );
   protected readonly notes = signal('');
-  /** El textarea solo aparece tras darle click a las notas. */
-  protected readonly editingNotes = signal(false);
-  private readonly notesBox = viewChild<ElementRef<HTMLTextAreaElement>>('notesBox');
 
   protected readonly visitor = signal<Visitor | null>(null);
   /** Siempre los cuatro; sin visitante (o sin grado), vacíos. */
@@ -433,11 +438,28 @@ export class NewLoanPage {
   /** Al vaciarla no espera a la pausa. */
   protected readonly query = computed(() => (this.search().trim() ? this.typed() : ''));
   private readonly end = viewChild('end', { read: ElementRef<HTMLElement> });
-  /** Todos los del inventario, sin importar el tejuelo. */
+  /** La que filtra los ejemplares; al cambiar de biblioteca, ninguna. */
+  protected readonly shelf = linkedSignal<unknown, Option | undefined>({
+    source: this.library.current,
+    computation: () => undefined,
+  });
+  /** Las de la biblioteca de trabajo, la general primero, buscadas aquí. */
+  protected readonly shelfOptions = async (search: string): Promise<Option[]> => {
+    const library = this.library.current();
+    if (!library) return [];
+    const shelves = await this.shelves.all(library);
+    return matching(
+      shelves.map((s) => ({ id: s.id, label: s.name })),
+      search,
+    );
+  };
+  /** Los que se pueden prestar (sin los que están en otro préstamo), sin importar el tejuelo. */
   protected readonly copies = pagedList({
     criteria: () => {
       const library = this.library.current();
-      return library && { library, search: this.query() };
+      return (
+        library && { library, search: this.query(), shelf: this.shelfFilter(), available: true }
+      );
     },
     load: (params) => this.labels.copies(params),
     end: this.end,
@@ -464,13 +486,12 @@ export class NewLoanPage {
     { label: 'Nuevo préstamo', link: '/prestamos/nuevo' },
   ];
   protected readonly shownLabel = shownLabel;
-  protected readonly availability = availability;
+  protected readonly warnings = warnings;
   protected readonly placeholders = [1, 2, 3];
   /** Como en tejuelos: casilla, título (con el número; tejuelo debajo) y si se puede prestar. */
   protected readonly list = `${COPY_LIST} grid-cols-[auto_minmax(0,1fr)_auto] content-start gap-x-4`;
   protected readonly row = COPY_ROW;
   protected readonly selectedRow = SELECTED_COPY_ROW;
-  protected readonly goneRow = GONE_COPY_ROW;
   /** Como la ficha de un libro: recuadro discontinuo y datos en dos columnas. */
   protected readonly card =
     '@container flex flex-col rounded-sm border border-dashed border-foreground/25';
@@ -494,8 +515,6 @@ export class NewLoanPage {
 
   constructor() {
     setBreadcrumbs(() => [this.from[0], { label: 'Nuevo préstamo' }]);
-    // Al abrir las notas ya se puede escribir.
-    effect(() => this.notesBox()?.nativeElement.focus());
   }
 
   /** Abre el buscador; si se elige alguno, pasa a ser el visitante. */
@@ -505,6 +524,25 @@ export class NewLoanPage {
       .closed$.subscribe((visitor) => {
         if (visitor) this.visitor.set(visitor);
       });
+  }
+
+  /** Abre la nota en un diálogo; al guardar, la reemplaza. */
+  protected editNotes() {
+    this.dialog
+      .open<string>(NoteDialog, {
+        closeLabel: 'Cerrar',
+        contentClass: 'sm:max-w-md',
+        context: { note: this.notes() } satisfies NoteDialogData,
+      })
+      .closed$.subscribe((note) => {
+        if (note !== undefined) this.notes.set(note);
+      });
+  }
+
+  /** Como lo pide la lista de tejuelos. */
+  private shelfFilter() {
+    const shelf = this.shelf();
+    return shelf && { id: shelf.id, name: shelf.label };
   }
 
   protected toggle(copy: LabelCopy) {
