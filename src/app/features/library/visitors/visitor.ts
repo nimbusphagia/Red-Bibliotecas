@@ -26,6 +26,23 @@ export interface Visitor {
   reputation: Reputation;
 }
 
+/**
+ * Lo que concluyó en una biblioteca en los últimos 12 meses, los que cuentan para la reputación.
+ * Son ejemplares, no préstamos. Tarde, pasados los días de gracia de su rol (o perdido y luego
+ * recuperado); con daños, también los descartados; perdidos, los no recuperados.
+ */
+export interface VisitorHistory {
+  resolved: number;
+  late: number;
+  damaged: number;
+  lost: number;
+}
+
+/** Un visitante con lo que concluyó en cada biblioteca, por id. */
+export interface VisitorDetail extends Visitor {
+  history: ReadonlyMap<number, VisitorHistory>;
+}
+
 /** Cifras de los visitantes activos de la institución. */
 export interface VisitorStats {
   total: number;

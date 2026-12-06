@@ -18,7 +18,7 @@ import { ListPage } from '../../../layout/list-page';
 import { StatList, type Stat } from '../../../shared/ui/stat-list';
 import { debounced } from '../../../shared/utils/debounced';
 import { pagedList } from '../../../shared/utils/paged-list';
-import { NewVisitorDialog } from './new-visitor-dialog';
+import { VisitorDialog, type VisitorDialogData } from './visitor-dialog';
 import { REPUTATIONS, type Reputation, type VisitorFilters, type VisitorStats } from './visitor';
 import { VisitorFilterPanel, type VisitorFilterPanelData } from './visitor-filter-panel';
 import { VisitorItem } from './visitor-item';
@@ -204,11 +204,13 @@ export class VisitorList {
 
   /** Uno nuevo también cambia las cifras. */
   protected add() {
-    this.dialog.open(NewVisitorDialog, { closeLabel: 'Cerrar' }).closed$.subscribe((added) => {
-      if (added) {
-        this.visitors.reload();
-        this.stats.reload();
-      }
-    });
+    this.dialog
+      .open(VisitorDialog, { closeLabel: 'Cerrar', context: {} satisfies VisitorDialogData })
+      .closed$.subscribe((added) => {
+        if (added) {
+          this.visitors.reload();
+          this.stats.reload();
+        }
+      });
   }
 }

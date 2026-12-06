@@ -12,6 +12,7 @@ import {
 import {
   type Reputation,
   type Visitor,
+  type VisitorDetail,
   type VisitorFilters,
   type VisitorForm,
   type VisitorRole,
@@ -37,6 +38,19 @@ interface VisitorResponse {
   grade: GradeResponse | null;
   active: boolean;
   reputation: Reputation;
+}
+
+/** Sin biblioteca, las incidencias de toda la institución. */
+interface HistoryResponse {
+  library: { id: number; name: string } | null;
+  resolved: number;
+  late: number;
+  damaged: number;
+  lost: number;
+}
+
+interface DetailResponse extends VisitorResponse {
+  reputationBreakdown: HistoryResponse[];
 }
 
 interface SummaryResponse {
@@ -116,14 +130,22 @@ export class VisitorService {
     };
   }
 
-  async detail(id: number): Promise<Visitor> {
-    return toVisitor(
-      await firstValueFrom(this.http.get<VisitorResponse>(this.url(`visitors/${id}`))),
+  async detail(id: number): Promise<VisitorDetail> {
+    const v = await firstValueFrom(this.http.get<DetailResponse>(this.url(`visitors/${id}`)));
+    const history = new Map(
+      v.reputationBreakdown.flatMap(({ library, resolved, late, damaged, lost }) =>
+        library ? [[library.id, { resolved, late, damaged, lost }] as const] : [],
+      ),
     );
+    return { ...toVisitor(v), history };
   }
 
   async create(form: VisitorForm): Promise<void> {
     await firstValueFrom(this.http.post(this.url('visitors'), form));
+  }
+
+  async edit(id: number, form: VisitorForm): Promise<void> {
+    await firstValueFrom(this.http.put(this.url(`visitors/${id}`), form));
   }
 
   async roles(): Promise<VisitorRole[]> {
