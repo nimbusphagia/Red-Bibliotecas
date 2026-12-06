@@ -17,19 +17,22 @@ import { LabelText } from '../books/label-text';
     >
       {{ title() ?? 'Libro' }}
     </a>
-    <span class="max-w-full truncate text-xs text-muted-foreground" title="Tejuelo">
-      @if (label(); as text) {
-        <app-label-text [text]="text" />
-      } @else {
-        ---
-      }
-    </span>
+    @if (label() !== undefined) {
+      <span class="max-w-full truncate text-xs text-muted-foreground" title="Tejuelo">
+        @if (label(); as text) {
+          <app-label-text [text]="text" />
+        } @else {
+          ---
+        }
+      </span>
+    }
   `,
 })
 export class CopyTitle {
   readonly bookId = input.required<number>();
   readonly title = input.required<string | null>();
-  readonly label = input.required<string | null>();
+  /** Sin él, solo el título (quien lo usa pone el tejuelo en otro sitio). */
+  readonly label = input<string | null>();
   /** El ejemplar a resaltar en la página del libro. */
   readonly highlight = input<number>();
   /** Las migas de esta página, que la del libro pone delante de su título. */
