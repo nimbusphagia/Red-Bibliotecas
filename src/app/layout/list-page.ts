@@ -211,9 +211,9 @@ export class ListPage {
    * detalle y dejan sitio al foco de las tarjetas, que si no se cortaría.
    */
   protected readonly listColumn =
-    '@4xl/main:-ms-1 @4xl/main:-me-7 @4xl/main:block @4xl/main:max-w-120 @4xl/main:overflow-y-auto @4xl/main:ps-1 @4xl/main:pe-7 @5xl/main:max-w-136';
+    '@4xl/main:relative @4xl/main:-ms-1 @4xl/main:-me-7 @4xl/main:block @4xl/main:max-w-120 @4xl/main:overflow-y-auto @4xl/main:ps-1 @4xl/main:pe-7 @5xl/main:max-w-136';
   protected readonly narrowListColumn =
-    '@4xl/main:-ms-1 @4xl/main:-me-7 @4xl/main:block @4xl/main:max-w-88 @4xl/main:overflow-y-auto @4xl/main:ps-1 @4xl/main:pe-7 @5xl/main:max-w-96';
+    '@4xl/main:relative @4xl/main:-ms-1 @4xl/main:-me-7 @4xl/main:block @4xl/main:max-w-88 @4xl/main:overflow-y-auto @4xl/main:ps-1 @4xl/main:pe-7 @5xl/main:max-w-96';
   /** Fila del final de la lista, para `pagedList`. */
   readonly end = viewChild('end', { read: ElementRef<HTMLElement> });
 

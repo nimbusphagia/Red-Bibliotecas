@@ -36,7 +36,13 @@ import { ToggleChip } from '../../../shared/ui/toggle-chip';
 import { debounced } from '../../../shared/utils/debounced';
 import { pagedList } from '../../../shared/utils/paged-list';
 import { CopyTitle } from '../copies/copy-title';
-import { COPY_LIST, COPY_ROW, shownLabel, type LabelState } from '../copies/copy';
+import {
+  COPY_LIST,
+  COPY_ROW,
+  SELECTED_COPY_ROW,
+  shownLabel,
+  type LabelState,
+} from '../copies/copy';
 import { WorkingLibrary } from '../working-library';
 import {
   LABEL_STATES,
@@ -93,9 +99,9 @@ const PANEL_FILTERS: {
     StatusBadge,
     ToggleChip,
   ],
-  // Hasta el borde inferior de la pantalla; con ancho, la página queda fija y cada lista lleva
-  // su propio scroll, como las de listas con detalle.
-  host: { class: 'flex flex-1 flex-col gap-5 -mb-6 md:-mb-10 @4xl/main:min-h-0' },
+  // Hasta el borde inferior de la pantalla; la página queda fija y cada lista lleva su propio
+  // scroll.
+  host: { class: 'flex min-h-0 flex-1 flex-col gap-5 -mb-6 md:-mb-10' },
   template: `
     <app-page-header
       class="pt-2 md:pt-3 [&_p]:mt-1.5"
@@ -111,11 +117,11 @@ const PANEL_FILTERS: {
 
     <!-- Hasta el borde inferior de la pantalla, como la lista de las otras páginas. -->
     <div
-      class="-mx-6 flex flex-1 flex-col gap-5 border-t bg-surface px-6 pt-7 pb-5 md:-mx-10 md:px-10 @4xl/main:min-h-0 @4xl/main:flex-row"
+      class="-mx-6 flex min-h-0 flex-1 flex-col gap-5 border-t bg-surface px-6 pt-7 pb-5 md:-mx-10 md:px-10 @4xl/main:flex-row"
     >
       <section
         aria-label="Ejemplares"
-        class="@container flex min-w-0 flex-1 flex-col rounded-md border bg-card"
+        class="@container flex min-h-0 min-w-0 flex-1 flex-col rounded-md border bg-card"
       >
         <header class="flex shrink-0 flex-wrap items-start gap-3 px-4 py-3">
           <div
@@ -179,8 +185,8 @@ const PANEL_FILTERS: {
           </div>
         </header>
         <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
-        <!-- Con ancho, solo la lista hace scroll. -->
-        <div class="@4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:overflow-y-auto">
+        <!-- Solo la lista hace scroll; relative para que los sr-only de las filas no estiren la página. -->
+        <div class="relative min-h-0 flex-1 overflow-y-auto">
           @if (copies.error()) {
             <app-retry-alert
               class="p-3"
@@ -210,7 +216,7 @@ const PANEL_FILTERS: {
             >
               @for (c of copies.items(); track c.id) {
                 @let checked = selected().has(c.id);
-                <li [class]="row" [class.border-primary]="checked">
+                <li [class]="checked ? selectedRow : row">
                   <input
                     type="checkbox"
                     class="size-4 cursor-pointer rounded-sm accent-primary focus-ring"
@@ -257,7 +263,7 @@ const PANEL_FILTERS: {
       <!-- Al lado, si hay ancho; si no, encima de la lista. -->
       <section
         aria-labelledby="selected-heading"
-        class="order-first flex max-h-96 shrink-0 flex-col rounded-md border bg-card @4xl/main:order-none @4xl/main:max-h-none @4xl/main:w-104 @5xl/main:w-128"
+        class="order-first flex max-h-[min(24rem,40dvh)] shrink-0 flex-col rounded-md border bg-card @4xl/main:order-none @4xl/main:max-h-none @4xl/main:w-104 @5xl/main:w-128"
       >
         <header class="flex shrink-0 items-center gap-2 px-4 py-3">
           <h2 id="selected-heading" class="font-medium">Seleccionados</h2>
@@ -269,8 +275,8 @@ const PANEL_FILTERS: {
               variant="ghost"
               size="icon-sm"
               class="ms-auto size-7"
-              aria-label="Quitar todos"
-              hlmTooltip="Quitar todos"
+              aria-label="Limpiar"
+              hlmTooltip="Limpiar"
               (click)="clearSelection()"
             >
               <ng-icon [svg]="icons.clear" />
@@ -280,7 +286,7 @@ const PANEL_FILTERS: {
         <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
         @if (selectedCopies().length) {
           <ul
-            class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3"
+            class="relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3"
             aria-label="Ejemplares seleccionados"
           >
             @for (c of selectedCopies(); track c.id) {
@@ -365,7 +371,8 @@ export class LabelPage {
   private readonly dialog = inject(HlmDialogService);
 
   protected readonly inlineFilters = FILTERS;
-  protected readonly filters = signal<LabelFilters>({});
+  /** Al entrar, los sin etiquetar: los que faltan imprimir. */
+  protected readonly filters = signal<LabelFilters>({ state: 'UNLABELLED' });
   protected readonly chips = computed(() => {
     const f = this.filters();
     return PANEL_FILTERS.flatMap(({ key, name, label }) => {
@@ -415,11 +422,12 @@ export class LabelPage {
   ];
   protected readonly shownLabel = shownLabel;
   protected readonly labelStatuses = LABEL_STATUSES;
-  protected readonly updateHint = `Marca los seleccionados como «${LABEL_STATUSES.LABELLED.label}»: con el tejuelo que les toca puesto`;
+  protected readonly updateHint = `Marca los seleccionados como «${LABEL_STATUSES.LABELLED.label}»`;
   protected readonly placeholders = [1, 2, 3];
   /** Como la de un estante, sin acciones: casilla, título (con el número; tejuelo debajo) y estado del tejuelo. */
   protected readonly list = `${COPY_LIST} grid-cols-[auto_minmax(0,1fr)_auto] content-start gap-x-4`;
   protected readonly row = COPY_ROW;
+  protected readonly selectedRow = SELECTED_COPY_ROW;
   protected readonly icons = {
     labels: lucideTags,
     print: lucidePrinter,

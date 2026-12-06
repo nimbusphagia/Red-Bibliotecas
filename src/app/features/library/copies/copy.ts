@@ -67,5 +67,7 @@ export const LABEL_BUTTON: Record<LabelState, string> = {
 export const COPY_LIST = 'grid gap-y-2 p-3';
 const ROW = 'col-span-full grid grid-cols-subgrid items-center rounded-md border px-3 py-2 text-sm';
 export const COPY_ROW = `${ROW} bg-muted/10`;
+/** Los seleccionados, con el fondo más oscuro y un toque del primario en el borde. */
+export const SELECTED_COPY_ROW = `${ROW} border-primary/30 bg-background`;
 /** Los que salieron del inventario, apagados y sin fondo. */
 export const GONE_COPY_ROW = `${ROW} text-muted-foreground`;

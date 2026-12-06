@@ -58,7 +58,7 @@ import { debounced } from '../utils/debounced';
               <ng-icon [svg]="icons.search" />
             </div>
           </div>
-          <div class="max-h-64 overflow-y-auto">
+          <div class="relative max-h-64 overflow-y-auto">
             @if (emptyText(); as text) {
               <p class="px-2 py-1.5 text-muted-foreground">{{ text }}</p>
             } @else if (pending()) {

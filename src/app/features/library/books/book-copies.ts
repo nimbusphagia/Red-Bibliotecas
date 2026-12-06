@@ -50,7 +50,8 @@ const FLASH_MS = 2500;
   ],
   // Apilada, alto fijo; en fila, el que deja la página.
   host: {
-    class: 'block h-[28rem] overflow-y-auto @4xl/main:h-auto @4xl/main:min-h-0 @4xl/main:flex-1',
+    class:
+      'relative block h-[28rem] overflow-y-auto @4xl/main:h-auto @4xl/main:min-h-0 @4xl/main:flex-1',
   },
   template: `
     @if (copies.error()) {

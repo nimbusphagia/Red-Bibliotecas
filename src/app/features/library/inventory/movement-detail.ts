@@ -155,6 +155,6 @@ export class MovementDetail {
   };
 
   /** Número, título y, a la derecha, el tejuelo; las columnas alinean entre filas. */
-  protected readonly list = `${COPY_LIST} min-h-0 grid-cols-[auto_minmax(0,1fr)_auto] content-start gap-x-5 overflow-y-auto`;
+  protected readonly list = `${COPY_LIST} relative min-h-0 grid-cols-[auto_minmax(0,1fr)_auto] content-start gap-x-5 overflow-y-auto`;
   protected readonly row = COPY_ROW;
 }

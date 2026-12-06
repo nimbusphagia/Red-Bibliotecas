@@ -19,7 +19,7 @@ import { LoanService } from '../loans/loan.service';
   selector: 'app-visitor-loans',
   imports: [HlmButtonImports, HlmSkeletonImports, RetryAlert, RouterLink, StatusBadge],
   // Apilado, la página crece; en fila, hace scroll en el alto que deja la página.
-  host: { class: 'block @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:overflow-y-auto' },
+  host: { class: 'relative block @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:overflow-y-auto' },
   template: `
     @if (loans.error()) {
       <app-retry-alert
