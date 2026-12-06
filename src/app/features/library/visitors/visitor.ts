@@ -7,9 +7,9 @@ export type Reputation = 'NEW' | 'RELIABLE' | 'REGULAR' | 'AT_RISK';
 /** Cómo se muestra cada reputación. */
 export const REPUTATIONS: Record<Reputation, Status> = {
   NEW: { label: 'Nuevo' },
-  RELIABLE: { label: 'Confiable', border: 'border-reliable/50' },
-  REGULAR: { label: 'Regular', border: 'border-primary/50' },
-  AT_RISK: { label: 'En riesgo', border: 'border-damaged/50' },
+  RELIABLE: { label: 'Confiable', border: 'border-reliable/50', dot: 'bg-reliable' },
+  REGULAR: { label: 'Regular', border: 'border-primary/50', dot: 'bg-primary' },
+  AT_RISK: { label: 'En riesgo', border: 'border-damaged/50', dot: 'bg-damaged' },
 };
 
 export interface VisitorRole extends Option {
@@ -24,6 +24,8 @@ export interface Visitor {
   grade: Option | null;
   active: boolean;
   reputation: Reputation;
+  /** Los ejemplares que se le han prestado en la biblioteca de la lista; sin pedirla, no viene. */
+  loanedCopies?: number;
 }
 
 /**

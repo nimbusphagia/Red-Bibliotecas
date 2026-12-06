@@ -23,6 +23,7 @@ import { REPUTATIONS, type Reputation, type VisitorFilters, type VisitorStats } 
 import { VisitorFilterPanel, type VisitorFilterPanelData } from './visitor-filter-panel';
 import { VisitorItem } from './visitor-item';
 import { VisitorService } from './visitor.service';
+import { WorkingLibrary } from '../working-library';
 
 /** Las reputaciones de a una, en la lista; sin reputación, todos. */
 const REPUTATION_OPTIONS: { label: string; reputation?: Reputation }[] = [
@@ -82,6 +83,7 @@ const PANEL_FILTERS: {
       searchFirst
       [icon]="icons.visitors"
       [list]="visitors"
+      [waiting]="library.libraries.isLoading()"
       [(search)]="search"
     >
       <div pageAction class="ms-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-3">
@@ -138,6 +140,7 @@ const PANEL_FILTERS: {
 export class VisitorList {
   private readonly service = inject(VisitorService);
   private readonly dialog = inject(HlmDialogService);
+  protected readonly library = inject(WorkingLibrary);
 
   protected readonly icons = {
     visitors: lucideUsers,
@@ -169,7 +172,11 @@ export class VisitorList {
 
   private readonly page = viewChild(ListPage);
   protected readonly visitors = pagedList({
-    criteria: computed(() => ({ ...this.filters(), search: this.query() })),
+    // Sin biblioteca (aún cargando) no se pide nada: con ella vienen los ejemplares prestados.
+    criteria: computed(() => {
+      const library = this.library.current();
+      return library && { ...this.filters(), search: this.query(), loansLibrary: library };
+    }),
     load: (params) => this.service.list(params),
     end: () => this.page()?.end(),
   });

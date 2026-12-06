@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Session } from '../../../core/auth/session';
+import type { Library } from '../working-library';
 import {
   pageParams,
   toPage,
@@ -38,6 +39,8 @@ interface VisitorResponse {
   grade: GradeResponse | null;
   active: boolean;
   reputation: Reputation;
+  /** Solo en la lista y si se pidió con una biblioteca; si no, `null` (o no viene, en el detalle). */
+  loanedCopies?: number | null;
 }
 
 /** Sin biblioteca, las incidencias de toda la institución. */
@@ -60,6 +63,8 @@ interface SummaryResponse {
 
 export interface VisitorListParams extends VisitorFilters {
   search: string;
+  /** Con ella, cada uno trae los ejemplares que se le han prestado allí. */
+  loansLibrary?: Library;
   limit: number;
   offset: number;
 }
@@ -90,6 +95,7 @@ const toVisitor = (v: VisitorResponse): Visitor => ({
   grade: v.grade && toGrade(v.grade),
   active: v.active,
   reputation: v.reputation,
+  ...(typeof v.loanedCopies === 'number' && { loanedCopies: v.loanedCopies }),
 });
 
 /** Visitantes de la institución de la cuenta, comunes a todas sus bibliotecas. */
@@ -109,6 +115,7 @@ export class VisitorService {
     if (p.role) params = params.set('roleId', p.role.id);
     if (p.grade) params = params.set('gradeId', p.grade.id);
     for (const r of p.reputation ?? []) params = params.append('reputation', r);
+    if (p.loansLibrary) params = params.set('loansLibraryId', p.loansLibrary.id);
 
     const page = await firstValueFrom(
       this.http.get<PagedModel<VisitorResponse>>(this.url('visitors'), { params }),
