@@ -43,6 +43,10 @@ export const libraryRoutes: Routes = [
         loadComponent: () => import('./loans/loan-list').then((m) => m.LoanList),
       },
       {
+        path: 'prestamos/nuevo',
+        loadComponent: () => import('./loans/new-loan-page').then((m) => m.NewLoanPage),
+      },
+      {
         path: 'prestamos/visitantes',
         loadComponent: () => import('./visitors/visitor-list').then((m) => m.VisitorList),
       },

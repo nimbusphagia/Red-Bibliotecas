@@ -76,11 +76,10 @@ const FILTERS: { label: string; status: LoanStatus[] }[] = [
             <ng-icon [svg]="icons.visitors" />
             Visitantes
           </a>
-          <!-- Temporal: aún no hace nada. -->
-          <button hlmBtn type="button" size="sm">
+          <a hlmBtn size="sm" routerLink="nuevo">
             <ng-icon [svg]="icons.add" strokeWidth="2.75" />
             Nuevo
-          </button>
+          </a>
         </div>
       </div>
       @for (filter of filters; track filter.label) {
