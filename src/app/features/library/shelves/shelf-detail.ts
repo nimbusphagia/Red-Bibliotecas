@@ -269,7 +269,7 @@ export class ShelfDetail {
    * Como los ejemplares de un préstamo: número, título (tejuelo debajo) y acciones.
    * Las filas son subgrids, así que el número mide lo del más ancho y alinea entre filas.
    */
-  protected readonly list = `${COPY_LIST} min-h-0 grid-cols-[auto_minmax(0,1fr)_auto] content-start gap-x-5 overflow-y-auto`;
+  protected readonly list = `${COPY_LIST} relative min-h-0 grid-cols-[auto_minmax(0,1fr)_auto] content-start gap-x-5 overflow-y-auto`;
   protected readonly row = COPY_ROW;
   protected readonly cell = 'flex min-w-0 flex-col items-start gap-0.5';
 }

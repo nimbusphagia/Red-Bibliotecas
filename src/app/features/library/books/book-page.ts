@@ -188,7 +188,7 @@ import { WorkingLibrary } from '../working-library';
             </div>
             <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
             @if (b.tags.length) {
-              <ul class="flex min-h-0 flex-wrap content-start gap-1.5 overflow-y-auto p-4">
+              <ul class="relative flex min-h-0 flex-wrap content-start gap-1.5 overflow-y-auto p-4">
                 @for (tag of b.tags; track tag) {
                   <li>
                     <span hlmBadge variant="outline" [class]="tagChip($index)">{{ tag }}</span>
