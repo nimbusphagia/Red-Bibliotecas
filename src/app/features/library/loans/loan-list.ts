@@ -1,5 +1,5 @@
-import { Component, computed, inject, resource, signal, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, computed, effect, inject, resource, signal, viewChild } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
   lucideCircleDashed,
@@ -108,6 +108,7 @@ const FILTERS: { label: string; status: LoanStatus[] }[] = [
         @if (selection.selected(); as loan) {
           <app-loan-detail
             [loan]="loan"
+            [highlight]="loan.id === arrival.loan ? arrival.line : undefined"
             (changed)="onChanged($event)"
             (closed)="selection.pickedId.set(undefined)"
           />
@@ -122,9 +123,16 @@ export class LoanList {
   protected readonly icon = lucideNotebookPen;
   protected readonly icons = { visitors: lucideUsers, add: lucidePlus };
 
-  protected readonly search = signal('');
+  /**
+   * El préstamo (y el ejemplar) a mostrar al llegar, p. ej. desde la página de un visitante
+   * (`?prestamo=&linea=`, con su nombre como `search` en el estado de la navegación).
+   */
+  protected readonly arrival = readArrival();
+
+  protected readonly search = signal(this.arrival.search);
   private readonly query = debounced(this.search);
-  protected readonly status = signal(FILTERS[1].status);
+  // Al llegar a uno, todos, porque puede estar cerrado.
+  protected readonly status = signal(FILTERS[this.arrival.loan ? 0 : 1].status);
   protected readonly filters = FILTERS;
 
   /** Cifras de la biblioteca de trabajo, en la cabecera. */
@@ -149,11 +157,37 @@ export class LoanList {
     end: () => this.page()?.end(),
   });
 
-  protected readonly selection = listSelection(this.loans.items, this.library.current);
+  protected readonly selection = listSelection(
+    this.loans.items,
+    this.library.current,
+    this.arrival.loan,
+  );
+
+  constructor() {
+    // Pide páginas hasta que llegue el de `arrival`, mientras siga siendo el elegido.
+    effect(() => {
+      const id = this.arrival.loan;
+      if (!id || this.selection.pickedId() !== id || this.selection.picked()) return;
+      if (this.loans.loaded() && this.loans.hasMore() && this.loans.more() === 'idle') {
+        this.loans.loadMore();
+      }
+    });
+  }
 
   /** Una devolución puede cerrar el préstamo y cambiar las cifras. */
   protected onChanged(loan: Loan) {
     this.loans.patch(loan);
     this.stats.reload();
   }
+}
+
+/** Lo que trae la ruta al llegar. Se llama al construir la página. */
+function readArrival() {
+  const query = inject(ActivatedRoute).snapshot.queryParamMap;
+  const search: unknown = inject(Router).currentNavigation()?.extras.state?.['search'];
+  return {
+    loan: Number(query.get('prestamo')) || undefined,
+    line: Number(query.get('linea')) || undefined,
+    search: typeof search === 'string' ? search : '',
+  };
 }

@@ -35,6 +35,11 @@ export class LoanService {
     return toPage(page);
   }
 
+  /** Cuántos hay con esos criterios, sin traerlos. */
+  async count(p: Omit<LoanListParams, 'limit' | 'offset'>): Promise<number> {
+    return (await this.list({ ...p, limit: 1, offset: 0 })).total;
+  }
+
   /** Cifras de toda la biblioteca. */
   stats(library: Library): Promise<LoanStats> {
     return firstValueFrom(this.http.get<LoanStats>(`${this.url(library)}/summary`));

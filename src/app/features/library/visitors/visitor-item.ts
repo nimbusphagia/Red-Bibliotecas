@@ -1,26 +1,30 @@
 import { Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { lucideGraduationCap, lucideIdCard } from '@ng-icons/lucide';
+import { lucideBookCopy, lucideGraduationCap, lucideIdCard } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmItemImports } from '@spartan-ng/helm/item';
+import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
+import { plural } from '../../../shared/utils/plural';
 import { StatusBadge } from '../../../shared/ui/status-badge';
 import { REPUTATIONS, type Visitor, type VisitorFilters } from './visitor';
 
 /**
  * Tarjeta de la lista de visitantes; el nombre lleva a su página. Debajo, el rol
- * y el grado, que filtran la lista.
+ * y el grado, que filtran la lista, y los ejemplares que se le han prestado en la biblioteca
+ * de trabajo (si los trae). El borde, del color de su reputación (los nuevos, sin color).
  */
 @Component({
   selector: 'app-visitor-item',
-  imports: [HlmBadgeImports, HlmItemImports, NgIcon, RouterLink, StatusBadge],
+  imports: [HlmBadgeImports, HlmItemImports, HlmTooltipImports, NgIcon, RouterLink, StatusBadge],
   host: { class: 'contents' },
   template: `
     @let v = visitor();
     <div
       hlmItem
       variant="outline"
-      class="relative items-stretch rounded-sm border-foreground/15 bg-card p-4"
+      class="relative items-stretch rounded-sm bg-card p-4"
+      [class]="reputations[v.reputation].border ?? 'border-foreground/15'"
     >
       <div hlmItemContent class="min-w-0 gap-3">
         <div class="flex min-w-0 items-center gap-1.5">
@@ -72,6 +76,17 @@ import { REPUTATIONS, type Visitor, type VisitorFilters } from './visitor';
               }
             </li>
           }
+          @if (v.loanedCopies !== undefined) {
+            <!-- Solo el icono y la cifra; lo que es, en el tooltip y para lectores de pantalla. -->
+            <li
+              class="ms-auto flex shrink-0 items-center gap-1.5 tabular-nums"
+              [hlmTooltip]="copies(v.loanedCopies)"
+            >
+              <ng-icon [svg]="icons.copies" class="shrink-0" aria-hidden="true" />
+              <span aria-hidden="true">{{ v.loanedCopies.toLocaleString('es') }}</span>
+              <span class="sr-only">{{ copies(v.loanedCopies) }}</span>
+            </li>
+          }
         </ul>
       </div>
     </div>
@@ -87,5 +102,10 @@ export class VisitorItem {
   protected readonly reputations = REPUTATIONS;
   protected readonly filterLink =
     'truncate rounded-sm hover:text-foreground hover:underline focus-ring';
-  protected readonly icons = { role: lucideIdCard, grade: lucideGraduationCap };
+  protected readonly icons = {
+    role: lucideIdCard,
+    grade: lucideGraduationCap,
+    copies: lucideBookCopy,
+  };
+  protected readonly copies = (n: number) => plural(n, 'ejemplar prestado', 'ejemplares prestados');
 }

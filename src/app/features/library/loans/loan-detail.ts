@@ -1,6 +1,8 @@
 import {
+  afterRenderEffect,
   Component,
   computed,
+  ElementRef,
   inject,
   input,
   linkedSignal,
@@ -25,20 +27,17 @@ import { RetryAlert } from '../../../shared/ui/retry-alert';
 import { formatDate } from '../../../shared/utils/date';
 import { ROLE_LABEL } from '../../../core/auth/account';
 import { Session } from '../../../core/auth/session';
-import { StatusBadge, type Status } from '../../../shared/ui/status-badge';
-import { CopyTitle } from '../copies/copy-title';
-import { COPY_LIST, COPY_ROW, GONE_COPY_ROW } from '../copies/copy';
+import { StatusBadge } from '../../../shared/ui/status-badge';
+import { COPY_LIST } from '../copies/copy';
 import { VisitorItem } from '../visitors/visitor-item';
 import { VisitorService } from '../visitors/visitor.service';
 import { WorkingLibrary } from '../working-library';
 import { LOAN_OUTCOMES, LOAN_STATUSES, type Loan, type LoanLine, type LoanOutcome } from './loan';
+import { LOAN_LINE_COLUMNS, LoanLineRow, REMOVED_OUTCOMES } from './loan-line-row';
 import { LoanService } from './loan.service';
 
-const ON_LOAN: Status = {
-  label: 'Prestado',
-  description: 'Lo tiene el visitante',
-  dot: 'bg-primary',
-};
+/** Lo que dura resaltado el ejemplar de `highlight`. */
+const FLASH_MS = 2500;
 
 /**
  * Detalles del préstamo elegido en la lista: su estado y fechas, sus ejemplares, como los de la página
@@ -52,7 +51,7 @@ const ON_LOAN: Status = {
     HlmDropdownMenuImports,
     HlmSkeletonImports,
     HlmTooltipImports,
-    CopyTitle,
+    LoanLineRow,
     NgIcon,
     StatusBadge,
     VisitorItem,
@@ -101,32 +100,13 @@ const ON_LOAN: Status = {
         }
         <ul [class]="list" aria-label="Ejemplares prestados">
           @for (line of l.lines; track line.id) {
-            @let gone = !!line.outcome && removed.includes(line.outcome);
-            <li [class]="gone ? goneRow : row">
-              <span class="tabular-nums">#{{ line.copyId }}</span>
-              <app-copy-title
-                [bookId]="line.bookId"
-                [title]="line.bookTitle"
-                [label]="line.label"
-                [highlight]="line.copyId"
-                [from]="from"
-              />
-              @let status = lineStatus(line);
-              <div class="flex flex-col gap-0.5 text-xs text-muted-foreground">
-                <span title="Fecha de conclusión">
-                  <span class="sr-only">Concluido:</span>
-                  {{ line.resolvedAt ? date(line.resolvedAt) : '---' }}
-                </span>
-                <span class="flex items-center gap-1.5" [hlmTooltip]="status.description ?? null">
-                  <span
-                    class="size-1.5 shrink-0 rounded-full"
-                    [class]="status.dot"
-                    aria-hidden="true"
-                  ></span>
-                  <span class="sr-only">Estado:</span>
-                  {{ status.label }}
-                </span>
-              </div>
+            <li
+              app-loan-line-row
+              [line]="line"
+              [from]="from"
+              [flash]="line.id === flashing()"
+              [attr.data-line]="line.id"
+            >
               <button
                 hlmBtn
                 type="button"
@@ -205,6 +185,8 @@ export class LoanDetail {
   private readonly session = inject(Session);
 
   readonly loan = input.required<Loan>();
+  /** Un ejemplar (id de la línea) a resaltar unos segundos, p. ej. al llegar desde un visitante. */
+  readonly highlight = input<number>();
   /** El préstamo como queda tras una devolución. */
   readonly changed = output<Loan>();
   /** Volver a la lista, cuando no caben los dos. */
@@ -222,6 +204,24 @@ export class LoanDetail {
     loader: ({ params }) => this.visitors.detail(params),
   });
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  protected readonly flashing = signal<number | undefined>(undefined);
+
+  constructor() {
+    // Una vez por id, si es de este préstamo: lo resalta y lo trae a la vista.
+    let shown: number | undefined;
+    afterRenderEffect(() => {
+      const id = this.highlight();
+      if (!id || id === shown || !this.loan().lines.some((l) => l.id === id)) return;
+      shown = id;
+      this.flashing.set(id);
+      this.host.nativeElement
+        .querySelector(`[data-line="${id}"]`)
+        ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      setTimeout(() => this.flashing.set(undefined), FLASH_MS);
+    });
+  }
+
   protected readonly returning = signal(false);
   /** Si falló la última devolución; es de este préstamo, no del siguiente. */
   protected readonly failed = linkedSignal({ source: this.loanId, computation: () => false });
@@ -230,7 +230,7 @@ export class LoanDetail {
   protected readonly outcomes = { ...LOAN_OUTCOMES, DISCARDED: { label: 'Descartar' } };
   protected readonly returned: LoanOutcome[] = ['RETURNED', 'RETURNED_DAMAGED'];
   /** Lo sacan del inventario: SpringLMS solo se lo permite al bibliotecario. */
-  protected readonly removed: LoanOutcome[] = ['LOST', 'DISCARDED'];
+  protected readonly removed = REMOVED_OUTCOMES;
   protected readonly librarian = computed(() => this.session.account()?.role === 'LIBRARIAN');
 
   protected readonly statuses = LOAN_STATUSES;
@@ -243,19 +243,10 @@ export class LoanDetail {
     late: lucideClockAlert,
   };
 
-  /**
-   * Como la lista de ejemplares de un libro, con el tejuelo bajo el título y el estado bajo la fecha.
-   * La columna del estado tiene ancho fijo si cabe, para que no se pegue al botón.
-   */
-  protected readonly list = `${COPY_LIST} grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-3 @lg:grid-cols-[auto_minmax(0,1fr)_9rem_auto] @lg:gap-x-6 @2xl:grid-cols-[auto_minmax(0,1fr)_11rem_auto]`;
-  protected readonly row = COPY_ROW;
-  protected readonly goneRow = GONE_COPY_ROW;
+  /** Como la lista de ejemplares de un libro, con el tejuelo bajo el título y el estado bajo la fecha. */
+  protected readonly list = `${COPY_LIST} ${LOAN_LINE_COLUMNS}`;
 
   protected readonly cardHeading = 'text-xs font-medium text-muted-foreground';
-
-  protected lineStatus(line: LoanLine): Status {
-    return line.outcome ? LOAN_OUTCOMES[line.outcome] : ON_LOAN;
-  }
 
   protected async resolve(line: LoanLine, outcome: LoanOutcome) {
     const library = this.library.current();

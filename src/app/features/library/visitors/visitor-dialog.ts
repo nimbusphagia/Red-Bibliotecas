@@ -1,5 +1,5 @@
 import { Component, computed, inject, linkedSignal, resource, signal } from '@angular/core';
-import { BrnDialogRef } from '@spartan-ng/brain/dialog';
+import { BrnDialogRef, injectBrnDialogContext } from '@spartan-ng/brain/dialog';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialogImports } from '@spartan-ng/helm/dialog';
@@ -8,14 +8,21 @@ import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { isConflict, saver } from '../../../shared/forms/saver';
 import { ToggleChip } from '../../../shared/ui/toggle-chip';
+import type { Visitor } from './visitor';
 import { VisitorService } from './visitor.service';
 
+export interface VisitorDialogData {
+  /** Sin él, uno nuevo. */
+  visitor?: Visitor;
+}
+
 /**
- * Diálogo para registrar un visitante: `inject(HlmDialogService).open(NewVisitorDialog)`.
- * El grado solo se pide a los roles que lo llevan. Se cierra con `true` si se registró.
+ * Diálogo para registrar un visitante o, con `visitor`, editarlo:
+ * `inject(HlmDialogService).open(VisitorDialog, { context })`. El grado solo se pide a los roles
+ * que lo llevan. Se cierra con `true` si se guardó.
  */
 @Component({
-  selector: 'app-new-visitor-dialog',
+  selector: 'app-visitor-dialog',
   imports: [
     HlmBadgeImports,
     HlmButtonImports,
@@ -28,18 +35,20 @@ import { VisitorService } from './visitor.service';
   host: { class: 'flex flex-col gap-6' },
   template: `
     <div hlmDialogHeader>
-      <h2 hlmDialogTitle class="text-lg">Nuevo visitante</h2>
+      <h2 hlmDialogTitle class="text-lg">
+        {{ data.visitor ? 'Editar visitante' : 'Nuevo visitante' }}
+      </h2>
     </div>
 
-    <form id="new-visitor" novalidate (submit)="$event.preventDefault(); save()">
+    <form id="visitor-form" novalidate (submit)="$event.preventDefault(); save()">
       <div hlmFieldGroup class="gap-5">
         @let noName = submitted() && !name().trim();
         <div hlmField [forceInvalid]="noName">
-          <label hlmFieldLabel for="new-visitor-name">Nombre</label>
+          <label hlmFieldLabel for="visitor-form-name">Nombre</label>
           <input
             #nameBox
             hlmInput
-            id="new-visitor-name"
+            id="visitor-form-name"
             autocomplete="off"
             maxlength="255"
             [forceInvalid]="noName"
@@ -50,8 +59,8 @@ import { VisitorService } from './visitor.service';
         </div>
 
         @let noRole = submitted() && !role();
-        <div hlmField role="radiogroup" aria-labelledby="new-visitor-role" [forceInvalid]="noRole">
-          <span hlmFieldLabel id="new-visitor-role">Rol</span>
+        <div hlmField role="radiogroup" aria-labelledby="visitor-form-role" [forceInvalid]="noRole">
+          <span hlmFieldLabel id="visitor-form-role">Rol</span>
           <!-- Con error, \`value()\` lanza. -->
           @if (options.hasValue()) {
             <ul class="flex flex-wrap gap-2">
@@ -83,10 +92,10 @@ import { VisitorService } from './visitor.service';
         @if (role()?.requiresGrade) {
           @let noGrade = submitted() && !gradeId();
           <div hlmField [forceInvalid]="noGrade">
-            <label hlmFieldLabel for="new-visitor-grade">Grado</label>
+            <label hlmFieldLabel for="visitor-form-grade">Grado</label>
             <hlm-native-select
               class="w-full"
-              selectId="new-visitor-grade"
+              selectId="visitor-form-grade"
               [forceInvalid]="noGrade"
               [value]="gradeId()"
               (valueChange)="gradeId.set($event ?? '')"
@@ -117,15 +126,16 @@ import { VisitorService } from './visitor.service';
       <button
         hlmBtn
         type="submit"
-        form="new-visitor"
+        form="visitor-form"
         [disabled]="submission.saving() || !options.hasValue()"
       >
-        Registrar
+        {{ data.visitor ? 'Guardar' : 'Registrar' }}
       </button>
     </div>
   `,
 })
-export class NewVisitorDialog {
+export class VisitorDialog {
+  protected readonly data = injectBrnDialogContext<VisitorDialogData>();
   private readonly service = inject(VisitorService);
   protected readonly ref = inject<BrnDialogRef<boolean>>(BrnDialogRef);
 
@@ -139,17 +149,22 @@ export class NewVisitorDialog {
     this.options.error() ? 'No se pudieron cargar los roles.' : 'Cargando…',
   );
 
-  protected readonly name = signal('');
-  /** Los ids, como texto: vacío es sin elegir. El rol empieza en estudiante (el que lleva grado). */
+  protected readonly name = signal(this.data.visitor?.name ?? '');
+  /**
+   * Los ids, como texto: vacío es sin elegir. El rol empieza en el del visitante o, si es nuevo,
+   * en estudiante (el que lleva grado).
+   */
   protected readonly roleId = linkedSignal(() =>
-    this.options.hasValue()
-      ? (this.options
-          .value()
-          .roles.find((r) => r.requiresGrade)
-          ?.id.toString() ?? '')
-      : '',
+    this.data.visitor
+      ? this.data.visitor.role.id.toString()
+      : this.options.hasValue()
+        ? (this.options
+            .value()
+            .roles.find((r) => r.requiresGrade)
+            ?.id.toString() ?? '')
+        : '',
   );
-  protected readonly gradeId = signal('');
+  protected readonly gradeId = signal(this.data.visitor?.grade?.id.toString() ?? '');
   protected readonly role = computed(() =>
     this.options.hasValue()
       ? this.options.value().roles.find((r) => r.id.toString() === this.roleId())
@@ -166,12 +181,14 @@ export class NewVisitorDialog {
     const role = this.role();
     const gradeId = role?.requiresGrade ? Number(this.gradeId()) : null;
     if (!name || !role || gradeId === 0) return;
+    const visitor = this.data.visitor;
+    const form = { name, roleId: role.id, gradeId };
     const saved = await this.submission.run(
-      () => this.service.create({ name, roleId: role.id, gradeId }),
+      () => (visitor ? this.service.edit(visitor.id, form) : this.service.create(form)),
       (error) =>
         isConflict(error)
           ? `Ya hay un visitante activo con ese nombre${role.requiresGrade ? ' en ese grado' : ''}.`
-          : 'No se pudo registrar al visitante. Intenta de nuevo.',
+          : `No se pudo ${visitor ? 'guardar' : 'registrar'} al visitante. Intenta de nuevo.`,
     );
     if (saved) this.ref.close(true);
   }
