@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { pageParams, toPage, type Page, type PagedModel } from '../../../shared/models';
 import type { Library } from '../working-library';
-import type { Movement, MovementDetail, MovementStats, MovementType } from './movement';
+import type { ExitReason, Movement, MovementDetail, MovementStats, MovementType } from './movement';
 
 export interface MovementListParams {
   library: Library;
@@ -38,6 +38,27 @@ export class MovementService {
   /** Cifras de la biblioteca, de todos sus movimientos. */
   stats(library: Library): Promise<MovementStats> {
     return firstValueFrom(this.http.get<MovementStats>(`${this.url(library)}/summary`));
+  }
+
+  /**
+   * Saca los ejemplares del inventario, hasta `MAX_EXITED` a la vez, y da el id del movimiento.
+   * Solo los disponibles: si alguno ya no lo está (p. ej. se prestó), falla con 400 y no saca
+   * ninguno. SpringLMS solo se lo permite al bibliotecario (403).
+   */
+  async registerExit(
+    copyIds: number[],
+    reason: ExitReason,
+    notes: string,
+    library: Library,
+  ): Promise<number> {
+    const { movementId } = await firstValueFrom(
+      this.http.post<{ movementId: number }>(`/api/libraries/${library.id}/stock-exits`, {
+        reason,
+        notes,
+        copyIds,
+      }),
+    );
+    return movementId;
   }
 
   private url(library: Library): string {

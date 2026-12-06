@@ -37,6 +37,20 @@ export interface MovementDetail extends Omit<Movement, 'copyCount'> {
 /** Ejemplares movidos por motivo; las pérdidas recuperadas ya no cuentan. */
 export type MovementStats = Record<MovementReason, number>;
 
+/** Los motivos de una salida a mano; los traspasos y los préstamos sacan por su cuenta. */
+export type ExitReason = Extract<MovementReason, 'LOSS' | 'DAMAGE' | 'DISCARD' | 'OTHER'>;
+
+/** Los que SpringLMS deja sacar de una vez. */
+export const MAX_EXITED = 100;
+
+/** Cada motivo de salida, con lo que pasa con el ejemplar. */
+export const EXIT_REASONS: { reason: ExitReason; hint: string }[] = [
+  { reason: 'LOSS', hint: 'Queda como perdido y se puede recuperar.' },
+  { reason: 'DAMAGE', hint: 'Se da de baja por estar dañado.' },
+  { reason: 'DISCARD', hint: 'Se da de baja.' },
+  { reason: 'OTHER', hint: 'Se da de baja; cuenta por qué en las notas.' },
+];
+
 /** Cómo se muestra cada tipo. */
 export const MOVEMENT_TYPES: Record<MovementType, Status> = {
   ENTRY: { label: 'Entrada', dot: 'bg-reliable' },
