@@ -3,6 +3,7 @@ import {
   computed,
   ElementRef,
   inject,
+  effect,
   linkedSignal,
   signal,
   viewChild,
@@ -15,25 +16,23 @@ import {
   lucideGraduationCap,
   lucideIdCard,
   lucideNotebookPen,
-  lucidePlus,
   lucideSearch,
   lucideStar,
+  lucideStickyNote,
+  lucideUser,
   lucideUserCheck,
   lucideX,
 } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { HlmFieldImports } from '@spartan-ng/helm/field';
-import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmDialogService } from '@spartan-ng/helm/dialog';
 import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTextareaImports } from '@spartan-ng/helm/textarea';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { Session } from '../../../core/auth/session';
 import { setBreadcrumbs, type Crumb } from '../../../layout/breadcrumbs';
-import { PageHeader } from '../../../layout/page-header';
-import { OptionSearch } from '../../../shared/forms/option-search';
-import type { Option } from '../../../shared/models';
+import { hue } from '../../../shared/ui/hues';
 import { LoadMore } from '../../../shared/ui/load-more';
 import { RetryAlert } from '../../../shared/ui/retry-alert';
 import { StatusBadge, type Status } from '../../../shared/ui/status-badge';
@@ -45,15 +44,11 @@ import { COPY_LIST, COPY_ROW, GONE_COPY_ROW, SELECTED_COPY_ROW, shownLabel } fro
 import type { LabelCopy } from '../labels/label';
 import { LabelService } from '../labels/label.service';
 import { REPUTATIONS, type Visitor } from '../visitors/visitor';
-import { VisitorService } from '../visitors/visitor.service';
 import { WorkingLibrary } from '../working-library';
+import { VisitorSearchDialog } from './visitor-search-dialog';
 
-/** Días que dura un préstamo si no se cambia el vencimiento. */
+/** Días que dura un préstamo: el vencimiento se calcula, no se elige. */
 const LOAN_DAYS = 14;
-
-/** Fecha local como `YYYY-MM-DD`, el valor de un `<input type="date">`. */
-const toDateInput = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /** Si se puede prestar: los prestados no; los dañados sí, pero avisa. */
 const AVAILABILITY = {
@@ -78,8 +73,6 @@ const availability = (c: LabelCopy): Status =>
   imports: [
     HlmBadgeImports,
     HlmButtonImports,
-    HlmFieldImports,
-    HlmInputImports,
     HlmInputGroupImports,
     HlmSkeletonImports,
     HlmTextareaImports,
@@ -87,108 +80,134 @@ const availability = (c: LabelCopy): Status =>
     CopyTitle,
     LoadMore,
     NgIcon,
-    OptionSearch,
-    PageHeader,
     RetryAlert,
     StatusBadge,
   ],
   // Hasta el borde inferior de la pantalla, como tejuelos: las listas llevan su propio scroll.
   host: { class: 'flex min-h-0 flex-1 flex-col gap-5 -mb-6 md:-mb-10' },
   template: `
-    <app-page-header
-      class="pt-2 md:pt-3 [&_p]:mt-1.5"
-      title="Nuevo préstamo"
-      description="Elige al visitante y los ejemplares que se lleva."
-      [icon]="icons.add"
-    />
+    <!-- Sin cabecera: el nombre ya está en las migas. -->
+    <h1 class="sr-only">Nuevo préstamo</h1>
 
+    <!-- El fondo va de borde a borde, como en la página de un visitante. -->
     <div
-      class="-mx-6 flex min-h-0 flex-1 flex-col gap-5 border-t bg-surface px-6 pt-7 pb-5 md:-mx-10 md:px-10"
+      class="-mx-6 -mt-2 flex min-h-0 flex-1 flex-col gap-5 bg-surface px-6 py-5 md:-mx-10 md:-mt-3 md:px-10"
     >
       <div class="grid shrink-0 gap-5 @3xl/main:grid-cols-2">
         <section aria-labelledby="loan-heading" [class]="card">
           <h2 id="loan-heading" [class]="heading">Préstamo</h2>
           <div class="mx-4 h-px bg-border" aria-hidden="true"></div>
-          <div class="grid gap-4 p-4 @lg:grid-cols-2">
-            <dl class="contents">
-              <div [class]="field">
-                <span [class]="fieldIcon" aria-hidden="true"
-                  ><ng-icon [svg]="icons.manager"
-                /></span>
-                <div class="min-w-0 text-sm">
-                  <dt class="text-xs text-muted-foreground">Encargado</dt>
-                  <dd class="truncate">{{ manager() }}</dd>
-                </div>
+          <dl [class]="fields">
+            <div [class]="field">
+              <span [class]="fieldIcon(0, manager())" aria-hidden="true"
+                ><ng-icon [svg]="icons.manager"
+              /></span>
+              <div class="min-w-0 text-sm">
+                <dt class="text-xs text-muted-foreground">Encargado</dt>
+                <dd class="truncate">{{ manager() }}</dd>
               </div>
-              <div [class]="field">
-                <span [class]="fieldIcon" aria-hidden="true"
-                  ><ng-icon [svg]="icons.created"
-                /></span>
-                <div class="min-w-0 text-sm">
-                  <dt class="text-xs text-muted-foreground">Creación</dt>
-                  <dd>{{ createdLabel }}</dd>
-                </div>
+            </div>
+            <div [class]="field">
+              <span [class]="fieldIcon(1, true)" aria-hidden="true"
+                ><ng-icon [svg]="icons.created"
+              /></span>
+              <div class="min-w-0 text-sm">
+                <dt class="text-xs text-muted-foreground">Creación</dt>
+                <dd>{{ createdLabel }}</dd>
               </div>
-            </dl>
-            <div hlmField class="gap-2 @lg:col-span-2">
-              <label hlmFieldLabel for="loan-due" class="flex items-center gap-1.5">
-                <ng-icon [svg]="icons.due" aria-hidden="true" />
-                Vencimiento
-              </label>
-              <input
-                #dueBox
-                hlmInput
-                id="loan-due"
-                type="date"
-                [min]="today"
-                [value]="dueDate()"
-                (input)="dueDate.set(dueBox.value)"
-              />
             </div>
-            <div hlmField class="gap-2 @lg:col-span-2">
-              <label hlmFieldLabel for="loan-notes">Notas</label>
-              <textarea
-                #notesBox
-                hlmTextarea
-                id="loan-notes"
-                rows="2"
-                maxlength="500"
-                placeholder="Opcional"
-                class="min-h-16 resize-none"
-                [value]="notes()"
-                (input)="notes.set(notesBox.value)"
-              ></textarea>
+            <div [class]="field">
+              <span [class]="fieldIcon(2, true)" aria-hidden="true"
+                ><ng-icon [svg]="icons.due"
+              /></span>
+              <div class="min-w-0 text-sm">
+                <dt class="text-xs text-muted-foreground">Vencimiento</dt>
+                <dd>{{ dueLabel }}</dd>
+              </div>
             </div>
-          </div>
+            <!-- Un dato más hasta que se le da click: entonces se abre el textarea, a todo el ancho. -->
+            @if (editingNotes()) {
+              <div class="mb-3 flex flex-col gap-1.5 @lg:col-span-2">
+                <dt>
+                  <label for="loan-notes" class="text-xs text-muted-foreground">Notas</label>
+                </dt>
+                <dd>
+                  <textarea
+                    #notesBox
+                    hlmTextarea
+                    id="loan-notes"
+                    rows="2"
+                    maxlength="500"
+                    class="min-h-16 w-full resize-none"
+                    [value]="notes()"
+                    (input)="notes.set(notesBox.value)"
+                    (blur)="editingNotes.set(false)"
+                    (keydown.escape)="editingNotes.set(false)"
+                  ></textarea>
+                </dd>
+              </div>
+            } @else {
+              <div class="mb-3 min-w-0">
+                <dt class="sr-only">Notas</dt>
+                <dd>
+                  <button
+                    type="button"
+                    class="-m-1 flex w-[calc(100%+0.5rem)] min-w-0 items-center gap-2.5 rounded-md p-1 text-start focus-ring hover:bg-accent"
+                    (click)="editingNotes.set(true)"
+                  >
+                    <span [class]="fieldIcon(3, notes())" aria-hidden="true"
+                      ><ng-icon [svg]="icons.notes"
+                    /></span>
+                    <span class="min-w-0 text-sm">
+                      <span class="block text-xs text-muted-foreground" aria-hidden="true"
+                        >Notas</span
+                      >
+                      <span class="block truncate" [class.text-muted-foreground]="!notes()">
+                        {{ notes() || 'Agregar nota' }}
+                      </span>
+                    </span>
+                  </button>
+                </dd>
+              </div>
+            }
+          </dl>
         </section>
 
         <section aria-labelledby="visitor-heading" [class]="card">
-          <h2 id="visitor-heading" [class]="heading">Visitante</h2>
+          <header class="flex h-11 shrink-0 items-center px-4">
+            <h2 id="visitor-heading" class="text-sm font-medium text-muted-foreground">
+              Visitante
+            </h2>
+            <!-- La lupa abre un diálogo pequeño para buscarlo. -->
+            <button
+              hlmBtn
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              class="ms-auto -me-1.5 size-7"
+              aria-label="Buscar visitante"
+              hlmTooltip="Buscar visitante"
+              (click)="searchVisitor()"
+            >
+              <ng-icon [svg]="icons.search" />
+            </button>
+          </header>
           <div class="mx-4 h-px bg-border" aria-hidden="true"></div>
-          <div class="flex flex-col gap-4 p-4">
-            <app-option-search
-              label="Nombre"
-              [fetchOptions]="searchVisitors"
-              [(value)]="visitorOption"
-            />
-            @if (visitor(); as v) {
-              <dl class="grid gap-4 @lg:grid-cols-2">
-                @for (f of visitorFields(); track f.label) {
-                  <div [class]="field">
-                    <span [class]="fieldIcon" aria-hidden="true"><ng-icon [svg]="f.icon" /></span>
-                    <div class="min-w-0 text-sm">
-                      <dt class="text-xs text-muted-foreground">{{ f.label }}</dt>
-                      <dd class="truncate">{{ f.value }}</dd>
-                    </div>
-                  </div>
-                }
-              </dl>
-            } @else {
-              <p class="text-sm text-muted-foreground">
-                Busca al visitante por su nombre para ver su rol, grado y reputación.
-              </p>
+          <dl [class]="fields">
+            @for (f of visitorFields(); track f.label; let i = $index) {
+              <div [class]="field">
+                <span [class]="fieldIcon(i, f.value)" aria-hidden="true"
+                  ><ng-icon [svg]="f.icon"
+                /></span>
+                <div class="min-w-0 text-sm">
+                  <dt class="text-xs text-muted-foreground">{{ f.label }}</dt>
+                  <dd class="truncate" [class.text-muted-foreground]="!f.value">
+                    {{ f.value || '---' }}
+                  </dd>
+                </div>
+              </div>
             }
-          </div>
+          </dl>
         </section>
       </div>
 
@@ -377,41 +396,35 @@ const availability = (c: LabelCopy): Status =>
 })
 export class NewLoanPage {
   private readonly labels = inject(LabelService);
-  private readonly visitors = inject(VisitorService);
+  private readonly dialog = inject(HlmDialogService);
   private readonly library = inject(WorkingLibrary);
   private readonly session = inject(Session);
 
   /** Quien lo registra: la cuenta con sesión. */
   protected readonly manager = computed(() => this.session.account()?.fullName ?? '');
   private readonly now = new Date();
-  protected readonly today = toDateInput(this.now);
   protected readonly createdLabel = formatLongDate(this.now.toISOString());
-  protected readonly dueDate = signal(
-    toDateInput(
-      new Date(this.now.getFullYear(), this.now.getMonth(), this.now.getDate() + LOAN_DAYS),
-    ),
+  protected readonly dueLabel = formatLongDate(
+    new Date(
+      this.now.getFullYear(),
+      this.now.getMonth(),
+      this.now.getDate() + LOAN_DAYS,
+    ).toISOString(),
   );
   protected readonly notes = signal('');
+  /** El textarea solo aparece tras darle click a las notas. */
+  protected readonly editingNotes = signal(false);
+  private readonly notesBox = viewChild<ElementRef<HTMLTextAreaElement>>('notesBox');
 
-  /** Los de la última búsqueda, por id: la opción elegida trae solo nombre y rol. */
-  private readonly found = new Map<number, Visitor>();
-  protected readonly searchVisitors = async (search: string): Promise<Option[]> => {
-    const page = await this.visitors.list({ search, limit: 10, offset: 0 });
-    for (const v of page.items) this.found.set(v.id, v);
-    return page.items.map((v) => ({ id: v.id, label: v.name, detail: v.role.label }));
-  };
-  protected readonly visitorOption = signal<Option | null>(null);
-  protected readonly visitor = computed(() => {
-    const option = this.visitorOption();
-    return option ? this.found.get(option.id) : undefined;
-  });
+  protected readonly visitor = signal<Visitor | null>(null);
+  /** Siempre los cuatro; sin visitante (o sin grado), vacíos. */
   protected readonly visitorFields = computed(() => {
     const v = this.visitor();
-    if (!v) return [];
     return [
-      { label: 'Rol', value: v.role.label, icon: lucideIdCard },
-      { label: 'Grado', value: v.grade?.label ?? '—', icon: lucideGraduationCap },
-      { label: 'Reputación', value: REPUTATIONS[v.reputation].label, icon: lucideStar },
+      { label: 'Nombre', value: v?.name, icon: lucideUser },
+      { label: 'Rol', value: v?.role.label, icon: lucideIdCard },
+      { label: 'Grado', value: v?.grade?.label, icon: lucideGraduationCap },
+      { label: 'Reputación', value: v && REPUTATIONS[v.reputation].label, icon: lucideStar },
     ];
   });
 
@@ -441,7 +454,6 @@ export class NewLoanPage {
   /** Lo que falta para registrarlo, en el tooltip del botón; vacío si está todo. */
   protected readonly missing = computed(() => {
     if (!this.visitor()) return 'Elige al visitante';
-    if (!this.dueDate() || this.dueDate() < this.today) return 'Elige un vencimiento desde hoy';
     if (!this.selected().size) return 'Marca al menos un ejemplar';
     return '';
   });
@@ -449,7 +461,7 @@ export class NewLoanPage {
   /** Las migas que la página del libro pone delante: vuelven aquí. */
   protected readonly from: Crumb[] = [
     { label: 'Préstamos', link: '/prestamos', icon: lucideNotebookPen },
-    { label: 'Nuevo', link: '/prestamos/nuevo', icon: lucidePlus },
+    { label: 'Nuevo préstamo', link: '/prestamos/nuevo' },
   ];
   protected readonly shownLabel = shownLabel;
   protected readonly availability = availability;
@@ -459,17 +471,21 @@ export class NewLoanPage {
   protected readonly row = COPY_ROW;
   protected readonly selectedRow = SELECTED_COPY_ROW;
   protected readonly goneRow = GONE_COPY_ROW;
-  protected readonly card = '@container flex flex-col rounded-md border bg-card';
+  /** Como la ficha de un libro: recuadro discontinuo y datos en dos columnas. */
+  protected readonly card =
+    '@container flex flex-col rounded-sm border border-dashed border-foreground/25';
+  protected readonly fields = 'grid gap-x-6 px-4 pt-3 @lg:grid-cols-2';
   protected readonly heading =
     'flex h-11 shrink-0 items-center px-4 text-sm font-medium text-muted-foreground';
-  protected readonly field = 'flex min-w-0 items-center gap-2.5';
-  protected readonly fieldIcon =
-    'flex size-8 shrink-0 items-center justify-center rounded-full border';
+  protected readonly field = 'mb-3 flex min-w-0 items-center gap-2.5';
+  /** El icono de cada dato, de un tono de la paleta si tiene valor (como en la ficha). */
+  protected readonly fieldIcon = (i: number, value: unknown) =>
+    `flex size-8 shrink-0 items-center justify-center rounded-full border ${value ? hue(i) : 'text-muted-foreground'}`;
   protected readonly icons = {
-    add: lucidePlus,
     manager: lucideUserCheck,
     created: lucideCalendarPlus,
     due: lucideCalendarCheck,
+    notes: lucideStickyNote,
     register: lucideNotebookPen,
     search: lucideSearch,
     remove: lucideX,
@@ -477,7 +493,18 @@ export class NewLoanPage {
   };
 
   constructor() {
-    setBreadcrumbs(() => [this.from[0], { label: 'Nuevo', icon: lucidePlus }]);
+    setBreadcrumbs(() => [this.from[0], { label: 'Nuevo préstamo' }]);
+    // Al abrir las notas ya se puede escribir.
+    effect(() => this.notesBox()?.nativeElement.focus());
+  }
+
+  /** Abre el buscador; si se elige alguno, pasa a ser el visitante. */
+  protected searchVisitor() {
+    this.dialog
+      .open<Visitor>(VisitorSearchDialog, { closeLabel: 'Cerrar', contentClass: 'sm:max-w-md' })
+      .closed$.subscribe((visitor) => {
+        if (visitor) this.visitor.set(visitor);
+      });
   }
 
   protected toggle(copy: LabelCopy) {
