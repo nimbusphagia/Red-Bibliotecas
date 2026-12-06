@@ -10,6 +10,8 @@ interface LabelCopyResponse extends CopyResponse {
   bookId: number;
   bookTitle: string | null;
   isbn: string | null;
+  shelfId: number;
+  shelfName: string;
 }
 
 export interface LabelCopyParams extends LabelFilters {
@@ -56,6 +58,7 @@ export class LabelService {
       bookId: c.bookId,
       bookTitle: c.bookTitle,
       isbn: c.isbn,
+      shelf: { id: c.shelfId, name: c.shelfName },
     }));
   }
 

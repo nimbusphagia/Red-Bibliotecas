@@ -21,6 +21,9 @@ export interface ShelfCopy extends Copy {
   bookTitle: string | null;
 }
 
+/** Los que SpringLMS deja mover de una vez. */
+export const MAX_MOVED = 100;
+
 export interface ShelfStats {
   total: number;
 }

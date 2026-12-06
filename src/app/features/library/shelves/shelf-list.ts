@@ -1,5 +1,5 @@
 import { Component, computed, inject, resource, signal, viewChild } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { lucideArrowRightLeft, lucidePlus } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -28,6 +28,7 @@ import { ShelfService } from './shelf.service';
     HlmButtonImports,
     HlmSeparatorImports,
     NgIcon,
+    RouterLink,
     ListPage,
     ShelfDetail,
     ShelfItem,
@@ -55,11 +56,10 @@ import { ShelfService } from './shelf.service';
           <hlm-separator orientation="vertical" />
         }
         <div class="flex gap-2">
-          <!-- Aún no hace nada. -->
-          <button hlmBtn type="button" variant="outline" size="sm" [disabled]="!library.current()">
+          <a hlmBtn variant="outline" size="sm" routerLink="/libros/reorganizar">
             <ng-icon [svg]="icons.reorganize" />
             Reorganizar
-          </button>
+          </a>
           <button
             hlmBtn
             type="button"
