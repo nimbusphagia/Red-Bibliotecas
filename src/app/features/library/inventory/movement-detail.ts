@@ -1,6 +1,11 @@
 import { Component, computed, inject, input, output, resource } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import { lucideArrowLeft, lucideClipboardClock } from '@ng-icons/lucide';
+import {
+  lucideArrowLeft,
+  lucideCalendar,
+  lucideClipboardClock,
+  lucideSignature,
+} from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
@@ -8,6 +13,7 @@ import type { Crumb } from '../../../layout/breadcrumbs';
 import { CopiesBadge } from '../../../shared/ui/copies-badge';
 import { RetryAlert } from '../../../shared/ui/retry-alert';
 import { formatDateTime } from '../../../shared/utils/date';
+import { LabelText } from '../books/label-text';
 import { CopyTitle } from '../copies/copy-title';
 import { COPY_LIST, COPY_ROW, shownLabel } from '../copies/copy';
 import { WorkingLibrary } from '../working-library';
@@ -16,7 +22,7 @@ import { MovementService } from './movement.service';
 
 /**
  * Detalles del movimiento elegido en la lista: quién lo firmó, las notas y sus ejemplares, cada uno
- * con su tejuelo.
+ * con su tejuelo a la derecha.
  */
 @Component({
   selector: 'app-movement-detail',
@@ -26,6 +32,7 @@ import { MovementService } from './movement.service';
     HlmSkeletonImports,
     CopiesBadge,
     CopyTitle,
+    LabelText,
     NgIcon,
     RetryAlert,
   ],
@@ -61,8 +68,14 @@ import { MovementService } from './movement.service';
           <app-copies-badge class="ms-auto" [count]="m.copyCount" />
         </div>
         <p class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          <span>{{ date(m.createdAt) }}</span>
-          <span>Firmado por {{ m.signedByName }}</span>
+          <span class="flex items-center gap-1.5">
+            <ng-icon [svg]="icons.date" class="shrink-0" aria-hidden="true" />
+            {{ date(m.createdAt) }}
+          </span>
+          <span class="flex items-center gap-1.5">
+            <ng-icon [svg]="icons.signedBy" class="shrink-0" aria-hidden="true" />
+            Firmado por {{ m.signedByName }}
+          </span>
         </p>
         <p class="text-xs break-words text-muted-foreground">{{ m.notes ?? 'Sin notas' }}</p>
       </header>
@@ -81,10 +94,16 @@ import { MovementService } from './movement.service';
               <app-copy-title
                 [bookId]="c.bookId"
                 [title]="c.bookTitle"
-                [label]="shownLabel(c)"
                 [highlight]="c.copyId"
                 [from]="from()"
               />
+              <span class="truncate text-end text-xs text-muted-foreground" title="Tejuelo">
+                @if (shownLabel(c); as text) {
+                  <app-label-text [text]="text" />
+                } @else {
+                  ---
+                }
+              </span>
             </li>
           }
         </ul>
@@ -93,10 +112,8 @@ import { MovementService } from './movement.service';
           @for (i of placeholders; track i) {
             <li [class]="row">
               <div hlmSkeleton class="h-4 w-10"></div>
-              <div class="flex min-w-0 flex-col items-start gap-0.5">
-                <div hlmSkeleton class="h-4 w-40"></div>
-                <div hlmSkeleton class="h-3 w-24"></div>
-              </div>
+              <div hlmSkeleton class="h-4 w-40"></div>
+              <div hlmSkeleton class="h-3 w-24 justify-self-end"></div>
             </li>
           }
         </ul>
@@ -133,9 +150,11 @@ export class MovementDetail {
   protected readonly placeholders = [1, 2, 3];
   protected readonly icons = {
     back: lucideArrowLeft,
+    date: lucideCalendar,
+    signedBy: lucideSignature,
   };
 
-  /** Como los ejemplares de un estante: número y título (tejuelo debajo). */
-  protected readonly list = `${COPY_LIST} min-h-0 grid-cols-[auto_minmax(0,1fr)] content-start gap-x-5 overflow-y-auto`;
+  /** Número, título y, a la derecha, el tejuelo; las columnas alinean entre filas. */
+  protected readonly list = `${COPY_LIST} min-h-0 grid-cols-[auto_minmax(0,1fr)_auto] content-start gap-x-5 overflow-y-auto`;
   protected readonly row = COPY_ROW;
 }
