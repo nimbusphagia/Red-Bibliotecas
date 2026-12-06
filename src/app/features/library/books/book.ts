@@ -35,8 +35,8 @@ export interface BookListItem {
   publisher: { id: number; name: string } | null;
   collection: Volume | null;
   series: Volume | null;
-  category: string | null;
-  subcategory: string | null;
+  category: { id: number; name: string } | null;
+  subcategory: { id: number; name: string } | null;
   country: string | null;
   publicationYear: number | null;
   pageCount: number | null;
@@ -161,6 +161,8 @@ export const names = (people: Contributor[]) => people.map((p) => p.name).join('
 /** Cifras del catálogo en la biblioteca de trabajo. */
 /** Ejemplares de un libro en una biblioteca, contados como en la lista. */
 export interface BookStock {
+  /** Todos sus ejemplares. */
+  copies: number;
   loaned: number;
   damaged: number;
   /** Con el tejuelo desactualizado. */
