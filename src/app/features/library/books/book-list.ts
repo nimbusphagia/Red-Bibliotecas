@@ -1,5 +1,5 @@
 import { Component, computed, inject, resource, signal, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
   lucideBookCopy,
@@ -171,7 +171,10 @@ export class BookList {
 
   protected readonly search = signal('');
   private readonly query = debounced(this.search);
-  protected readonly filters = signal<CatalogFilters>({});
+  /** Al llegar, los que pida el enlace en el estado de la navegación (p. ej. desde la ficha de un libro). */
+  protected readonly filters = signal<CatalogFilters>(
+    inject(Router).currentNavigation()?.extras.state?.['filters'] ?? {},
+  );
   protected readonly activeFilters = computed(
     () => Object.values(this.filters()).filter((v) => v !== undefined).length,
   );

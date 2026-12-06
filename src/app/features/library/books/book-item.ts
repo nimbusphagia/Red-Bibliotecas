@@ -239,7 +239,7 @@ export class BookItem {
   /** Abajo tras una línea: la categoría y los datos de la edición. */
   protected readonly specs = computed(() => {
     const b = this.book();
-    const category = [b.category, b.subcategory].filter(Boolean).join(' › ');
+    const category = [b.category?.name, b.subcategory?.name].filter(Boolean).join(' › ');
     return [
       { label: 'Categoría', icon: lucideFolder, value: category },
       { label: 'ISBN', icon: lucideBarcode, value: b.isbn ?? '' },

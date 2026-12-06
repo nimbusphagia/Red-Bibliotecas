@@ -1,6 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
+import { Router } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { injectBrnDialogContext } from '@spartan-ng/brain/dialog';
+import { BrnDialogRef, injectBrnDialogContext } from '@spartan-ng/brain/dialog';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialogImports, HlmDialogService } from '@spartan-ng/helm/dialog';
 import {
@@ -23,6 +24,8 @@ import {
 import { volumeName, names, type BookListItem, type Contributor } from './book';
 import { hue } from '../../../shared/ui/hues';
 import { PeopleField } from './people-field';
+import type { CatalogFilters } from './filters/filter-panel';
+import type { Option } from '../../../shared/models';
 
 interface Field {
   label: string;
@@ -30,6 +33,11 @@ interface Field {
   icon: string;
   /** Si son personas, sus nombres: en la tarjeta, los que caben y cuántos faltan (ver `PeopleField`). */
   names?: string[];
+  /**
+   * Si se puede filtrar por él, los filtros de la lista de libros que abre al
+   * pulsarlo: uno por persona, en el orden de `names`, o uno solo.
+   */
+  filters?: Partial<CatalogFilters>[];
 }
 
 /** Un tipo de colaborador, en singular o plural según cuántos haya. */
@@ -38,7 +46,15 @@ const people = (list: Contributor[], one: string, many: string, icon: string): F
   value: names(list),
   icon,
   names: list.map((p) => p.name),
+  filters: list.map((p) => ({ author: { id: p.id, label: p.name } })),
 });
+
+/** Un dato del libro como opción de un filtro. */
+const option = (n: { id: number; name: string }): Option => ({ id: n.id, label: n.name });
+
+/** El filtro de un solo valor, si lo hay. */
+const only = (filter: Partial<CatalogFilters> | null | undefined) =>
+  filter ? [filter] : undefined;
 
 interface Group {
   title: string;
@@ -56,6 +72,14 @@ interface Group {
 const BY_ROWS = 'grid @md/main:grid-cols-2';
 const BY_COLUMNS = 'grid grid-flow-col grid-cols-2 grid-rows-5';
 
+/** Un valor que se puede pulsar para ver sus libros, como en la lista. */
+const LINK = 'max-w-full rounded-sm text-start align-bottom hover:underline focus-ring';
+
+/** Abre la lista de libros con esos filtros, que le llegan en el estado de la navegación. */
+const browse = (router: Router) => (filters: Partial<CatalogFilters> | undefined) => {
+  if (filters) void router.navigate(['/libros'], { state: { filters } });
+};
+
 /** Campos de la ficha por tarjetas; salen todos, aunque estén vacíos. */
 const groups = (b: BookListItem): Group[] => [
   {
@@ -67,13 +91,24 @@ const groups = (b: BookListItem): Group[] => [
       people(b.illustrators, 'Ilustrador', 'Ilustradores', lucidePalette),
       people(b.translators, 'Traductor', 'Traductores', lucideLanguages),
       people(b.editors, 'Editor', 'Editores', lucideNotebookPen),
-      { label: 'Editorial', value: b.publisher?.name ?? '', icon: lucideBuilding2 },
+      {
+        label: 'Editorial',
+        value: b.publisher?.name ?? '',
+        icon: lucideBuilding2,
+        filters: only(b.publisher && { publisher: option(b.publisher) }),
+      },
       {
         label: 'Colección',
         value: b.collection ? volumeName(b.collection) : '',
         icon: lucideLibrary,
+        filters: only(b.collection && { collection: option(b.collection) }),
       },
-      { label: 'Serie', value: b.series ? volumeName(b.series) : '', icon: lucideLayers },
+      {
+        label: 'Serie',
+        value: b.series ? volumeName(b.series) : '',
+        icon: lucideLayers,
+        filters: only(b.series && { series: option(b.series) }),
+      },
       { label: 'Año', value: b.publicationYear?.toString() ?? '', icon: lucideCalendar },
       { label: 'País', value: b.country ?? '', icon: lucideGlobe },
       { label: 'Páginas', value: b.pageCount?.toString() ?? '', icon: lucideBookOpen },
@@ -84,8 +119,22 @@ const groups = (b: BookListItem): Group[] => [
     fill: false,
     truncate: false,
     fields: [
-      { label: 'Categoría', value: b.category ?? '', icon: lucideFolder },
-      { label: 'Subcategoría', value: b.subcategory ?? '', icon: lucideFolderTree },
+      {
+        label: 'Categoría',
+        value: b.category?.name ?? '',
+        icon: lucideFolder,
+        filters: only(b.category && { category: option(b.category) }),
+      },
+      {
+        label: 'Subcategoría',
+        value: b.subcategory?.name ?? '',
+        icon: lucideFolderTree,
+        // Sin su categoría, la lista no filtra por ella.
+        filters: only(
+          b.category &&
+            b.subcategory && { category: option(b.category), subcategory: option(b.subcategory) },
+        ),
+      },
       { label: 'Dewey', value: b.deweyNumber ?? '', icon: lucideHash },
       { label: 'ISBN', value: b.isbn ?? '', icon: lucideBarcode },
     ],
@@ -142,7 +191,12 @@ const groups = (b: BookListItem): Group[] => [
                 <ng-icon [svg]="f.icon" />
               </span>
               @if (g.truncate && f.names) {
-                <div appPeopleField [label]="f.label" [names]="f.names"></div>
+                <div
+                  appPeopleField
+                  [label]="f.label"
+                  [names]="f.names"
+                  (picked)="browse(f.filters?.[$event])"
+                ></div>
               } @else {
                 <div class="min-w-0 text-sm">
                   <dt class="text-xs text-muted-foreground">{{ f.label }}</dt>
@@ -151,7 +205,21 @@ const groups = (b: BookListItem): Group[] => [
                     [class.text-muted-foreground]="!f.value"
                     [attr.title]="g.truncate && f.value ? f.value : null"
                   >
-                    {{ f.value || '---' }}
+                    @if (f.filters?.[0]; as filter) {
+                      <button
+                        type="button"
+                        [class]="link"
+                        [class.truncate]="g.truncate"
+                        [attr.aria-label]="
+                          'Ver los libros con ' + f.label.toLowerCase() + ' ' + f.value
+                        "
+                        (click)="browse(filter)"
+                      >
+                        {{ f.value }}
+                      </button>
+                    } @else {
+                      {{ f.value || '---' }}
+                    }
                   </dd>
                 </div>
               }
@@ -174,6 +242,8 @@ export class BookDetails {
    */
   protected readonly hue = hue;
   protected readonly icons = { expand: lucideArrowUpRight };
+  protected readonly link = LINK;
+  protected readonly browse = browse(inject(Router));
   private readonly dialog = inject(HlmDialogService);
 
   /**
@@ -216,7 +286,22 @@ const DIALOG_BG = 'bg-[color-mix(in_oklab,var(--card),var(--primary)_10%)]';
           <div class="flex min-w-0 flex-col gap-0.5 text-sm">
             <dt class="text-xs text-muted-foreground">{{ f.label }}</dt>
             <dd class="leading-snug break-words" [class.text-muted-foreground]="!f.value">
-              {{ f.value || '---' }}
+              @if (f.filters?.length) {
+                @for (filter of f.filters; track $index) {
+                  @let name = f.names ? f.names[$index] : f.value;
+                  <span [textContent]="$index ? ', ' : ''"></span>
+                  <button
+                    type="button"
+                    [class]="link"
+                    [attr.aria-label]="'Ver los libros de ' + name"
+                    (click)="go(filter)"
+                  >
+                    {{ name }}
+                  </button>
+                }
+              } @else {
+                {{ f.value || '---' }}
+              }
             </dd>
           </div>
         </div>
@@ -228,4 +313,12 @@ class DetailsDialog {
   protected readonly group = injectBrnDialogContext<Group>();
   /** Un tono de la paleta por dato, en el icono de los que tienen valor. */
   protected readonly hue = hue;
+  protected readonly link = LINK;
+  private readonly ref = inject(BrnDialogRef);
+  private readonly browse = browse(inject(Router));
+
+  protected go(filters: Partial<CatalogFilters>) {
+    this.ref.close();
+    this.browse(filters);
+  }
 }

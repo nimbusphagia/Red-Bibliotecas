@@ -6,6 +6,7 @@ import { map } from 'rxjs';
 import { NgIcon } from '@ng-icons/core';
 import {
   lucideBook,
+  lucideBookCopy,
   lucidePencil,
   lucideLibrary,
   lucideHammer,
@@ -269,6 +270,7 @@ export class BookPage {
 
   /** Con los mismos iconos que las cifras de la lista de libros. */
   protected readonly statCards: Stat<keyof BookStock>[] = [
+    { key: 'copies', label: 'Ejemplares', icon: lucideBookCopy },
     { key: 'loaned', label: 'Prestados', icon: lucideNotebookPen },
     { key: 'outdatedLabels', label: 'Tejuelos desactualizados', icon: lucideRefreshCw },
     { key: 'damaged', label: 'Dañados', icon: lucideHammer },

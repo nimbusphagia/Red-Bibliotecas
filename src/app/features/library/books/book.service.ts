@@ -138,8 +138,8 @@ const toListItem = (b: BookResponse): BookListItem => ({
     volume: b.collectionVolume,
   },
   series: b.series && { id: b.series.id, name: b.series.name, volume: b.seriesVolume },
-  category: b.category?.name ?? null,
-  subcategory: b.subcategory?.name ?? null,
+  category: b.category,
+  subcategory: b.subcategory,
   country: b.country || null,
   publicationYear: b.publicationYear,
   pageCount: b.pageCount,
@@ -261,7 +261,7 @@ export class BookService {
     return toListItem(await this.get<BookResponse>(`books/${bookId}`, new HttpParams()));
   }
 
-  /** Ejemplares del libro en la biblioteca: prestados, dañados y con el tejuelo desactualizado. */
+  /** Ejemplares del libro en la biblioteca: todos, prestados, dañados y con el tejuelo desactualizado. */
   async stock(bookId: number, library: Library): Promise<BookStock> {
     const c = await firstValueFrom(
       this.http.get<CopyCount>(`/api/libraries/${library.id}/books/${bookId}/stock`),
@@ -269,6 +269,7 @@ export class BookService {
     // `total` cuenta los disponibles y los prestados; `available`, los que se
     // pueden prestar (sin los dañados).
     return {
+      copies: c.total,
       loaned: c.total - c.available - c.damaged,
       damaged: c.damaged,
       outdatedLabels: c.outdatedLabels,
