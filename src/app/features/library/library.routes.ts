@@ -23,6 +23,10 @@ export const libraryRoutes: Routes = [
         loadComponent: () => import('./labels/label-page').then((m) => m.LabelPage),
       },
       {
+        path: 'libros/reorganizar',
+        loadComponent: () => import('./reorganize/reorganize-page').then((m) => m.ReorganizePage),
+      },
+      {
         path: 'libros/estantes',
         loadComponent: () => import('./shelves/shelf-list').then((m) => m.ShelfList),
       },

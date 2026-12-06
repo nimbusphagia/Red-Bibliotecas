@@ -1,0 +1,436 @@
+import {
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { NgIcon } from '@ng-icons/core';
+import {
+  lucideArrowRightLeft,
+  lucideBrushCleaning,
+  lucideCircleCheck,
+  lucideLibrary,
+  lucideSearch,
+  lucideX,
+} from '@ng-icons/lucide';
+import { HlmBadgeImports } from '@spartan-ng/helm/badge';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmDialogService } from '@spartan-ng/helm/dialog';
+import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
+import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
+import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
+import { setBreadcrumbs, type Crumb } from '../../../layout/breadcrumbs';
+import { PageHeader } from '../../../layout/page-header';
+import { lucideShelvingUnit } from '../../../shared/ui/icons';
+import { QuickFilter } from '../../../shared/forms/quick-filter';
+import type { Option } from '../../../shared/models';
+import { LoadMore } from '../../../shared/ui/load-more';
+import { RetryAlert } from '../../../shared/ui/retry-alert';
+import { debounced } from '../../../shared/utils/debounced';
+import { matching } from '../../../shared/utils/matching';
+import { pagedList } from '../../../shared/utils/paged-list';
+import { plural } from '../../../shared/utils/plural';
+import { CopyTitle } from '../copies/copy-title';
+import { COPY_LIST, COPY_ROW, SELECTED_COPY_ROW, shownLabel } from '../copies/copy';
+import type { LabelCopy } from '../labels/label';
+import { LabelService } from '../labels/label.service';
+import { MAX_MOVED } from '../shelves/shelf';
+import { ShelfService } from '../shelves/shelf.service';
+import { WorkingLibrary } from '../working-library';
+import {
+  MoveCopiesDialog,
+  type MoveCopiesDialogData,
+  type MovedCopies,
+} from './move-copies-dialog';
+
+/** Lo que dura el aviso de lo que se movió. */
+const NOTICE_MS = 8000;
+
+/**
+ * Reorganizar los estantes (`libros/reorganizar`), como la página de tejuelos: los ejemplares
+ * disponibles de la biblioteca con su estante y, al lado, los marcados, que se mueven juntos a
+ * otro estante.
+ */
+@Component({
+  selector: 'app-reorganize-page',
+  imports: [
+    HlmBadgeImports,
+    HlmButtonImports,
+    HlmInputGroupImports,
+    HlmSkeletonImports,
+    HlmTooltipImports,
+    CopyTitle,
+    LoadMore,
+    NgIcon,
+    PageHeader,
+    QuickFilter,
+    RetryAlert,
+  ],
+  // Hasta el borde inferior de la pantalla; la página queda fija y cada lista lleva su propio
+  // scroll.
+  host: { class: 'flex min-h-0 flex-1 flex-col gap-5 -mb-6 md:-mb-10' },
+  template: `
+    <app-page-header
+      class="pt-2 md:pt-3 [&_p]:mt-1.5"
+      title="Reorganizar"
+      description="Mueve ejemplares de la biblioteca de un estante a otro."
+      [icon]="icons.reorganize"
+    />
+
+    <!-- Hasta el borde inferior de la pantalla, como la lista de las otras páginas. -->
+    <div
+      class="-mx-6 flex min-h-0 flex-1 flex-col gap-5 border-t bg-surface px-6 pt-7 pb-5 md:-mx-10 md:px-10 @4xl/main:flex-row"
+    >
+      <section
+        aria-label="Ejemplares"
+        class="@container flex min-h-0 min-w-0 flex-1 flex-col rounded-md border bg-card"
+      >
+        <header class="flex shrink-0 flex-wrap items-center gap-3 px-4 py-3">
+          <div hlmInputGroup class="h-8 w-full shrink-0 @2xl:w-96">
+            <input
+              #searchBox
+              hlmInputGroupInput
+              class="h-8"
+              type="search"
+              aria-label="Buscar ejemplares"
+              placeholder="Buscar por título o tejuelo..."
+              [value]="search()"
+              (input)="search.set(searchBox.value)"
+            />
+            <div hlmInputGroupAddon>
+              <ng-icon [svg]="icons.search" />
+            </div>
+          </div>
+          <!-- Como en un préstamo nuevo: se elige ahí mismo, buscando; con valor, se quita. -->
+          <app-quick-filter
+            class="max-w-full"
+            name="Estante"
+            [value]="shelf()"
+            [fetchOptions]="shelfOptions"
+            (picked)="shelf.set($event)"
+            (cleared)="shelf.set(undefined)"
+          />
+        </header>
+        <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
+        <!-- Solo la lista hace scroll; relative para que los sr-only de las filas no estiren la página. -->
+        <div class="relative min-h-0 flex-1 overflow-y-auto">
+          @if (copies.error()) {
+            <app-retry-alert
+              class="p-3"
+              message="No se pudieron cargar los ejemplares"
+              (retry)="copies.reload()"
+            />
+          } @else if (!copies.loaded()) {
+            <ul role="status" aria-label="Cargando ejemplares" [class]="list">
+              @for (i of placeholders; track i) {
+                <li [class]="row">
+                  <div hlmSkeleton class="size-4 rounded-sm"></div>
+                  <div class="flex min-w-0 flex-col items-start gap-0.5">
+                    <div hlmSkeleton class="h-4 w-40"></div>
+                    <div hlmSkeleton class="h-3 w-24"></div>
+                  </div>
+                  <div hlmSkeleton class="h-4 w-24"></div>
+                </li>
+              }
+            </ul>
+          } @else if (copies.items().length) {
+            <!-- Con otra búsqueda en camino se ven los resultados anteriores, atenuados. -->
+            <ul
+              aria-label="Ejemplares de la biblioteca"
+              class="transition-opacity"
+              [class]="list + (copies.isLoading() ? ' opacity-50 delay-200' : ' delay-0')"
+              [attr.aria-busy]="copies.isLoading()"
+            >
+              @for (c of copies.items(); track c.id) {
+                @let checked = selected().has(c.id);
+                <li [class]="checked ? selectedRow : row">
+                  <input
+                    type="checkbox"
+                    class="size-4 cursor-pointer rounded-sm accent-primary focus-ring"
+                    [attr.aria-label]="'Seleccionar #' + c.id"
+                    [checked]="checked"
+                    (change)="toggle(c)"
+                  />
+                  <app-copy-title
+                    [bookId]="c.bookId"
+                    [title]="c.bookTitle"
+                    [label]="shownLabel(c)"
+                    [isbn]="c.isbn"
+                    [highlight]="c.id"
+                    [from]="from"
+                  >
+                    <span
+                      hlmBadge
+                      variant="outline"
+                      class="shrink-0 px-1.5 font-normal text-muted-foreground tabular-nums"
+                      >#{{ c.id }}</span
+                    >
+                  </app-copy-title>
+                  <span
+                    class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
+                    title="Estante"
+                  >
+                    <ng-icon [svg]="icons.shelf" class="shrink-0" aria-hidden="true" />
+                    <span class="sr-only">Estante:</span>
+                    <span class="truncate">{{ c.shelf.name }}</span>
+                  </span>
+                </li>
+              }
+              @if (copies.hasMore()) {
+                <li class="col-span-full">
+                  <app-load-more #end [list]="copies" />
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="p-3 text-sm text-muted-foreground">
+              {{
+                query() || shelf()
+                  ? 'Ningún ejemplar coincide con la búsqueda.'
+                  : 'No hay ejemplares disponibles en la biblioteca.'
+              }}
+            </p>
+          }
+        </div>
+      </section>
+
+      <!-- Al lado, si hay ancho; si no, encima de la lista. -->
+      <section
+        aria-labelledby="selected-heading"
+        class="order-first flex max-h-[min(24rem,40dvh)] shrink-0 flex-col rounded-md border bg-card @4xl/main:order-none @4xl/main:max-h-none @4xl/main:w-104 @5xl/main:w-128"
+      >
+        <header class="flex shrink-0 items-center gap-2 px-4 py-3">
+          <h2 id="selected-heading" class="font-medium">Seleccionados</h2>
+          <span class="text-sm text-muted-foreground tabular-nums">{{ selected().size }}</span>
+          @if (selected().size) {
+            <button
+              hlmBtn
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              class="ms-auto size-7"
+              aria-label="Limpiar"
+              hlmTooltip="Limpiar"
+              (click)="clearSelection()"
+            >
+              <ng-icon [svg]="icons.clear" />
+            </button>
+          }
+        </header>
+        <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
+        @if (selectedCopies().length) {
+          <ul
+            class="relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3"
+            aria-label="Ejemplares seleccionados"
+          >
+            @for (c of selectedCopies(); track c.id) {
+              <li
+                class="flex items-center gap-2 rounded-md border bg-muted/10 py-1.5 ps-3 pe-1 text-sm"
+              >
+                <app-copy-title
+                  class="flex-1"
+                  [bookId]="c.bookId"
+                  [title]="c.bookTitle"
+                  [label]="shownLabel(c)"
+                  [isbn]="c.isbn"
+                  [highlight]="c.id"
+                  [from]="from"
+                >
+                  <span
+                    hlmBadge
+                    variant="outline"
+                    class="shrink-0 px-1.5 font-normal text-muted-foreground tabular-nums"
+                    >#{{ c.id }}</span
+                  >
+                </app-copy-title>
+                <!-- El estante, en un tooltip: aquí no cabe. -->
+                <span
+                  class="flex shrink-0 rounded-sm text-muted-foreground focus-ring"
+                  tabindex="0"
+                  [attr.aria-label]="'Estante: ' + c.shelf.name"
+                  [hlmTooltip]="c.shelf.name"
+                >
+                  <ng-icon [svg]="icons.shelf" aria-hidden="true" />
+                </span>
+                <button
+                  hlmBtn
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  class="size-7 shrink-0"
+                  [attr.aria-label]="'Quitar #' + c.id"
+                  (click)="toggle(c)"
+                >
+                  <ng-icon [svg]="icons.remove" aria-hidden="true" />
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <!-- Tras mover, el aviso de lo que se movió, hasta que pasa un rato o se marca otro. -->
+          <div
+            role="status"
+            class="flex flex-1 items-center justify-center px-4 py-6 text-center text-sm text-muted-foreground"
+          >
+            @if (lastMove(); as m) {
+              <p class="flex items-center gap-2 text-foreground">
+                <ng-icon [svg]="icons.done" class="shrink-0 text-reliable" aria-hidden="true" />
+                <span>
+                  Se {{ m.count === 1 ? 'movió' : 'movieron' }} {{ copyCount(m.count) }} a
+                  <span class="font-medium">{{ m.shelfName }}</span>.
+                </span>
+              </p>
+            } @else {
+              <p>Marca ejemplares de la lista para moverlos a otro estante.</p>
+            }
+          </div>
+        }
+        <footer class="flex shrink-0 gap-2 border-t px-4 py-3">
+          <!-- El tooltip va fuera para que salga también desactivado. -->
+          <span class="flex flex-1" [hlmTooltip]="tooMany() ? tooManyHint : null">
+            <button
+              hlmBtn
+              type="button"
+              size="sm"
+              class="flex-1"
+              [disabled]="!selected().size || tooMany()"
+              (click)="move()"
+            >
+              <ng-icon [svg]="icons.reorganize" strokeWidth="2.75" />
+              Mover
+            </button>
+          </span>
+        </footer>
+      </section>
+    </div>
+  `,
+})
+export class ReorganizePage {
+  private readonly service = inject(LabelService);
+  private readonly shelves = inject(ShelfService);
+  private readonly library = inject(WorkingLibrary);
+  private readonly dialog = inject(HlmDialogService);
+
+  protected readonly search = signal('');
+  private readonly typed = debounced(computed(() => this.search().trim()));
+  /** Al vaciarla no espera a la pausa. */
+  protected readonly query = computed(() => (this.search().trim() ? this.typed() : ''));
+  /** Al cambiar de biblioteca, ninguno: los estantes son de cada una. */
+  protected readonly shelf = linkedSignal<unknown, Option | undefined>({
+    source: this.library.current,
+    computation: () => undefined,
+  });
+  /** Las de la biblioteca de trabajo, la general primero, buscadas aquí. */
+  protected readonly shelfOptions = async (search: string): Promise<Option[]> => {
+    const library = this.library.current();
+    if (!library) return [];
+    const shelves = await this.shelves.all(library);
+    return matching(
+      shelves.map((s) => ({ id: s.id, label: s.name })),
+      search,
+    );
+  };
+
+  private readonly end = viewChild('end', { read: ElementRef<HTMLElement> });
+  /**
+   * Solo los disponibles: SpringLMS no deja mover los prestados. Mientras se busca o filtra se
+   * quedan los anteriores, en vez del esqueleto.
+   */
+  protected readonly copies = pagedList({
+    criteria: () => {
+      const library = this.library.current();
+      const shelf = this.shelf();
+      return (
+        library && {
+          library,
+          search: this.query(),
+          shelf: shelf && { id: shelf.id, name: shelf.label },
+          available: true,
+        }
+      );
+    },
+    load: (params) => this.service.copies(params),
+    end: this.end,
+    keep: (previous, next) => previous.library === next.library,
+  });
+
+  /**
+   * Los marcados, por id, en el orden en que se marcaron. Se quedan al buscar o filtrar;
+   * al cambiar de biblioteca, ninguno.
+   */
+  protected readonly selected = linkedSignal<unknown, ReadonlyMap<number, LabelCopy>>({
+    source: this.library.current,
+    computation: () => new Map(),
+  });
+  protected readonly selectedCopies = computed(() => [...this.selected().values()]);
+  /** Lo último que se movió, en el aviso del panel. */
+  protected readonly lastMove = signal<MovedCopies | undefined>(undefined);
+  private lastMoveTimer?: ReturnType<typeof setTimeout>;
+  protected readonly copyCount = (n: number) => plural(n, 'ejemplar', 'ejemplares');
+  protected readonly tooMany = computed(() => this.selected().size > MAX_MOVED);
+  protected readonly tooManyHint = `Se pueden mover hasta ${MAX_MOVED} a la vez`;
+
+  /** Las migas que la página del libro pone delante: vuelven aquí. */
+  protected readonly from: Crumb[] = [
+    { label: 'Estantería', link: '/libros/estantes', icon: lucideShelvingUnit },
+    { label: 'Reorganizar', link: '/libros/reorganizar', icon: lucideArrowRightLeft },
+  ];
+  protected readonly shownLabel = shownLabel;
+  protected readonly placeholders = [1, 2, 3];
+  /** Como la de tejuelos: casilla, título (con el número; tejuelo debajo) y estante. */
+  protected readonly list = `${COPY_LIST} grid-cols-[auto_minmax(0,1fr)_minmax(0,auto)] content-start gap-x-4`;
+  protected readonly row = COPY_ROW;
+  protected readonly selectedRow = SELECTED_COPY_ROW;
+  protected readonly icons = {
+    reorganize: lucideArrowRightLeft,
+    shelf: lucideShelvingUnit,
+    search: lucideSearch,
+    remove: lucideX,
+    clear: lucideBrushCleaning,
+    done: lucideCircleCheck,
+  };
+
+  constructor() {
+    setBreadcrumbs(() => [
+      { label: 'Libros', link: '/libros', icon: lucideLibrary },
+      { label: 'Estantería', link: '/libros/estantes', icon: lucideShelvingUnit },
+      { label: 'Reorganizar', icon: lucideArrowRightLeft },
+    ]);
+  }
+
+  protected toggle(copy: LabelCopy) {
+    this.lastMove.set(undefined);
+    this.selected.update((map) => {
+      const next = new Map(map);
+      if (!next.delete(copy.id)) next.set(copy.id, copy);
+      return next;
+    });
+  }
+
+  protected clearSelection() {
+    this.selected.set(new Map());
+  }
+
+  /** Elige el estante en un diálogo; si se movieron, vacía la selección, recarga la lista y avisa. */
+  protected move() {
+    const library = this.library.current();
+    if (!library) return;
+    this.dialog
+      .open(MoveCopiesDialog, {
+        closeLabel: 'Cerrar',
+        context: { library, copyIds: [...this.selected().keys()] } satisfies MoveCopiesDialogData,
+      })
+      .closed$.subscribe((result) => {
+        const moved = result as MovedCopies | undefined;
+        if (!moved) return;
+        this.clearSelection();
+        this.copies.reload();
+        this.lastMove.set(moved);
+        clearTimeout(this.lastMoveTimer);
+        this.lastMoveTimer = setTimeout(() => this.lastMove.set(undefined), NOTICE_MS);
+      });
+  }
+}

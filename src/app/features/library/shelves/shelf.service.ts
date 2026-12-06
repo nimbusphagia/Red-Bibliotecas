@@ -97,6 +97,16 @@ export class ShelfService {
     return toPage(page, (c) => ({ ...toCopy(c), bookId: c.bookId, bookTitle: c.bookTitle }));
   }
 
+  /**
+   * Pasa los ejemplares al estante, hasta `MAX_MOVED` a la vez. Solo se pueden mover los
+   * disponibles: si alguno ya no lo está (p. ej. se prestó), falla con 400 y no mueve ninguno.
+   */
+  async move(copyIds: number[], shelfId: number, library: Library): Promise<void> {
+    await firstValueFrom(
+      this.http.post(`/api/libraries/${library.id}/copies/move`, { shelfId, copyIds }),
+    );
+  }
+
   /** Con un nombre que ya tiene otro de la biblioteca, falla con 409. */
   async create(form: ShelfForm, library: Library): Promise<Shelf> {
     return toShelf(await firstValueFrom(this.http.post<ShelfResponse>(this.url(library), form)));
