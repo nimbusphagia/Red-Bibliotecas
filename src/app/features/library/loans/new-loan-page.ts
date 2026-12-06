@@ -1,0 +1,559 @@
+import {
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { NgIcon } from '@ng-icons/core';
+import {
+  lucideBrushCleaning,
+  lucideCalendarCheck,
+  lucideCalendarPlus,
+  lucideGraduationCap,
+  lucideHammer,
+  lucideIdCard,
+  lucideNotebookPen,
+  lucideSearch,
+  lucideStar,
+  lucideStickyNote,
+  lucideUser,
+  lucideUserCheck,
+  lucideX,
+} from '@ng-icons/lucide';
+import { HlmBadgeImports } from '@spartan-ng/helm/badge';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmDialogService } from '@spartan-ng/helm/dialog';
+import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
+import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
+import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
+import { Session } from '../../../core/auth/session';
+import { setBreadcrumbs, type Crumb } from '../../../layout/breadcrumbs';
+import { hue } from '../../../shared/ui/hues';
+import { QuickFilter } from '../../../shared/forms/quick-filter';
+import type { Option } from '../../../shared/models';
+import { LoadMore } from '../../../shared/ui/load-more';
+import { RetryAlert } from '../../../shared/ui/retry-alert';
+import { StatusBadge, type Status } from '../../../shared/ui/status-badge';
+import { debounced } from '../../../shared/utils/debounced';
+import { matching } from '../../../shared/utils/matching';
+import { formatLongDate } from '../../../shared/utils/date';
+import { pagedList } from '../../../shared/utils/paged-list';
+import { CopyTitle } from '../copies/copy-title';
+import { COPY_LIST, COPY_ROW, SELECTED_COPY_ROW, shownLabel } from '../copies/copy';
+import { LABEL_STATUSES, type LabelCopy } from '../labels/label';
+import { LabelService } from '../labels/label.service';
+import { ShelfService } from '../shelves/shelf.service';
+import { REPUTATIONS, type Visitor } from '../visitors/visitor';
+import { WorkingLibrary } from '../working-library';
+import { NoteDialog, type NoteDialogData } from './note-dialog';
+import { VisitorSearchDialog } from './visitor-search-dialog';
+
+/** Días que dura un préstamo: el vencimiento se calcula, no se elige. */
+const LOAN_DAYS = 14;
+
+/** Como los estados del tejuelo: en un badge o, donde no cabe, en un icono de su color. */
+type Warning = Status & { icon: string; color: string };
+const DAMAGED: Warning = {
+  label: 'Dañado',
+  description: 'Tiene un daño sin reparar',
+  border: 'border-damaged/50',
+  dot: 'bg-damaged',
+  // El de los dañados en las cifras del catálogo.
+  icon: lucideHammer,
+  color: 'text-damaged',
+};
+/**
+ * Solo lo que hay que ver antes de prestarlo: si está dañado o si su tejuelo está
+ * desactualizado (se puede, pero avisa). Los demás, sin nada.
+ */
+const warnings = (c: LabelCopy): Warning[] => [
+  ...(c.damaged ? [DAMAGED] : []),
+  ...(c.label.state === 'OUTDATED' ? [LABEL_STATUSES.OUTDATED] : []),
+];
+
+/**
+ * Formulario de un préstamo nuevo (`prestamos/nuevo`): arriba, sus datos y los del visitante;
+ * abajo, los ejemplares de la biblioteca y, al lado, los que se llevan.
+ */
+@Component({
+  selector: 'app-new-loan-page',
+  imports: [
+    HlmBadgeImports,
+    HlmButtonImports,
+    HlmInputGroupImports,
+    HlmSkeletonImports,
+    HlmTooltipImports,
+    CopyTitle,
+    QuickFilter,
+    LoadMore,
+    NgIcon,
+    RetryAlert,
+    StatusBadge,
+  ],
+  // Hasta el borde inferior de la pantalla, como tejuelos: las listas llevan su propio scroll.
+  host: { class: 'flex min-h-0 flex-1 flex-col gap-5 -mb-6 md:-mb-10' },
+  template: `
+    <!-- Sin cabecera: el nombre ya está en las migas. -->
+    <h1 class="sr-only">Nuevo préstamo</h1>
+
+    <!-- El fondo va de borde a borde, como en la página de un visitante. -->
+    <div
+      class="-mx-6 -mt-2 flex min-h-0 flex-1 flex-col gap-5 bg-surface px-6 py-5 md:-mx-10 md:-mt-3 md:px-10"
+    >
+      <div class="grid shrink-0 gap-5 @3xl/main:grid-cols-2">
+        <section aria-labelledby="loan-heading" [class]="card">
+          <h2 id="loan-heading" [class]="heading">Préstamo</h2>
+          <div class="mx-4 h-px bg-border" aria-hidden="true"></div>
+          <dl [class]="fields">
+            <div [class]="field">
+              <span [class]="fieldIcon(0, manager())" aria-hidden="true"
+                ><ng-icon [svg]="icons.manager"
+              /></span>
+              <div class="min-w-0 text-sm">
+                <dt class="text-xs text-muted-foreground">Encargado</dt>
+                <dd class="truncate">{{ manager() }}</dd>
+              </div>
+            </div>
+            <div [class]="field">
+              <span [class]="fieldIcon(1, true)" aria-hidden="true"
+                ><ng-icon [svg]="icons.created"
+              /></span>
+              <div class="min-w-0 text-sm">
+                <dt class="text-xs text-muted-foreground">Creación</dt>
+                <dd>{{ createdLabel }}</dd>
+              </div>
+            </div>
+            <div [class]="field">
+              <span [class]="fieldIcon(2, true)" aria-hidden="true"
+                ><ng-icon [svg]="icons.due"
+              /></span>
+              <div class="min-w-0 text-sm">
+                <dt class="text-xs text-muted-foreground">Vencimiento</dt>
+                <dd>{{ dueLabel }}</dd>
+              </div>
+            </div>
+            <!-- Un dato más; al darle click se abre un diálogo pequeño para escribirla. -->
+            <div class="mb-3 min-w-0">
+              <dt class="sr-only">Notas</dt>
+              <dd>
+                <button
+                  type="button"
+                  class="-m-1 flex w-[calc(100%+0.5rem)] min-w-0 items-center gap-2.5 rounded-md p-1 text-start focus-ring hover:bg-accent"
+                  (click)="editNotes()"
+                >
+                  <span [class]="fieldIcon(3, notes())" aria-hidden="true"
+                    ><ng-icon [svg]="icons.notes"
+                  /></span>
+                  <span class="min-w-0 text-sm">
+                    <span class="block text-xs text-muted-foreground" aria-hidden="true"
+                      >Notas</span
+                    >
+                    <span class="block truncate" [class.text-muted-foreground]="!notes()">
+                      {{ notes() || 'Agregar nota' }}
+                    </span>
+                  </span>
+                </button>
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <section aria-labelledby="visitor-heading" [class]="card">
+          <header class="flex h-11 shrink-0 items-center px-4">
+            <h2 id="visitor-heading" class="text-sm font-medium text-muted-foreground">
+              Visitante
+            </h2>
+            <!-- La lupa abre un diálogo pequeño para buscarlo. -->
+            <button
+              hlmBtn
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              class="ms-auto -me-1.5 size-7"
+              aria-label="Buscar visitante"
+              hlmTooltip="Buscar visitante"
+              (click)="searchVisitor()"
+            >
+              <ng-icon [svg]="icons.search" />
+            </button>
+          </header>
+          <div class="mx-4 h-px bg-border" aria-hidden="true"></div>
+          <dl [class]="fields">
+            @for (f of visitorFields(); track f.label; let i = $index) {
+              <div [class]="field">
+                <span [class]="fieldIcon(i, f.value)" aria-hidden="true"
+                  ><ng-icon [svg]="f.icon"
+                /></span>
+                <div class="min-w-0 text-sm">
+                  <dt class="text-xs text-muted-foreground">{{ f.label }}</dt>
+                  <dd class="truncate" [class.text-muted-foreground]="!f.value">
+                    {{ f.value || '---' }}
+                  </dd>
+                </div>
+              </div>
+            }
+          </dl>
+        </section>
+      </div>
+
+      <div class="flex min-h-0 flex-1 flex-col gap-5 @4xl/main:min-h-80 @4xl/main:flex-row">
+        <section
+          aria-label="Ejemplares"
+          class="@container flex min-h-80 min-w-0 flex-1 flex-col rounded-md border bg-card @4xl/main:min-h-0"
+        >
+          <header class="flex shrink-0 flex-wrap items-center gap-3 px-4 py-3">
+            <div hlmInputGroup class="h-8 w-full shrink-0 @2xl:w-96">
+              <input
+                #searchBox
+                hlmInputGroupInput
+                class="h-8"
+                type="search"
+                aria-label="Buscar ejemplares"
+                placeholder="Buscar por título o tejuelo..."
+                [value]="search()"
+                (input)="search.set(searchBox.value)"
+              />
+              <div hlmInputGroupAddon>
+                <ng-icon [svg]="icons.search" />
+              </div>
+            </div>
+            <!-- Como la categoría en libros: se elige ahí mismo, buscando; con valor, se quita. -->
+            <app-quick-filter
+              class="max-w-full"
+              name="Estantería"
+              [value]="shelf()"
+              [fetchOptions]="shelfOptions"
+              (picked)="shelf.set($event)"
+              (cleared)="shelf.set(undefined)"
+            />
+          </header>
+          <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
+          <!-- Solo la lista hace scroll; relative para que los sr-only de las filas no estiren la página. -->
+          <div class="relative min-h-0 flex-1 overflow-y-auto">
+            @if (copies.error()) {
+              <app-retry-alert
+                class="p-3"
+                message="No se pudieron cargar los ejemplares"
+                (retry)="copies.reload()"
+              />
+            } @else if (!copies.loaded()) {
+              <ul role="status" aria-label="Cargando ejemplares" [class]="list">
+                @for (i of placeholders; track i) {
+                  <li [class]="row">
+                    <div hlmSkeleton class="size-4 rounded-sm"></div>
+                    <div class="flex min-w-0 flex-col items-start gap-0.5">
+                      <div hlmSkeleton class="h-4 w-40"></div>
+                      <div hlmSkeleton class="h-3 w-24"></div>
+                    </div>
+                    <div hlmSkeleton class="h-5 w-20 rounded-md"></div>
+                  </li>
+                }
+              </ul>
+            } @else if (copies.items().length) {
+              <!-- Con otra búsqueda en camino se ven los resultados anteriores, atenuados. -->
+              <ul
+                aria-label="Ejemplares de la biblioteca"
+                class="transition-opacity"
+                [class]="list + (copies.isLoading() ? ' opacity-50 delay-200' : ' delay-0')"
+                [attr.aria-busy]="copies.isLoading()"
+              >
+                @for (c of copies.items(); track c.id) {
+                  @let checked = selected().has(c.id);
+                  <li [class]="checked ? selectedRow : row">
+                    <input
+                      type="checkbox"
+                      class="size-4 cursor-pointer rounded-sm accent-primary focus-ring"
+                      [attr.aria-label]="'Seleccionar #' + c.id"
+                      [checked]="checked"
+                      (change)="toggle(c)"
+                    />
+                    <app-copy-title
+                      [bookId]="c.bookId"
+                      [title]="c.bookTitle"
+                      [label]="shownLabel(c)"
+                      [isbn]="c.isbn"
+                      [highlight]="c.id"
+                      [from]="from"
+                    >
+                      <span
+                        hlmBadge
+                        variant="outline"
+                        class="shrink-0 px-1.5 font-normal text-muted-foreground tabular-nums"
+                        >#{{ c.id }}</span
+                      >
+                    </app-copy-title>
+                    <div class="flex flex-wrap justify-end gap-1.5">
+                      @for (w of warnings(c); track w.label) {
+                        <app-status-badge name="Estado" [status]="w" />
+                      }
+                    </div>
+                  </li>
+                }
+                @if (copies.hasMore()) {
+                  <li class="col-span-full">
+                    <app-load-more #end [list]="copies" />
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="p-3 text-sm text-muted-foreground">
+                {{
+                  query() || shelf()
+                    ? 'Ningún ejemplar coincide con la búsqueda.'
+                    : 'No hay ejemplares disponibles en la biblioteca.'
+                }}
+              </p>
+            }
+          </div>
+        </section>
+
+        <!-- Al lado, si hay ancho; si no, debajo de la lista. -->
+        <section
+          aria-labelledby="selected-heading"
+          class="flex max-h-[min(24rem,40dvh)] shrink-0 flex-col rounded-md border bg-card @4xl/main:max-h-none @4xl/main:w-104 @5xl/main:w-128"
+        >
+          <header class="flex shrink-0 items-center gap-2 px-4 py-3">
+            <h2 id="selected-heading" class="font-medium">Seleccionados</h2>
+            <span class="text-sm text-muted-foreground tabular-nums">{{ selected().size }}</span>
+            @if (selected().size) {
+              <button
+                hlmBtn
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                class="ms-auto size-7"
+                aria-label="Limpiar"
+                hlmTooltip="Limpiar"
+                (click)="clearSelection()"
+              >
+                <ng-icon [svg]="icons.clear" />
+              </button>
+            }
+          </header>
+          <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
+          @if (selectedCopies().length) {
+            <ul
+              class="relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3"
+              aria-label="Ejemplares seleccionados"
+            >
+              @for (c of selectedCopies(); track c.id) {
+                <li
+                  class="flex items-center gap-2 rounded-md border bg-muted/10 py-1.5 ps-3 pe-1 text-sm"
+                >
+                  <app-copy-title
+                    class="flex-1"
+                    [bookId]="c.bookId"
+                    [title]="c.bookTitle"
+                    [label]="shownLabel(c)"
+                    [isbn]="c.isbn"
+                    [highlight]="c.id"
+                    [from]="from"
+                  >
+                    <span
+                      hlmBadge
+                      variant="outline"
+                      class="shrink-0 px-1.5 font-normal text-muted-foreground tabular-nums"
+                      >#{{ c.id }}</span
+                    >
+                  </app-copy-title>
+                  <!-- Los avisos de la lista, en un icono de su color; el nombre, en el tooltip. -->
+                  @for (w of warnings(c); track w.label) {
+                    <span class="flex shrink-0 p-0.5" [class]="w.color" [hlmTooltip]="w.label">
+                      <ng-icon [svg]="w.icon" aria-hidden="true" />
+                      <span class="sr-only">{{ w.label }}</span>
+                    </span>
+                  }
+                  <button
+                    hlmBtn
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    class="size-7 shrink-0"
+                    [attr.aria-label]="'Quitar #' + c.id"
+                    (click)="toggle(c)"
+                  >
+                    <ng-icon [svg]="icons.remove" aria-hidden="true" />
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p
+              class="flex flex-1 items-center justify-center px-4 py-6 text-center text-sm text-muted-foreground"
+            >
+              Marca los ejemplares que se lleva el visitante.
+            </p>
+          }
+          <!-- Todavía no hace nada. El tooltip va fuera para que salga también desactivado. -->
+          <footer class="flex shrink-0 border-t px-4 py-3">
+            <span class="flex flex-1" [hlmTooltip]="missing()">
+              <button hlmBtn type="button" size="sm" class="flex-1" [disabled]="!!missing()">
+                <ng-icon [svg]="icons.register" strokeWidth="2.75" />
+                Registrar préstamo
+              </button>
+            </span>
+          </footer>
+        </section>
+      </div>
+    </div>
+  `,
+})
+export class NewLoanPage {
+  private readonly labels = inject(LabelService);
+  private readonly shelves = inject(ShelfService);
+  private readonly dialog = inject(HlmDialogService);
+  private readonly library = inject(WorkingLibrary);
+  private readonly session = inject(Session);
+
+  /** Quien lo registra: la cuenta con sesión. */
+  protected readonly manager = computed(() => this.session.account()?.fullName ?? '');
+  private readonly now = new Date();
+  protected readonly createdLabel = formatLongDate(this.now.toISOString());
+  protected readonly dueLabel = formatLongDate(
+    new Date(
+      this.now.getFullYear(),
+      this.now.getMonth(),
+      this.now.getDate() + LOAN_DAYS,
+    ).toISOString(),
+  );
+  protected readonly notes = signal('');
+
+  protected readonly visitor = signal<Visitor | null>(null);
+  /** Siempre los cuatro; sin visitante (o sin grado), vacíos. */
+  protected readonly visitorFields = computed(() => {
+    const v = this.visitor();
+    return [
+      { label: 'Nombre', value: v?.name, icon: lucideUser },
+      { label: 'Rol', value: v?.role.label, icon: lucideIdCard },
+      { label: 'Grado', value: v?.grade?.label, icon: lucideGraduationCap },
+      { label: 'Reputación', value: v && REPUTATIONS[v.reputation].label, icon: lucideStar },
+    ];
+  });
+
+  protected readonly search = signal('');
+  private readonly typed = debounced(computed(() => this.search().trim()));
+  /** Al vaciarla no espera a la pausa. */
+  protected readonly query = computed(() => (this.search().trim() ? this.typed() : ''));
+  private readonly end = viewChild('end', { read: ElementRef<HTMLElement> });
+  /** La que filtra los ejemplares; al cambiar de biblioteca, ninguna. */
+  protected readonly shelf = linkedSignal<unknown, Option | undefined>({
+    source: this.library.current,
+    computation: () => undefined,
+  });
+  /** Las de la biblioteca de trabajo, la general primero, buscadas aquí. */
+  protected readonly shelfOptions = async (search: string): Promise<Option[]> => {
+    const library = this.library.current();
+    if (!library) return [];
+    const shelves = await this.shelves.all(library);
+    return matching(
+      shelves.map((s) => ({ id: s.id, label: s.name })),
+      search,
+    );
+  };
+  /** Los que se pueden prestar (sin los que están en otro préstamo), sin importar el tejuelo. */
+  protected readonly copies = pagedList({
+    criteria: () => {
+      const library = this.library.current();
+      return (
+        library && { library, search: this.query(), shelf: this.shelfFilter(), available: true }
+      );
+    },
+    load: (params) => this.labels.copies(params),
+    end: this.end,
+    keep: (previous, next) => previous.library === next.library,
+  });
+
+  /** Los marcados, por id, en el orden en que se marcaron; al cambiar de biblioteca, ninguno. */
+  protected readonly selected = linkedSignal<unknown, ReadonlyMap<number, LabelCopy>>({
+    source: this.library.current,
+    computation: () => new Map(),
+  });
+  protected readonly selectedCopies = computed(() => [...this.selected().values()]);
+
+  /** Lo que falta para registrarlo, en el tooltip del botón; vacío si está todo. */
+  protected readonly missing = computed(() => {
+    if (!this.visitor()) return 'Elige al visitante';
+    if (!this.selected().size) return 'Marca al menos un ejemplar';
+    return '';
+  });
+
+  /** Las migas que la página del libro pone delante: vuelven aquí. */
+  protected readonly from: Crumb[] = [
+    { label: 'Préstamos', link: '/prestamos', icon: lucideNotebookPen },
+    { label: 'Nuevo préstamo', link: '/prestamos/nuevo' },
+  ];
+  protected readonly shownLabel = shownLabel;
+  protected readonly warnings = warnings;
+  protected readonly placeholders = [1, 2, 3];
+  /** Como en tejuelos: casilla, título (con el número; tejuelo debajo) y si se puede prestar. */
+  protected readonly list = `${COPY_LIST} grid-cols-[auto_minmax(0,1fr)_auto] content-start gap-x-4`;
+  protected readonly row = COPY_ROW;
+  protected readonly selectedRow = SELECTED_COPY_ROW;
+  /** Como la ficha de un libro: recuadro discontinuo y datos en dos columnas. */
+  protected readonly card =
+    '@container flex flex-col rounded-sm border border-dashed border-foreground/25';
+  protected readonly fields = 'grid gap-x-6 px-4 pt-3 @lg:grid-cols-2';
+  protected readonly heading =
+    'flex h-11 shrink-0 items-center px-4 text-sm font-medium text-muted-foreground';
+  protected readonly field = 'mb-3 flex min-w-0 items-center gap-2.5';
+  /** El icono de cada dato, de un tono de la paleta si tiene valor (como en la ficha). */
+  protected readonly fieldIcon = (i: number, value: unknown) =>
+    `flex size-8 shrink-0 items-center justify-center rounded-full border ${value ? hue(i) : 'text-muted-foreground'}`;
+  protected readonly icons = {
+    manager: lucideUserCheck,
+    created: lucideCalendarPlus,
+    due: lucideCalendarCheck,
+    notes: lucideStickyNote,
+    register: lucideNotebookPen,
+    search: lucideSearch,
+    remove: lucideX,
+    clear: lucideBrushCleaning,
+  };
+
+  constructor() {
+    setBreadcrumbs(() => [this.from[0], { label: 'Nuevo préstamo' }]);
+  }
+
+  /** Abre el buscador; si se elige alguno, pasa a ser el visitante. */
+  protected searchVisitor() {
+    this.dialog
+      .open<Visitor>(VisitorSearchDialog, { closeLabel: 'Cerrar', contentClass: 'sm:max-w-md' })
+      .closed$.subscribe((visitor) => {
+        if (visitor) this.visitor.set(visitor);
+      });
+  }
+
+  /** Abre la nota en un diálogo; al guardar, la reemplaza. */
+  protected editNotes() {
+    this.dialog
+      .open<string>(NoteDialog, {
+        closeLabel: 'Cerrar',
+        contentClass: 'sm:max-w-md',
+        context: { note: this.notes() } satisfies NoteDialogData,
+      })
+      .closed$.subscribe((note) => {
+        if (note !== undefined) this.notes.set(note);
+      });
+  }
+
+  /** Como lo pide la lista de tejuelos. */
+  private shelfFilter() {
+    const shelf = this.shelf();
+    return shelf && { id: shelf.id, name: shelf.label };
+  }
+
+  protected toggle(copy: LabelCopy) {
+    this.selected.update((map) => {
+      const next = new Map(map);
+      if (!next.delete(copy.id)) next.set(copy.id, copy);
+      return next;
+    });
+  }
+
+  protected clearSelection() {
+    this.selected.set(new Map());
+  }
+}

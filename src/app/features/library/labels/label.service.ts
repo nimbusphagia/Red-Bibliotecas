@@ -15,6 +15,8 @@ interface LabelCopyResponse extends CopyResponse {
 export interface LabelCopyParams extends LabelFilters {
   library: Library;
   search: string;
+  /** Solo los que se pueden prestar (sin los prestados); sin él, todos los del inventario. */
+  available?: boolean;
   limit: number;
   offset: number;
 }
@@ -33,6 +35,7 @@ export class LabelService {
     search,
     state,
     shelf,
+    available,
     limit,
     offset,
   }: LabelCopyParams): Promise<Page<LabelCopy>> {
@@ -42,6 +45,7 @@ export class LabelService {
     if (search) params = params.set('q', search);
     if (state) params = params.set('labelState', state);
     if (shelf) params = params.set('shelfId', shelf.id);
+    if (available) params = params.set('status', 'AVAILABLE');
     const page = await firstValueFrom(
       this.http.get<PagedModel<LabelCopyResponse>>(`/api/libraries/${library.id}/copies`, {
         params,
