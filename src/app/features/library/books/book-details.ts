@@ -25,7 +25,7 @@ import { volumeName, names, type BookListItem, type Contributor } from './book';
 import { hue } from '../../../shared/ui/hues';
 import { PeopleField } from './people-field';
 import type { CatalogFilters } from './filters/filter-panel';
-import type { Option } from '../../../shared/models';
+import { countryName, type Option } from '../../../shared/models';
 
 interface Field {
   label: string;
@@ -110,7 +110,7 @@ const groups = (b: BookListItem): Group[] => [
         filters: only(b.series && { series: option(b.series) }),
       },
       { label: 'Año', value: b.publicationYear?.toString() ?? '', icon: lucideCalendar },
-      { label: 'País', value: b.country ?? '', icon: lucideGlobe },
+      { label: 'País', value: b.country ? countryName(b.country) : '', icon: lucideGlobe },
       { label: 'Páginas', value: b.pageCount?.toString() ?? '', icon: lucideBookOpen },
     ],
   },
@@ -195,6 +195,7 @@ const groups = (b: BookListItem): Group[] => [
                   appPeopleField
                   [label]="f.label"
                   [names]="f.names"
+                  [linked]="linked()"
                   (picked)="browse(f.filters?.[$event])"
                 ></div>
               } @else {
@@ -232,8 +233,17 @@ const groups = (b: BookListItem): Group[] => [
 })
 export class BookDetails {
   readonly book = input.required<BookListItem>();
+  /**
+   * Sin él, los valores son solo texto, no llevan a la lista de libros (p. ej.
+   * en la vista previa del alta, para no dejarla sin querer).
+   */
+  readonly linked = input(true);
 
-  protected readonly groups = computed(() => groups(this.book()));
+  protected readonly groups = computed(() => {
+    const all = groups(this.book());
+    if (this.linked()) return all;
+    return all.map((g) => ({ ...g, fields: g.fields.map((f) => ({ ...f, filters: undefined })) }));
+  });
   protected readonly byColumns = BY_COLUMNS;
   protected readonly byRows = BY_ROWS;
   /**

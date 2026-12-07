@@ -135,8 +135,10 @@ export const volumeName = (v: Volume) =>
   v.volume == null ? v.name : `${v.name} ${roman(v.volume)}`;
 
 export interface BookListParams {
-  /** Solo los libros con ejemplares en ella, y los conteos, de ella. */
+  /** Los conteos de ejemplares, de ella. */
   libraryId: number;
+  /** Solo los libros con ejemplares en la biblioteca. */
+  stocked: boolean;
   search?: string;
   /** Colaborador en cualquier rol (escritor, ilustrador, traductor o editor). */
   authorId?: number;

@@ -19,6 +19,7 @@ import {
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmItemImports } from '@spartan-ng/helm/item';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
+import { countryName } from '../../../shared/models';
 import { plural } from '../../../shared/utils/plural';
 import { CopiesBadge } from '../../../shared/ui/copies-badge';
 import { type Chip, OverflowChips } from '../../../shared/ui/overflow-chips';
@@ -260,7 +261,7 @@ export class BookItem {
       { label: 'ISBN', icon: lucideBarcode, value: b.isbn ?? '', iconOnly: true },
       { label: 'Categoría', icon: lucideFolder, value: category },
       { label: 'Año', icon: lucideCalendar, value: b.publicationYear?.toString() ?? '' },
-      { label: 'País', icon: lucideMapPin, value: b.country ?? '' },
+      { label: 'País', icon: lucideMapPin, value: b.country ? countryName(b.country) : '' },
       { label: 'Páginas', icon: lucideFileText, value: b.pageCount ? `${b.pageCount} págs.` : '' },
     ].filter((s) => s.value);
   });

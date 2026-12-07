@@ -1,4 +1,12 @@
-import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import {
+  booleanAttribute,
+  Component,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
@@ -7,13 +15,23 @@ import type { LabelPart, LabelPattern } from './book';
 import { formParts, labelParts, PART_LABEL, same, valuesOf } from './label-pattern';
 
 /**
- * Lo elegido en el formulario del patrón de tejuelo de `pattern` (sin él, aún cargando). Al guardar,
- * `submit()` dice si se puede y `action()` qué hacer: crearlo si aún no tiene y se pidió, o cambiarlo
- * (con motivo) si se tocó.
+ * Lo elegido en el formulario del patrón de tejuelo de `pattern` (sin él, aún cargando), lleno
+ * con la sugerencia. Al guardar, `submit()` dice si se puede y `action()` qué hacer: crearlo
+ * si aún no tiene y se pidió, o cambiarlo (con motivo) si se tocó.
  */
 export function labelPatternForm(pattern: () => LabelPattern | undefined) {
+  const session = inject(Session);
   const initial = computed(() => valuesOf(pattern()));
-  const values = linkedSignal(initial);
+  // Si aún no tiene, el código Málaga llega vacío (no se deriva): se llena con el
+  // primero sugerido, si se puede escribir (solo bibliotecarios).
+  const values = linkedSignal(() => {
+    const p = pattern();
+    const v = initial();
+    if (!p || p.existing || session.account()?.role !== 'LIBRARIAN') return v;
+    const malaga = p.parts.find((part) => part.part === 'AUTHOR_MALAGA');
+    const first = malaga?.suggestions[0]?.id;
+    return first && !v.AUTHOR_MALAGA ? { ...v, AUTHOR_MALAGA: first } : v;
+  });
   const create = signal(false);
   const reason = signal('');
   const tried = signal(false);
@@ -60,7 +78,7 @@ export type LabelPatternForm = ReturnType<typeof labelPatternForm>;
   template: `
     @let l = pattern();
     @let f = form();
-    @if (!l.existing) {
+    @if (!l.existing && !creating()) {
       <label class="flex items-center gap-2 text-sm">
         <input
           type="checkbox"
@@ -87,8 +105,10 @@ export type LabelPatternForm = ReturnType<typeof labelPatternForm>;
             }
           </label>
           @if (p.editable) {
+            <!-- Un valor propio, solo bibliotecarios: los demás, el sugerido. -->
             <input
               hlmInput
+              [disabled]="locked || !librarian()"
               maxlength="50"
               [id]="id"
               [attr.list]="id + '-options'"
@@ -150,6 +170,8 @@ export class LabelPatternFields {
   readonly libraryName = input.required<string>();
   /** Para los ids de los campos, únicos en la página. */
   readonly idPrefix = input.required<string>();
+  /** En el alta del libro: se crea sin preguntar (con `form.create` ya puesto). */
+  readonly creating = input(false, { transform: booleanAttribute });
 
   protected readonly librarian = computed(() => this.session.account()?.role === 'LIBRARIAN');
   protected readonly parts = computed(() => formParts(this.pattern()));

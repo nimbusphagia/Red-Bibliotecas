@@ -16,7 +16,7 @@ import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
  * Nombre y valor de un dato con varias personas (escritores, ilustradores…),
  * en una línea: los nombres que caben enteros, separados por comas, y junto al
  * nombre del dato, entre paréntesis, cuántos no se ven, que los lista en un
- * tooltip. Cada nombre a la vista se puede pulsar (`picked`). Si no cabe ni el primero, se corta con «…». Para saber cuántos
+ * tooltip. Cada nombre a la vista se puede pulsar (`picked`), salvo sin `linked`. Si no cabe ni el primero, se corta con «…». Para saber cuántos
  * caben los pinta en una capa invisible y la mide cada vez que cambia el ancho
  * o los nombres.
  *
@@ -52,14 +52,18 @@ import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
       @if (names().length) {
         @for (name of shown(); track $index) {
           <span [textContent]="$index ? ', ' : ''"></span>
-          <button
-            type="button"
-            class="max-w-full truncate rounded-sm align-bottom focus-ring hover:underline"
-            [attr.aria-label]="'Ver los libros de ' + name"
-            (click)="picked.emit($index)"
-          >
+          @if (!linked()) {
             {{ name }}
-          </button>
+          } @else {
+            <button
+              type="button"
+              class="max-w-full truncate rounded-sm align-bottom focus-ring hover:underline"
+              [attr.aria-label]="'Ver los libros de ' + name"
+              (click)="picked.emit($index)"
+            >
+              {{ name }}
+            </button>
+          }
         }
       } @else {
         ---
@@ -70,6 +74,8 @@ import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 export class PeopleField {
   readonly label = input.required<string>();
   readonly names = input.required<string[]>();
+  /** Sin él, los nombres son solo texto. */
+  readonly linked = input(true);
   /** Al pulsar un nombre, su posición en `names`. */
   readonly picked = output<number>();
 

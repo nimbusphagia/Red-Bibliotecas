@@ -22,7 +22,6 @@ import { HlmDialogService } from '@spartan-ng/helm/dialog';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { EmptyState, ErrorState } from '../../../shared/ui/empty-state';
-import { hueBorder } from '../../../shared/ui/hues';
 import { StatList, type Stat } from '../../../shared/ui/stat-list';
 import { originCrumbs, setBreadcrumbs } from '../../../layout/breadcrumbs';
 import { PageHeader } from '../../../layout/page-header';
@@ -30,6 +29,7 @@ import { type BookStock, catalogOf } from './book';
 import { BookCopies } from './book-copies';
 import { BookDetails } from './book-details';
 import { BookService } from './book.service';
+import { BookTags } from './book-tags';
 import { LabelDialog, type LabelDialogData } from './label-dialog';
 import { LabelText } from './label-text';
 import { NewCopiesDialog, type NewCopiesData } from './new-copies-dialog';
@@ -37,8 +37,10 @@ import { WorkingLibrary } from '../working-library';
 
 /**
  * Página de un libro (`libros/:id`). Arriba, las migas de vuelta a la lista; en
- * la cabecera, el título con los autores, a la derecha el tejuelo (si tiene) y
- * editar (solo el tejuelo, en un diálogo, si es del catálogo compartido), y los avisos (si hay); debajo, en una fila, la tabla de ejemplares y
+ * la cabecera, el título y debajo el tejuelo (o «Sin tejuelo») con el botón que
+ * edita su patrón en un diálogo; a la derecha las cifras y editar (solo si es
+ * de la institución: los del catálogo compartido no tienen más que el tejuelo);
+ * debajo, en una fila, la tabla de ejemplares y
  * la ficha (detalles y clasificación) con los descriptores.
  */
 @Component({
@@ -48,6 +50,7 @@ import { WorkingLibrary } from '../working-library';
     ErrorState,
     BookCopies,
     BookDetails,
+    BookTags,
     HlmBadgeImports,
     HlmButtonImports,
     HlmSkeletonImports,
@@ -71,15 +74,28 @@ import { WorkingLibrary } from '../working-library';
   template: `
     <header class="flex flex-col gap-3">
       <app-page-header class="[&_h1]:text-xl" [title]="book.value()?.title ?? 'Libro'">
-        @if (label.value(); as code) {
-          <p
-            pageDescription
-            class="mt-1 flex items-center gap-1 text-xs text-muted-foreground"
-            title="Tejuelo del libro"
-          >
+        @if (label.hasValue()) {
+          @let code = label.value();
+          <p pageDescription class="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
             <ng-icon [svg]="icons.label" size="12" class="shrink-0" aria-hidden="true" />
             <span class="sr-only">Tejuelo:</span>
-            <app-label-text [text]="code" />
+            @if (code) {
+              <app-label-text title="Tejuelo del libro" [text]="code" />
+            } @else {
+              <span>Sin tejuelo</span>
+            }
+            <button
+              hlmBtn
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              class="ms-0.5 size-6 text-muted-foreground"
+              aria-label="Editar patrón de tejuelo"
+              hlmTooltip="Editar patrón de tejuelo"
+              (click)="editLabel()"
+            >
+              <ng-icon [svg]="icons.edit" size="12" />
+            </button>
           </p>
         }
         @if (catalog(); as c) {
@@ -105,20 +121,8 @@ import { WorkingLibrary } from '../working-library';
             />
             <div class="h-4 w-px bg-border" aria-hidden="true"></div>
           }
-          @if (book.value()?.shared) {
-            <button
-              hlmBtn
-              type="button"
-              variant="outline"
-              size="xs"
-              class="h-7 px-2.5"
-              [disabled]="!library.current()"
-              (click)="editLabel()"
-            >
-              <ng-icon [svg]="icons.edit" />
-              Editar
-            </button>
-          } @else {
+          <!-- Los del catálogo compartido no tienen más que el tejuelo, que se edita arriba. -->
+          @if (book.value()?.shared === false) {
             <a
               hlmBtn
               variant="outline"
@@ -177,29 +181,7 @@ import { WorkingLibrary } from '../working-library';
         <div class="flex min-h-0 min-w-0 flex-col gap-5">
           <app-book-details [book]="b" />
 
-          <!-- Todos, debajo del título; en fila, con scroll si no caben en lo que queda. -->
-          <section
-            aria-labelledby="tags-heading"
-            class="flex flex-col overflow-hidden rounded-sm border border-dashed border-foreground/25 @4xl/main:min-h-0"
-          >
-            <div class="flex h-11 shrink-0 items-center px-4">
-              <h2 id="tags-heading" class="text-sm font-medium text-muted-foreground">
-                Descriptores
-              </h2>
-            </div>
-            <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
-            @if (b.tags.length) {
-              <ul class="relative flex min-h-0 flex-wrap content-start gap-1.5 overflow-y-auto p-4">
-                @for (tag of b.tags; track tag) {
-                  <li>
-                    <span hlmBadge variant="outline" [class]="tagChip($index)">{{ tag }}</span>
-                  </li>
-                }
-              </ul>
-            } @else {
-              <p class="p-4 text-sm text-muted-foreground">Sin descriptores</p>
-            }
-          </section>
+          <app-book-tags [tags]="b.tags" />
         </div>
       </div>
     } @else {
@@ -285,8 +267,6 @@ export class BookPage {
    */
   protected readonly columns =
     'grid gap-5 @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:grid-cols-[31rem_minmax(0,1fr)]';
-  /** Como las etiquetas de la lista de libros; el borde, de un tono de la paleta. */
-  protected readonly tagChip = (i: number) => `h-6 px-2.5 font-normal ${hueBorder(i)}`;
   private readonly copies = viewChild(BookCopies);
 
   /** Pide cuántos ejemplares agregar y, si se agregaron, recarga la lista y las cifras. */
@@ -306,9 +286,9 @@ export class BookPage {
   }
 
   /**
-   * Los del catálogo compartido solo tienen el tejuelo para editar: en un
-   * diálogo, y si se guardó, recarga el de la cabecera y las cifras (cambia
-   * cuáles están desactualizados).
+   * Edita el patrón de tejuelo en un diálogo, sea el libro del catálogo
+   * compartido o de la institución; si se guardó, recarga el de la cabecera, los
+   * ejemplares y las cifras (cambia cuáles están desactualizados).
    */
   protected editLabel() {
     const bookId = this.id();
@@ -322,6 +302,7 @@ export class BookPage {
       .closed$.subscribe((saved) => {
         if (!saved) return;
         this.label.reload();
+        this.copies()?.reload();
         this.stock.reload();
       });
   }

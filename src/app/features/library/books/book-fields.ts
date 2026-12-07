@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input, linkedSignal, resource } from '@angular/core';
 import {
   disabled,
@@ -10,16 +11,18 @@ import {
   required,
   type FieldTree,
 } from '@angular/forms/signals';
+import { HlmDialogService } from '@spartan-ng/helm/dialog';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { HlmInputImports } from '@spartan-ng/helm/input';
-import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
+import { HlmNativeSelect, HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { HlmTextareaImports } from '@spartan-ng/helm/textarea';
 import { OptionList } from '../../../shared/forms/option-list';
 import { OptionSearch } from '../../../shared/forms/option-search';
-import type { Option } from '../../../shared/models';
+import { searchCountries, toCountry, type Option } from '../../../shared/models';
 import type { BookForm } from './book';
 import { BookService } from './book.service';
 import { problem, same } from './label-pattern';
+import { NewOptionDialog, type NewOptionDialogData } from './new-option-dialog';
 
 const EMPTY: BookForm = {
   title: '',
@@ -71,8 +74,6 @@ export function bookForm(initial: () => BookForm | undefined) {
     min(f.publicationYear, 1, { message: 'Entre 1 y 2100' });
     max(f.publicationYear, 2100, { message: 'Entre 1 y 2100' });
     min(f.pageCount, 1, { message: 'Debe ser mayor que 0' });
-    maxLength(f.country, 2);
-    pattern(f.country, /^[A-Za-z]{2}$/, { message: 'Código de 2 letras (AR, ES...)' });
     pattern(f.deweyNumber, /^[0-9]{3}(\.[0-9]+)?$/, { message: 'Como 863.64' });
     pattern(f.isbn, /^[0-9Xx\s-]{10,17}$/, { message: 'ISBN de 10 o 13 dígitos' });
   });
@@ -90,265 +91,337 @@ export type BookFormState = ReturnType<typeof bookForm>;
 
 /**
  * Los campos de un libro en dos columnas: detalles en la primera y clasificación
- * y descriptores en la segunda, que termina con lo que se le pase dentro. Con
- * `locked`, de solo lectura.
+ * y descriptores en la segunda. Con `locked`, de solo lectura. Con `part`,
+ * solo una de esas partes, sin tarjeta, como en los pasos del alta.
  */
 @Component({
   selector: 'app-book-fields',
   imports: [
     FormField,
     HlmFieldImports,
+    NgTemplateOutlet,
     HlmInputImports,
     HlmNativeSelectImports,
     HlmTextareaImports,
     OptionList,
     OptionSearch,
   ],
-  host: { class: 'grid items-start gap-8 @4xl/main:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]' },
+  host: { '[class]': 'part() === "all" ? columns : steps' },
   template: `
     @let f = book().model();
     @let form = book().form;
     @let locked = this.locked();
-    <div class="flex flex-col gap-8">
-      <section [class]="card" aria-labelledby="book-details">
-        <h2 id="book-details" [class]="cardTitle">Detalles</h2>
-        <div [class]="divider" aria-hidden="true"></div>
-        @if (locked) {
-          <p class="px-4 pt-4 text-sm text-muted-foreground">
-            Es un libro del catálogo compartido: sus datos no se pueden cambiar desde la
-            institución, solo su tejuelo.
-          </p>
-        }
-        <fieldset hlmFieldGroup class="gap-5 p-4" [disabled]="locked">
-          <div hlmField [forceInvalid]="!!error(form.title)">
-            <label hlmFieldLabel for="book-title">Título</label>
-            <input hlmInput id="book-title" [formField]="form.title" />
-            <hlm-field-error [forceShow]="!!error(form.title)">
-              {{ error(form.title) }}
-            </hlm-field-error>
+    @let stepped = part() !== 'all';
+
+    <ng-template #detailsFields>
+      <fieldset hlmFieldGroup class="gap-5" [disabled]="locked">
+        <!--
+          En una columna, por grupos: título y descripción, autoría y edición.
+          Por pasos, la autoría y la edición con su título.
+        -->
+        <div class="@container/fields flex flex-col gap-5">
+          <div class="flex flex-col gap-5">
+            <div hlmField [forceInvalid]="!!error(form.title)">
+              <label hlmFieldLabel for="book-title">Título</label>
+              <input hlmInput id="book-title" [formField]="form.title" />
+              <hlm-field-error [forceShow]="!!error(form.title)">
+                {{ error(form.title) }}
+              </hlm-field-error>
+            </div>
+            <div hlmField>
+              <label hlmFieldLabel for="book-description">Descripción</label>
+              <textarea
+                hlmTextarea
+                id="book-description"
+                rows="3"
+                [formField]="form.description"
+              ></textarea>
+            </div>
+          </div>
+          @if (stepped) {
+            <div [class]="groupDivider" aria-hidden="true"></div>
+          }
+          <section
+            class="flex flex-col gap-4"
+            [attr.aria-labelledby]="stepped ? 'book-authorship' : null"
+          >
+            @if (stepped) {
+              <h3 id="book-authorship" [class]="groupTitle">Autoría</h3>
+            }
+            <div class="grid gap-5 @sm/fields:grid-cols-2">
+              <app-option-list
+                label="Escritores"
+                [value]="f.writers"
+                (valueChange)="set({ writers: $event })"
+                [fetchOptions]="searchAuthors"
+                createLabel="escritor"
+                (create)="createAuthor('writers', 'Nuevo escritor', $event)"
+              />
+              <app-option-list
+                label="Ilustradores"
+                [value]="f.illustrators"
+                (valueChange)="set({ illustrators: $event })"
+                [fetchOptions]="searchAuthors"
+                createLabel="ilustrador"
+                (create)="createAuthor('illustrators', 'Nuevo ilustrador', $event)"
+              />
+              <app-option-list
+                label="Traductores"
+                [value]="f.translators"
+                (valueChange)="set({ translators: $event })"
+                [fetchOptions]="searchAuthors"
+                createLabel="traductor"
+                (create)="createAuthor('translators', 'Nuevo traductor', $event)"
+              />
+              <app-option-list
+                label="Editores"
+                [value]="f.editors"
+                (valueChange)="set({ editors: $event })"
+                [fetchOptions]="searchAuthors"
+                createLabel="editor"
+                (create)="createAuthor('editors', 'Nuevo editor', $event)"
+              />
+            </div>
+          </section>
+          @if (stepped) {
+            <div [class]="groupDivider" aria-hidden="true"></div>
+          }
+          <section
+            class="flex flex-col gap-4"
+            [attr.aria-labelledby]="stepped ? 'book-edition' : null"
+          >
+            @if (stepped) {
+              <h3 id="book-edition" [class]="groupTitle">Edición</h3>
+            }
+            <div class="flex flex-col gap-5">
+              <app-option-search
+                label="Editorial"
+                [value]="f.publisher"
+                (valueChange)="set({ publisher: $event, collection: null, collectionVolume: null })"
+                [fetchOptions]="searchPublishers"
+                [disabled]="locked"
+                createLabel="editorial"
+                (create)="createPublisher($event)"
+              />
+              <div class="grid gap-5 @sm/fields:grid-cols-[1fr_8rem]">
+                <div hlmField>
+                  <label hlmFieldLabel for="book-collection">Colección</label>
+                  <hlm-native-select
+                    #collectionSelect
+                    class="w-full"
+                    selectId="book-collection"
+                    [disabled]="locked || !f.publisher"
+                    [value]="f.collection?.id?.toString() ?? ''"
+                    (valueChange)="
+                      $event === newCollection
+                        ? createCollection(collectionSelect)
+                        : set({
+                            collection: find(collectionOptions(), $event),
+                            collectionVolume: $event ? f.collectionVolume : null,
+                          })
+                    "
+                  >
+                    <option hlmNativeSelectOption value="">Ninguna</option>
+                    @for (o of collectionOptions(); track o.id) {
+                      <option
+                        hlmNativeSelectOption
+                        [value]="o.id"
+                        [selected]="o.id === f.collection?.id"
+                      >
+                        {{ o.label }}
+                      </option>
+                    }
+                    <option hlmNativeSelectOption [value]="newCollection">Crear colección…</option>
+                  </hlm-native-select>
+                </div>
+                <div hlmField [forceInvalid]="!!error(form.collectionVolume)">
+                  <label hlmFieldLabel for="book-collection-volume">Volumen</label>
+                  <input
+                    hlmInput
+                    id="book-collection-volume"
+                    type="number"
+                    [formField]="form.collectionVolume"
+                  />
+                  <hlm-field-error [forceShow]="!!error(form.collectionVolume)">
+                    {{ error(form.collectionVolume) }}
+                  </hlm-field-error>
+                </div>
+              </div>
+              <div class="grid gap-5 @sm/fields:grid-cols-[1fr_8rem]">
+                <app-option-search
+                  label="Serie"
+                  [value]="f.series"
+                  (valueChange)="
+                    set({ series: $event, seriesVolume: $event ? f.seriesVolume : null })
+                  "
+                  [fetchOptions]="searchSeries()"
+                  [disabled]="locked || !f.writers.length"
+                  createLabel="serie"
+                  (create)="createSeries($event)"
+                />
+                <div hlmField [forceInvalid]="!!error(form.seriesVolume)">
+                  <label hlmFieldLabel for="book-series-volume">Volumen</label>
+                  <input
+                    hlmInput
+                    id="book-series-volume"
+                    type="number"
+                    [formField]="form.seriesVolume"
+                  />
+                  <hlm-field-error [forceShow]="!!error(form.seriesVolume)">
+                    {{ error(form.seriesVolume) }}
+                  </hlm-field-error>
+                </div>
+              </div>
+              <div class="grid gap-5 @md/fields:grid-cols-3">
+                <div hlmField [forceInvalid]="!!error(form.publicationYear)">
+                  <label hlmFieldLabel for="book-year">Año</label>
+                  <input hlmInput id="book-year" type="number" [formField]="form.publicationYear" />
+                  <hlm-field-error [forceShow]="!!error(form.publicationYear)">
+                    {{ error(form.publicationYear) }}
+                  </hlm-field-error>
+                </div>
+                <app-option-search
+                  label="País"
+                  [value]="country()"
+                  (valueChange)="set({ country: $event?.id ?? '' })"
+                  [fetchOptions]="searchCountries"
+                  [disabled]="locked"
+                />
+                <div hlmField [forceInvalid]="!!error(form.pageCount)">
+                  <label hlmFieldLabel for="book-pages">Páginas</label>
+                  <input hlmInput id="book-pages" type="number" [formField]="form.pageCount" />
+                  <hlm-field-error [forceShow]="!!error(form.pageCount)">
+                    {{ error(form.pageCount) }}
+                  </hlm-field-error>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </fieldset>
+    </ng-template>
+
+    <ng-template #classificationFields>
+      <fieldset hlmFieldGroup class="gap-5" [disabled]="locked">
+        <div class="grid gap-5 sm:grid-cols-2">
+          <div hlmField>
+            <label hlmFieldLabel for="book-category">Categoría</label>
+            <hlm-native-select
+              class="w-full"
+              selectId="book-category"
+              [disabled]="locked"
+              [value]="f.category?.id?.toString() ?? ''"
+              (valueChange)="set({ category: find(categoryOptions(), $event), subcategory: null })"
+            >
+              <option hlmNativeSelectOption value="">Ninguna</option>
+              @for (o of categoryOptions(); track o.id) {
+                <option hlmNativeSelectOption [value]="o.id" [selected]="o.id === f.category?.id">
+                  {{ o.label }}
+                </option>
+              }
+            </hlm-native-select>
           </div>
           <div hlmField>
-            <label hlmFieldLabel for="book-description">Descripción</label>
-            <textarea
-              hlmTextarea
-              id="book-description"
-              rows="3"
-              [formField]="form.description"
-            ></textarea>
+            <label hlmFieldLabel for="book-subcategory">Subcategoría</label>
+            <hlm-native-select
+              class="w-full"
+              selectId="book-subcategory"
+              [disabled]="locked || !f.category"
+              [value]="f.subcategory?.id?.toString() ?? ''"
+              (valueChange)="set({ subcategory: find(subcategoryOptions(), $event) })"
+            >
+              <option hlmNativeSelectOption value="">Ninguna</option>
+              @for (o of subcategoryOptions(); track o.id) {
+                <option
+                  hlmNativeSelectOption
+                  [value]="o.id"
+                  [selected]="o.id === f.subcategory?.id"
+                >
+                  {{ o.label }}
+                </option>
+              }
+            </hlm-native-select>
           </div>
-          <div class="grid gap-5 sm:grid-cols-2">
-            <app-option-list
-              label="Escritores"
-              [value]="f.writers"
-              (valueChange)="set({ writers: $event })"
-              [fetchOptions]="searchAuthors"
-            />
-            <app-option-list
-              label="Ilustradores"
-              [value]="f.illustrators"
-              (valueChange)="set({ illustrators: $event })"
-              [fetchOptions]="searchAuthors"
-            />
-            <app-option-list
-              label="Traductores"
-              [value]="f.translators"
-              (valueChange)="set({ translators: $event })"
-              [fetchOptions]="searchAuthors"
-            />
-            <app-option-list
-              label="Editores"
-              [value]="f.editors"
-              (valueChange)="set({ editors: $event })"
-              [fetchOptions]="searchAuthors"
-            />
+          <div hlmField [forceInvalid]="!!error(form.deweyNumber)">
+            <label hlmFieldLabel for="book-dewey">Dewey</label>
+            <input hlmInput id="book-dewey" placeholder="863.64" [formField]="form.deweyNumber" />
+            <hlm-field-error [forceShow]="!!error(form.deweyNumber)">
+              {{ error(form.deweyNumber) }}
+            </hlm-field-error>
           </div>
-          <app-option-search
-            label="Editorial"
-            [value]="f.publisher"
-            (valueChange)="set({ publisher: $event, collection: null, collectionVolume: null })"
-            [fetchOptions]="searchPublishers"
-            [disabled]="locked"
-          />
-          <div class="grid gap-5 sm:grid-cols-[1fr_8rem]">
-            <div hlmField>
-              <label hlmFieldLabel for="book-collection">Colección</label>
-              <hlm-native-select
-                class="w-full"
-                selectId="book-collection"
-                [disabled]="locked || !f.publisher"
-                [value]="f.collection?.id?.toString() ?? ''"
-                (valueChange)="
-                  set({
-                    collection: find(collectionOptions(), $event),
-                    collectionVolume: $event ? f.collectionVolume : null,
-                  })
-                "
-              >
-                <option hlmNativeSelectOption value="">Ninguna</option>
-                @for (o of collectionOptions(); track o.id) {
-                  <option
-                    hlmNativeSelectOption
-                    [value]="o.id"
-                    [selected]="o.id === f.collection?.id"
-                  >
-                    {{ o.label }}
-                  </option>
-                }
-              </hlm-native-select>
-            </div>
-            <div hlmField [forceInvalid]="!!error(form.collectionVolume)">
-              <label hlmFieldLabel for="book-collection-volume">Volumen</label>
-              <input
-                hlmInput
-                id="book-collection-volume"
-                type="number"
-                [formField]="form.collectionVolume"
-              />
-              <hlm-field-error [forceShow]="!!error(form.collectionVolume)">
-                {{ error(form.collectionVolume) }}
-              </hlm-field-error>
-            </div>
+          <div hlmField [forceInvalid]="!!error(form.isbn)">
+            <label hlmFieldLabel for="book-isbn">ISBN</label>
+            <input hlmInput id="book-isbn" [formField]="form.isbn" />
+            <hlm-field-error [forceShow]="!!error(form.isbn)">
+              {{ error(form.isbn) }}
+            </hlm-field-error>
           </div>
-          <div class="grid gap-5 sm:grid-cols-[1fr_8rem]">
-            <app-option-search
-              label="Serie"
-              [value]="f.series"
-              (valueChange)="set({ series: $event, seriesVolume: $event ? f.seriesVolume : null })"
-              [fetchOptions]="searchSeries()"
-              [disabled]="locked || !f.writers.length"
-            />
-            <div hlmField [forceInvalid]="!!error(form.seriesVolume)">
-              <label hlmFieldLabel for="book-series-volume">Volumen</label>
-              <input
-                hlmInput
-                id="book-series-volume"
-                type="number"
-                [formField]="form.seriesVolume"
-              />
-              <hlm-field-error [forceShow]="!!error(form.seriesVolume)">
-                {{ error(form.seriesVolume) }}
-              </hlm-field-error>
-            </div>
-          </div>
-          <div class="grid gap-5 sm:grid-cols-3">
-            <div hlmField [forceInvalid]="!!error(form.publicationYear)">
-              <label hlmFieldLabel for="book-year">Año</label>
-              <input hlmInput id="book-year" type="number" [formField]="form.publicationYear" />
-              <hlm-field-error [forceShow]="!!error(form.publicationYear)">
-                {{ error(form.publicationYear) }}
-              </hlm-field-error>
-            </div>
-            <div hlmField [forceInvalid]="!!error(form.country)">
-              <label hlmFieldLabel for="book-country">País</label>
-              <input
-                hlmInput
-                id="book-country"
-                placeholder="AR"
-                class="uppercase"
-                [formField]="form.country"
-              />
-              <hlm-field-error [forceShow]="!!error(form.country)">
-                {{ error(form.country) }}
-              </hlm-field-error>
-            </div>
-            <div hlmField [forceInvalid]="!!error(form.pageCount)">
-              <label hlmFieldLabel for="book-pages">Páginas</label>
-              <input hlmInput id="book-pages" type="number" [formField]="form.pageCount" />
-              <hlm-field-error [forceShow]="!!error(form.pageCount)">
-                {{ error(form.pageCount) }}
-              </hlm-field-error>
-            </div>
-          </div>
-        </fieldset>
-      </section>
-    </div>
+        </div>
+      </fieldset>
+    </ng-template>
 
-    <div class="flex flex-col gap-8">
-      <section [class]="card" aria-labelledby="book-classification">
-        <h2 id="book-classification" [class]="cardTitle">Clasificación</h2>
-        <div [class]="divider" aria-hidden="true"></div>
-        <fieldset hlmFieldGroup class="gap-5 p-4" [disabled]="locked">
-          <div class="grid gap-5 sm:grid-cols-2">
-            <div hlmField>
-              <label hlmFieldLabel for="book-category">Categoría</label>
-              <hlm-native-select
-                class="w-full"
-                selectId="book-category"
-                [disabled]="locked"
-                [value]="f.category?.id?.toString() ?? ''"
-                (valueChange)="
-                  set({ category: find(categoryOptions(), $event), subcategory: null })
-                "
-              >
-                <option hlmNativeSelectOption value="">Ninguna</option>
-                @for (o of categoryOptions(); track o.id) {
-                  <option hlmNativeSelectOption [value]="o.id" [selected]="o.id === f.category?.id">
-                    {{ o.label }}
-                  </option>
-                }
-              </hlm-native-select>
-            </div>
-            <div hlmField>
-              <label hlmFieldLabel for="book-subcategory">Subcategoría</label>
-              <hlm-native-select
-                class="w-full"
-                selectId="book-subcategory"
-                [disabled]="locked || !f.category"
-                [value]="f.subcategory?.id?.toString() ?? ''"
-                (valueChange)="set({ subcategory: find(subcategoryOptions(), $event) })"
-              >
-                <option hlmNativeSelectOption value="">Ninguna</option>
-                @for (o of subcategoryOptions(); track o.id) {
-                  <option
-                    hlmNativeSelectOption
-                    [value]="o.id"
-                    [selected]="o.id === f.subcategory?.id"
-                  >
-                    {{ o.label }}
-                  </option>
-                }
-              </hlm-native-select>
-            </div>
-            <div hlmField [forceInvalid]="!!error(form.deweyNumber)">
-              <label hlmFieldLabel for="book-dewey">Dewey</label>
-              <input hlmInput id="book-dewey" placeholder="863.64" [formField]="form.deweyNumber" />
-              <hlm-field-error [forceShow]="!!error(form.deweyNumber)">
-                {{ error(form.deweyNumber) }}
-              </hlm-field-error>
-            </div>
-            <div hlmField [forceInvalid]="!!error(form.isbn)">
-              <label hlmFieldLabel for="book-isbn">ISBN</label>
-              <input hlmInput id="book-isbn" [formField]="form.isbn" />
-              <hlm-field-error [forceShow]="!!error(form.isbn)">
-                {{ error(form.isbn) }}
-              </hlm-field-error>
-            </div>
-          </div>
-        </fieldset>
-      </section>
+    <ng-template #tagsFields>
+      <fieldset [disabled]="locked">
+        <app-option-list
+          label="Descriptores"
+          [value]="f.tags"
+          (valueChange)="set({ tags: $event })"
+          [fetchOptions]="searchTags"
+          createLabel="descriptor"
+          (create)="createTag($event)"
+        />
+      </fieldset>
+    </ng-template>
 
-      <section [class]="card" aria-labelledby="book-tags">
-        <h2 id="book-tags" [class]="cardTitle">Descriptores</h2>
-        <div [class]="divider" aria-hidden="true"></div>
-        <fieldset class="p-4" [disabled]="locked">
-          <app-option-list
-            label="Descriptores"
-            [value]="f.tags"
-            (valueChange)="set({ tags: $event })"
-            [fetchOptions]="searchTags"
-          />
-        </fieldset>
-      </section>
+    @switch (part()) {
+      @case ('details') {
+        <ng-container [ngTemplateOutlet]="detailsFields" />
+      }
+      @case ('classification') {
+        <ng-container [ngTemplateOutlet]="classificationFields" />
+        <ng-container [ngTemplateOutlet]="tagsFields" />
+      }
+      @default {
+        <section [class]="card" aria-labelledby="book-details">
+          <h2 id="book-details" [class]="cardTitle">Detalles</h2>
+          <div [class]="divider" aria-hidden="true"></div>
+          @if (locked) {
+            <p class="px-4 pt-4 text-sm text-muted-foreground">
+              Es un libro del catálogo compartido: sus datos no se pueden cambiar desde la
+              institución.
+            </p>
+          }
+          <div class="p-4"><ng-container [ngTemplateOutlet]="detailsFields" /></div>
+        </section>
 
-      <ng-content />
-    </div>
+        <div class="flex flex-col gap-8">
+          <section [class]="card" aria-labelledby="book-classification">
+            <h2 id="book-classification" [class]="cardTitle">Clasificación</h2>
+            <div [class]="divider" aria-hidden="true"></div>
+            <div class="p-4"><ng-container [ngTemplateOutlet]="classificationFields" /></div>
+          </section>
+
+          <section [class]="card" aria-labelledby="book-tags">
+            <h2 id="book-tags" [class]="cardTitle">Descriptores</h2>
+            <div [class]="divider" aria-hidden="true"></div>
+            <div class="p-4"><ng-container [ngTemplateOutlet]="tagsFields" /></div>
+          </section>
+        </div>
+      }
+    }
   `,
 })
 export class BookFields {
   private readonly service = inject(BookService);
+  private readonly dialog = inject(HlmDialogService);
 
   readonly book = input.required<BookFormState>();
   readonly locked = input(false);
+  /**
+   * Todo, en tarjetas, o solo una parte, sin tarjeta (para un paso del alta):
+   * los detalles o la clasificación con los descriptores.
+   */
+  readonly part = input<'all' | 'details' | 'classification'>('all');
 
   private readonly model = computed(() => this.book().model());
 
@@ -367,6 +440,99 @@ export class BookFields {
   protected find(options: Option[], id: string | null | undefined): Option | null {
     return options.find((o) => String(o.id) === id) ?? null;
   }
+
+  /**
+   * Abre el diálogo para crear una opción que no está y, si se crea, se la da a
+   * `then`.
+   */
+  private openNew(data: NewOptionDialogData, then: (created: Option) => void) {
+    this.dialog
+      .open(NewOptionDialog, { closeLabel: 'Cerrar', context: data })
+      .closed$.subscribe((created) => {
+        if (created) then(created as Option);
+      });
+  }
+
+  protected createAuthor(
+    role: 'writers' | 'illustrators' | 'translators' | 'editors',
+    title: string,
+    text: string,
+  ) {
+    this.openNew(
+      {
+        title,
+        text,
+        person: true,
+        create: ({ first, last }) =>
+          this.service.createAuthor({ firstName: first, lastName: last }),
+      },
+      (author) => this.set({ [role]: [...this.model()[role], author] }),
+    );
+  }
+
+  protected createTag(text: string) {
+    this.openNew(
+      {
+        title: 'Nuevo descriptor',
+        text,
+        person: false,
+        create: ({ first }) => this.service.createTag(first),
+      },
+      (tag) => this.set({ tags: [...this.model().tags, tag] }),
+    );
+  }
+
+  protected createPublisher(text: string) {
+    this.openNew(
+      {
+        title: 'Nueva editorial',
+        text,
+        person: false,
+        create: ({ first }) => this.service.createPublisher(first),
+      },
+      (publisher) => this.set({ publisher, collection: null, collectionVolume: null }),
+    );
+  }
+
+  /** En el select de colección, la opción «Crear colección…». */
+  protected readonly newCollection = 'new';
+
+  /** El select vuelve a la colección elegida: la creada se elige al volver del diálogo. */
+  protected createCollection(select: HlmNativeSelect) {
+    const publisher = this.model().publisher;
+    select.value.set(this.model().collection?.id?.toString() ?? '');
+    if (!publisher) return;
+    this.openNew(
+      {
+        title: 'Nueva colección',
+        text: '',
+        person: false,
+        create: ({ first }) => this.service.createCollection(publisher.id, first),
+      },
+      (collection) => {
+        this.set({ collection });
+        this.collections.reload();
+      },
+    );
+  }
+
+  protected createSeries(text: string) {
+    const authorId = this.authorId();
+    if (authorId === undefined) return;
+    this.openNew(
+      {
+        title: 'Nueva serie',
+        text,
+        person: false,
+        create: ({ first }) => this.service.createSeries(authorId, first),
+      },
+      (series) => this.set({ series }),
+    );
+  }
+
+  /** El país se guarda como su código ISO de 2 letras. */
+  protected readonly country = computed(() => toCountry(this.model().country));
+  protected readonly searchCountries = searchCountries;
 
   protected readonly searchAuthors = (s: string) => this.service.searchAuthors(s);
   protected readonly searchPublishers = (s: string) => this.service.searchPublishers(s);
@@ -406,6 +572,14 @@ export class BookFields {
     withChosen(this.subcategories.value(), this.model().subcategory),
   );
 
+  /** Detalles en una columna y clasificación y descriptores en la otra. */
+  protected readonly columns =
+    'grid items-start gap-8 @4xl/main:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]';
+  /** Una parte sola, en una columna que crece hacia abajo. */
+  protected readonly steps = 'flex flex-col gap-5';
+  /** Por pasos, cada grupo de los detalles con su título y una línea antes. */
+  protected readonly groupTitle = 'text-sm font-medium';
+  protected readonly groupDivider = 'h-px shrink-0 bg-border';
   protected readonly card = 'flex flex-col rounded-md border bg-card';
   protected readonly cardTitle = 'px-4 py-3.5 text-base font-medium';
   protected readonly divider = 'mx-4 h-px shrink-0 bg-border';
