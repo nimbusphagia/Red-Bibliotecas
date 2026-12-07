@@ -1,5 +1,4 @@
-import { HttpClient } from '@angular/common/http';
-import { Component, computed, inject, Injector, input, resource } from '@angular/core';
+import { Component, computed, inject, Injector, input } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
 import {
   lucideChevronsUpDown,
@@ -9,7 +8,6 @@ import {
 } from '@ng-icons/lucide';
 import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
 import { HlmSidebarHeader, HlmSidebarService } from '@spartan-ng/helm/sidebar';
-import { firstValueFrom } from 'rxjs';
 import { Session } from '../../core/auth/session';
 import type { AreaNav } from '../nav';
 
@@ -90,21 +88,14 @@ import type { AreaNav } from '../nav';
 export class SidebarBrand {
   readonly nav = input.required<AreaNav>();
 
-  private readonly http = inject(HttpClient);
   private readonly session = inject(Session);
   private readonly injector = inject(Injector);
   protected readonly sidebar = inject(HlmSidebarService);
 
-  /** La institución de la cuenta; las cuentas de plataforma no tienen. */
-  private readonly institution = resource({
-    params: () => this.session.account()?.institutionId ?? undefined,
-    loader: ({ params }) =>
-      firstValueFrom(this.http.get<{ name: string }>(`/api/institutions/${params}`)),
+  protected readonly title = computed(() => {
+    const institution = this.session.institution;
+    return (institution.hasValue() && institution.value().name) || 'Red de Bibliotecas';
   });
-
-  protected readonly title = computed(
-    () => (this.institution.hasValue() && this.institution.value().name) || 'Red de Bibliotecas',
-  );
 
   /** Servicio del lugar en el que se trabaja, si el área lo tiene. */
   protected readonly place = computed(() => {

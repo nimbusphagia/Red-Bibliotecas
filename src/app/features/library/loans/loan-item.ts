@@ -21,10 +21,13 @@ import { LOAN_STATUSES, type Loan } from './loan';
     <div
       hlmItem
       variant="outline"
-      class="relative items-stretch rounded-sm bg-card p-4"
+      class="relative items-stretch rounded-sm bg-card"
+      [class.p-4]="!compact()"
+      [class.px-4]="compact()"
+      [class.py-4]="compact()"
       [class]="selected() ? 'border-primary' : 'border-foreground/15 hover:border-foreground/35'"
     >
-      <div hlmItemContent class="min-w-0 gap-3">
+      <div hlmItemContent class="min-w-0" [class]="compact() ? 'gap-2' : 'gap-3'">
         <div class="flex min-w-0 items-center gap-1.5">
           <!-- El botón cubre toda la tarjeta. -->
           <button
@@ -41,7 +44,10 @@ import { LOAN_STATUSES, type Loan } from './loan';
           <app-status-badge name="Estado" [status]="statuses[l.status]" />
         </div>
 
-        <ul class="flex min-w-0 flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+        <ul
+          class="flex min-w-0 gap-x-4 gap-y-1.5 text-xs text-muted-foreground"
+          [class]="compact() ? 'overflow-hidden whitespace-nowrap' : 'flex-wrap'"
+        >
           @for (f of facts(); track f.label) {
             <li class="flex items-center gap-1.5" [title]="f.label">
               <ng-icon [svg]="f.icon" class="shrink-0" aria-hidden="true" />
@@ -57,6 +63,8 @@ import { LOAN_STATUSES, type Loan } from './loan';
 export class LoanItem {
   readonly loan = input.required<Loan>();
   readonly selected = input(false);
+  /** Más baja, con los datos en una sola línea, para listas cortas como la del inicio. */
+  readonly compact = input(false);
   readonly picked = output<void>();
 
   protected readonly statuses = LOAN_STATUSES;

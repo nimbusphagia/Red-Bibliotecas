@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { LIBRARY_NAV } from './navigation';
 
-const home = () => import('./library-home').then((m) => m.LibraryHome);
+const home = () => import('./home/home-page').then((m) => m.HomePage);
 
 /** Bibliotecarios y staff de una institución. */
 export const libraryRoutes: Routes = [
