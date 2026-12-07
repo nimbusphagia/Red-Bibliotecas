@@ -22,11 +22,11 @@ import { debounced } from '../utils/debounced';
         hlmBadge
         type="button"
         variant="outline"
-        class="h-7 max-w-full px-2.5 hover:bg-accent hover:text-accent-foreground"
+        class="h-7 max-w-full border-primary/60 px-2.5 hover:bg-accent hover:text-accent-foreground"
         [attr.aria-label]="'Quitar filtro ' + name() + ': ' + selected.label"
         (click)="cleared.emit()"
       >
-        <ng-icon [svg]="icons.remove" class="text-muted-foreground" aria-hidden="true" />
+        <ng-icon [svg]="icon() ?? icons.remove" class="text-muted-foreground" aria-hidden="true" />
         <span class="text-muted-foreground">{{ name() }}:</span>
         <span class="truncate">{{ selected.label }}</span>
       </button>
@@ -94,6 +94,8 @@ export class QuickFilter {
   readonly fetchOptions = input.required<(search: string) => Promise<Option[]>>();
   /** Aviso en lugar de las opciones, p. ej. si depende de otro filtro sin poner. */
   readonly emptyText = input<string>();
+  /** Icono del dato filtrado, en lugar de la equis, con el filtro aplicado. */
+  readonly icon = input<string>();
   readonly picked = output<Option>();
   readonly cleared = output<void>();
 
