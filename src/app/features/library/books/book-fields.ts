@@ -111,14 +111,15 @@ export type BookFormState = ReturnType<typeof bookForm>;
     @let f = book().model();
     @let form = book().form;
     @let locked = this.locked();
+    @let stepped = part() !== 'all';
 
     <ng-template #detailsFields>
       <fieldset hlmFieldGroup class="gap-5" [disabled]="locked">
-        <!-- Por pasos, sus campos en dos columnas si caben. -->
-        <div
-          class="grid gap-5"
-          [class]="part() === 'all' ? '' : '@2xl/fields:grid-cols-2 @2xl/fields:gap-x-8'"
-        >
+        <!--
+          En una columna, por grupos: título y descripción, autoría y edición.
+          Por pasos, la autoría y la edición con su título.
+        -->
+        <div class="@container/fields flex flex-col gap-5">
           <div class="flex flex-col gap-5">
             <div hlmField [forceInvalid]="!!error(form.title)">
               <label hlmFieldLabel for="book-title">Título</label>
@@ -136,7 +137,18 @@ export type BookFormState = ReturnType<typeof bookForm>;
                 [formField]="form.description"
               ></textarea>
             </div>
-            <div class="grid gap-5 sm:grid-cols-2">
+          </div>
+          @if (stepped) {
+            <div [class]="groupDivider" aria-hidden="true"></div>
+          }
+          <section
+            class="flex flex-col gap-4"
+            [attr.aria-labelledby]="stepped ? 'book-authorship' : null"
+          >
+            @if (stepped) {
+              <h3 id="book-authorship" [class]="groupTitle">Autoría</h3>
+            }
+            <div class="grid gap-5 @sm/fields:grid-cols-2">
               <app-option-list
                 label="Escritores"
                 [value]="f.writers"
@@ -170,110 +182,121 @@ export type BookFormState = ReturnType<typeof bookForm>;
                 (create)="createAuthor('editors', 'Nuevo editor', $event)"
               />
             </div>
-          </div>
-          <div class="flex flex-col gap-5">
-            <app-option-search
-              label="Editorial"
-              [value]="f.publisher"
-              (valueChange)="set({ publisher: $event, collection: null, collectionVolume: null })"
-              [fetchOptions]="searchPublishers"
-              [disabled]="locked"
-              createLabel="editorial"
-              (create)="createPublisher($event)"
-            />
-            <div class="grid gap-5 sm:grid-cols-[1fr_8rem]">
-              <div hlmField>
-                <label hlmFieldLabel for="book-collection">Colección</label>
-                <hlm-native-select
-                  #collectionSelect
-                  class="w-full"
-                  selectId="book-collection"
-                  [disabled]="locked || !f.publisher"
-                  [value]="f.collection?.id?.toString() ?? ''"
-                  (valueChange)="
-                    $event === newCollection
-                      ? createCollection(collectionSelect)
-                      : set({
-                          collection: find(collectionOptions(), $event),
-                          collectionVolume: $event ? f.collectionVolume : null,
-                        })
-                  "
-                >
-                  <option hlmNativeSelectOption value="">Ninguna</option>
-                  @for (o of collectionOptions(); track o.id) {
-                    <option
-                      hlmNativeSelectOption
-                      [value]="o.id"
-                      [selected]="o.id === f.collection?.id"
-                    >
-                      {{ o.label }}
-                    </option>
-                  }
-                  <option hlmNativeSelectOption [value]="newCollection">Crear colección…</option>
-                </hlm-native-select>
-              </div>
-              <div hlmField [forceInvalid]="!!error(form.collectionVolume)">
-                <label hlmFieldLabel for="book-collection-volume">Volumen</label>
-                <input
-                  hlmInput
-                  id="book-collection-volume"
-                  type="number"
-                  [formField]="form.collectionVolume"
-                />
-                <hlm-field-error [forceShow]="!!error(form.collectionVolume)">
-                  {{ error(form.collectionVolume) }}
-                </hlm-field-error>
-              </div>
-            </div>
-            <div class="grid gap-5 sm:grid-cols-[1fr_8rem]">
+          </section>
+          @if (stepped) {
+            <div [class]="groupDivider" aria-hidden="true"></div>
+          }
+          <section
+            class="flex flex-col gap-4"
+            [attr.aria-labelledby]="stepped ? 'book-edition' : null"
+          >
+            @if (stepped) {
+              <h3 id="book-edition" [class]="groupTitle">Edición</h3>
+            }
+            <div class="flex flex-col gap-5">
               <app-option-search
-                label="Serie"
-                [value]="f.series"
-                (valueChange)="
-                  set({ series: $event, seriesVolume: $event ? f.seriesVolume : null })
-                "
-                [fetchOptions]="searchSeries()"
-                [disabled]="locked || !f.writers.length"
-                createLabel="serie"
-                (create)="createSeries($event)"
-              />
-              <div hlmField [forceInvalid]="!!error(form.seriesVolume)">
-                <label hlmFieldLabel for="book-series-volume">Volumen</label>
-                <input
-                  hlmInput
-                  id="book-series-volume"
-                  type="number"
-                  [formField]="form.seriesVolume"
-                />
-                <hlm-field-error [forceShow]="!!error(form.seriesVolume)">
-                  {{ error(form.seriesVolume) }}
-                </hlm-field-error>
-              </div>
-            </div>
-            <div class="grid gap-5 sm:grid-cols-3">
-              <div hlmField [forceInvalid]="!!error(form.publicationYear)">
-                <label hlmFieldLabel for="book-year">Año</label>
-                <input hlmInput id="book-year" type="number" [formField]="form.publicationYear" />
-                <hlm-field-error [forceShow]="!!error(form.publicationYear)">
-                  {{ error(form.publicationYear) }}
-                </hlm-field-error>
-              </div>
-              <app-option-search
-                label="País"
-                [value]="country()"
-                (valueChange)="set({ country: $event?.id ?? '' })"
-                [fetchOptions]="searchCountries"
+                label="Editorial"
+                [value]="f.publisher"
+                (valueChange)="set({ publisher: $event, collection: null, collectionVolume: null })"
+                [fetchOptions]="searchPublishers"
                 [disabled]="locked"
+                createLabel="editorial"
+                (create)="createPublisher($event)"
               />
-              <div hlmField [forceInvalid]="!!error(form.pageCount)">
-                <label hlmFieldLabel for="book-pages">Páginas</label>
-                <input hlmInput id="book-pages" type="number" [formField]="form.pageCount" />
-                <hlm-field-error [forceShow]="!!error(form.pageCount)">
-                  {{ error(form.pageCount) }}
-                </hlm-field-error>
+              <div class="grid gap-5 @sm/fields:grid-cols-[1fr_8rem]">
+                <div hlmField>
+                  <label hlmFieldLabel for="book-collection">Colección</label>
+                  <hlm-native-select
+                    #collectionSelect
+                    class="w-full"
+                    selectId="book-collection"
+                    [disabled]="locked || !f.publisher"
+                    [value]="f.collection?.id?.toString() ?? ''"
+                    (valueChange)="
+                      $event === newCollection
+                        ? createCollection(collectionSelect)
+                        : set({
+                            collection: find(collectionOptions(), $event),
+                            collectionVolume: $event ? f.collectionVolume : null,
+                          })
+                    "
+                  >
+                    <option hlmNativeSelectOption value="">Ninguna</option>
+                    @for (o of collectionOptions(); track o.id) {
+                      <option
+                        hlmNativeSelectOption
+                        [value]="o.id"
+                        [selected]="o.id === f.collection?.id"
+                      >
+                        {{ o.label }}
+                      </option>
+                    }
+                    <option hlmNativeSelectOption [value]="newCollection">Crear colección…</option>
+                  </hlm-native-select>
+                </div>
+                <div hlmField [forceInvalid]="!!error(form.collectionVolume)">
+                  <label hlmFieldLabel for="book-collection-volume">Volumen</label>
+                  <input
+                    hlmInput
+                    id="book-collection-volume"
+                    type="number"
+                    [formField]="form.collectionVolume"
+                  />
+                  <hlm-field-error [forceShow]="!!error(form.collectionVolume)">
+                    {{ error(form.collectionVolume) }}
+                  </hlm-field-error>
+                </div>
+              </div>
+              <div class="grid gap-5 @sm/fields:grid-cols-[1fr_8rem]">
+                <app-option-search
+                  label="Serie"
+                  [value]="f.series"
+                  (valueChange)="
+                    set({ series: $event, seriesVolume: $event ? f.seriesVolume : null })
+                  "
+                  [fetchOptions]="searchSeries()"
+                  [disabled]="locked || !f.writers.length"
+                  createLabel="serie"
+                  (create)="createSeries($event)"
+                />
+                <div hlmField [forceInvalid]="!!error(form.seriesVolume)">
+                  <label hlmFieldLabel for="book-series-volume">Volumen</label>
+                  <input
+                    hlmInput
+                    id="book-series-volume"
+                    type="number"
+                    [formField]="form.seriesVolume"
+                  />
+                  <hlm-field-error [forceShow]="!!error(form.seriesVolume)">
+                    {{ error(form.seriesVolume) }}
+                  </hlm-field-error>
+                </div>
+              </div>
+              <div class="grid gap-5 @md/fields:grid-cols-3">
+                <div hlmField [forceInvalid]="!!error(form.publicationYear)">
+                  <label hlmFieldLabel for="book-year">Año</label>
+                  <input hlmInput id="book-year" type="number" [formField]="form.publicationYear" />
+                  <hlm-field-error [forceShow]="!!error(form.publicationYear)">
+                    {{ error(form.publicationYear) }}
+                  </hlm-field-error>
+                </div>
+                <app-option-search
+                  label="País"
+                  [value]="country()"
+                  (valueChange)="set({ country: $event?.id ?? '' })"
+                  [fetchOptions]="searchCountries"
+                  [disabled]="locked"
+                />
+                <div hlmField [forceInvalid]="!!error(form.pageCount)">
+                  <label hlmFieldLabel for="book-pages">Páginas</label>
+                  <input hlmInput id="book-pages" type="number" [formField]="form.pageCount" />
+                  <hlm-field-error [forceShow]="!!error(form.pageCount)">
+                    {{ error(form.pageCount) }}
+                  </hlm-field-error>
+                </div>
               </div>
             </div>
-          </div>
+          </section>
         </div>
       </fieldset>
     </ng-template>
@@ -552,8 +575,11 @@ export class BookFields {
   /** Detalles en una columna y clasificación y descriptores en la otra. */
   protected readonly columns =
     'grid items-start gap-8 @4xl/main:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]';
-  /** Una parte sola: sus campos en dos columnas según el ancho que tenga. */
-  protected readonly steps = 'flex flex-col gap-5 @container/fields';
+  /** Una parte sola, en una columna que crece hacia abajo. */
+  protected readonly steps = 'flex flex-col gap-5';
+  /** Por pasos, cada grupo de los detalles con su título y una línea antes. */
+  protected readonly groupTitle = 'text-sm font-medium';
+  protected readonly groupDivider = 'h-px shrink-0 bg-border';
   protected readonly card = 'flex flex-col rounded-md border bg-card';
   protected readonly cardTitle = 'px-4 py-3.5 text-base font-medium';
   protected readonly divider = 'mx-4 h-px shrink-0 bg-border';

@@ -206,7 +206,7 @@ const toPreview = (f: BookForm): BookListItem => ({
       </section>
 
       <!-- La ficha con lo que se lleva escrito, sin enlaces para no dejar el alta. -->
-      <div class="flex min-h-0 min-w-0 flex-col gap-5">
+      <div class="flex min-h-0 min-w-0 flex-col gap-5 @4xl/main:overflow-y-auto">
         <app-book-details [book]="preview()" [linked]="false" />
         <app-book-tags [tags]="preview().tags" />
       </div>
@@ -334,5 +334,5 @@ export class NewBookPage {
 
   /** Como en la página del libro: el formulario donde van los ejemplares, más ancho. */
   protected readonly columns =
-    'grid gap-5 @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:grid-cols-[31rem_minmax(0,1fr)]';
+    'grid gap-5 @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:grid-cols-[31rem_minmax(0,1fr)] @4xl/main:grid-rows-[minmax(0,1fr)]';
 }
