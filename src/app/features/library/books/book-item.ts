@@ -3,17 +3,20 @@ import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
   lucideBarcode,
+  lucideBookmark,
   lucideBrush,
   lucideBuilding2,
   lucideCalendar,
   lucideFileText,
   lucideFolder,
+  lucideHammer,
   lucideHash,
   lucideLanguages,
   lucideLayers,
   lucideLibrary,
   lucideMapPin,
   lucidePencil,
+  lucideRefreshCw,
   lucideUserPen,
 } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
@@ -22,10 +25,20 @@ import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { countryName } from '../../../shared/models';
 import { plural } from '../../../shared/utils/plural';
 import { CopiesBadge } from '../../../shared/ui/copies-badge';
-import { type Chip, OverflowChips } from '../../../shared/ui/overflow-chips';
+import { hueText } from '../../../shared/ui/hues';
 import { OverflowRow } from '../../../shared/ui/overflow-row';
 import { catalogOf, volumeName, names, type BookListItem, type Contributor } from './book';
 import type { CatalogFilters } from './filters/filter-panel';
+
+/** Dato de la última fila. */
+interface Spec {
+  label: string;
+  value: string;
+  icon: string;
+  iconOnly?: boolean;
+  /** Tono de la paleta, el mismo que el dato tiene en la ficha (o el descriptor en los suyos). */
+  hue: number;
+}
 
 /**
  * Tarjeta de la lista de libros, siempre de tres líneas; el título lleva a la
@@ -33,7 +46,7 @@ import type { CatalogFilters } from './filters/filter-panel';
  * ejemplares y el catálogo; debajo, los colaboradores (uno por rol y cuántos
  * más hay) y demás datos con iconos y, tras una línea, la categoría, los datos
  * de la edición y las etiquetas. Lo que no cabe en cada línea se cuenta en un
- * `+n`.
+ * `+n`; los avisos, con el icono de su estado y el número.
  */
 @Component({
   selector: 'app-book-item',
@@ -43,7 +56,6 @@ import type { CatalogFilters } from './filters/filter-panel';
     HlmItemImports,
     HlmTooltipImports,
     NgIcon,
-    OverflowChips,
     OverflowRow,
     RouterLink,
   ],
@@ -57,20 +69,31 @@ import type { CatalogFilters } from './filters/filter-panel';
     >
       <div hlmItemContent class="min-w-0 gap-3">
         <!--
-          El título se encoge a la par que los avisos; los ejemplares y el catálogo
-          no. Los avisos van pegados a la derecha, antes de los ejemplares y
-          el catálogo: si al compactarse les sobra sitio, queda entre ellos y el título.
+          Solo el título se encoge. Los avisos van pegados a la derecha, antes de
+          los ejemplares y el catálogo.
         -->
         <div class="flex min-w-0 items-center gap-1.5">
           <a
-            class="min-w-0 truncate rounded-sm text-sm font-medium focus-ring hover:underline"
+            class="min-w-0 truncate rounded-sm text-base font-medium focus-ring hover:underline"
             [title]="b.title"
             [routerLink]="['/libros', b.id]"
           >
             {{ b.title }}
           </a>
-          @if (alerts().length) {
-            <app-overflow-chips class="ms-auto justify-end" [chips]="alerts()" />
+          @for (a of alerts(); track a.label; let first = $first) {
+            <span
+              hlmBadge
+              variant="outline"
+              class="tabular-nums"
+              tabindex="0"
+              [class]="a.border + ' ' + a.color"
+              [class.ms-auto]="first"
+              [hlmTooltip]="a.label"
+            >
+              <ng-icon [svg]="a.icon" aria-hidden="true" />
+              <span aria-hidden="true">{{ a.count }}</span>
+              <span class="sr-only">{{ a.label }}</span>
+            </span>
           }
           @if (b.copies !== null) {
             <app-copies-badge [class.ms-auto]="!alerts().length" [count]="b.copies" />
@@ -166,44 +189,35 @@ import type { CatalogFilters } from './filters/filter-panel';
         </ul>
 
         <div class="mt-auto border-t pt-3">
-          <ul appOverflowRow class="gap-1.5">
-            @for (s of specs(); track s.label) {
+          <!-- Algo más estrecha que la tarjeta: el +n sale antes de llegar al borde. -->
+          <ul appOverflowRow class="me-10 gap-1.5">
+            @for (s of specs(); track $index) {
               <li class="flex min-w-0">
                 @if (s.iconOnly) {
                   <span
                     hlmBadge
                     variant="outline"
-                    class="h-6 rounded-full px-2 font-normal text-muted-foreground"
+                    class="h-6 rounded-full px-2 font-normal"
                     tabindex="0"
+                    [class]="tone(s.hue)"
                     [attr.aria-label]="s.label + ': ' + s.value"
                     [hlmTooltip]="s.label + ': ' + s.value"
                   >
-                    <ng-icon [svg]="s.icon" aria-hidden="true" />
+                    <ng-icon [svg]="s.icon" class="opacity-60" aria-hidden="true" />
                   </span>
                 } @else {
                   <span
                     hlmBadge
                     variant="outline"
-                    class="h-6 min-w-0 shrink rounded-full px-2.5 font-normal text-muted-foreground tabular-nums"
+                    class="h-6 min-w-0 shrink rounded-full px-2.5 font-normal tabular-nums"
+                    [class]="tone(s.hue)"
                     [title]="s.label"
                   >
-                    <ng-icon [svg]="s.icon" aria-hidden="true" />
+                    <ng-icon [svg]="s.icon" class="opacity-60" aria-hidden="true" />
                     <span class="sr-only">{{ s.label }}:</span>
-                    <span class="truncate">{{ s.value }}</span>
+                    <span class="truncate text-muted-foreground">{{ s.value }}</span>
                   </span>
                 }
-              </li>
-            }
-            @for (tag of b.tags; track tag) {
-              <li class="flex min-w-0">
-                <span
-                  hlmBadge
-                  variant="outline"
-                  class="h-6 min-w-0 shrink rounded-full px-2.5 font-normal text-muted-foreground"
-                  [title]="tag"
-                >
-                  <span class="truncate">{{ tag }}</span>
-                </span>
               </li>
             }
           </ul>
@@ -215,6 +229,12 @@ import type { CatalogFilters } from './filters/filter-panel';
 export class BookItem {
   readonly book = input.required<BookListItem>();
   protected readonly catalogOf = catalogOf;
+  /**
+   * Borde e icono de un tono de la paleta, sin su fondo y algo apagados (el borde,
+   * del color del texto del chip, que el icono hereda),
+   * y el texto con su color de siempre.
+   */
+  protected readonly tone = (i: number) => `${hueText(i)} border-current/25`;
   /** Filtro que pide al pulsar un autor, la editorial, la serie o la colección. */
   readonly filterBy = output<Partial<CatalogFilters>>();
 
@@ -252,18 +272,27 @@ export class BookItem {
 
   /**
    * Abajo tras una línea: el ISBN al inicio, solo con el icono y «ISBN: número» en
-   * el tooltip, y luego la categoría y los datos de la edición.
+   * el tooltip, la categoría, el año y el país; luego los descriptores y, al
+   * final, las páginas. Lo que no cabe cae en el `+n`. Cada chip, con el borde y
+   * el icono del tono que el dato tiene en la ficha, o el descriptor en los suyos.
    */
   protected readonly specs = computed(() => {
     const b = this.book();
     const category = [b.category?.name, b.subcategory?.name].filter(Boolean).join(' › ');
-    return [
-      { label: 'ISBN', icon: lucideBarcode, value: b.isbn ?? '', iconOnly: true },
-      { label: 'Categoría', icon: lucideFolder, value: category },
-      { label: 'Año', icon: lucideCalendar, value: b.publicationYear?.toString() ?? '' },
-      { label: 'País', icon: lucideMapPin, value: b.country ? countryName(b.country) : '' },
-      { label: 'Páginas', icon: lucideFileText, value: b.pageCount ? `${b.pageCount} págs.` : '' },
-    ].filter((s) => s.value);
+    const specs: Spec[] = [
+      { label: 'ISBN', icon: lucideBarcode, value: b.isbn ?? '', iconOnly: true, hue: 3 },
+      { label: 'Categoría', icon: lucideFolder, value: category, hue: 0 },
+      { label: 'Año', icon: lucideCalendar, value: b.publicationYear?.toString() ?? '', hue: 7 },
+      { label: 'País', icon: lucideMapPin, value: b.country ? countryName(b.country) : '', hue: 8 },
+      ...b.tags.map((value, hue) => ({ label: 'Descriptor', icon: lucideBookmark, value, hue })),
+      {
+        label: 'Páginas',
+        icon: lucideFileText,
+        value: b.pageCount ? `${b.pageCount} págs.` : '',
+        hue: 9,
+      },
+    ];
+    return specs.filter((s) => s.value);
   });
 
   protected readonly writers = computed(() => names(this.book().writers));
@@ -271,28 +300,27 @@ export class BookItem {
     const s = this.book().series;
     return s ? volumeName(s) : '';
   });
-  /** Avisos, junto al título. */
+  /**
+   * Avisos, junto al título: el icono del estado y el número, del color del estado; el
+   * estado, en el tooltip. Sin los que están a 0.
+   */
   protected readonly alerts = computed(() => {
     const b = this.book();
-    const chips: Chip[] = [];
-    if (b.damagedCopies) {
-      chips.push({
+    return [
+      {
+        count: b.damagedCopies,
         label: plural(b.damagedCopies, 'dañado', 'dañados'),
-        short: `${b.damagedCopies}`,
-        variant: 'outline',
-        class: 'gap-1.5 border-damaged/50 text-muted-foreground',
-        dot: 'bg-damaged',
-      });
-    }
-    if (b.outdatedLabels) {
-      chips.push({
+        icon: lucideHammer,
+        border: 'border-damaged/50 bg-damaged/5',
+        color: 'text-damaged',
+      },
+      {
+        count: b.outdatedLabels,
         label: plural(b.outdatedLabels, 'desactualizado', 'desactualizados'),
-        short: `${b.outdatedLabels}`,
-        variant: 'outline',
-        class: 'gap-1.5 border-outdated/50 text-muted-foreground',
-        dot: 'bg-outdated',
-      });
-    }
-    return chips;
+        icon: lucideRefreshCw,
+        border: 'border-outdated/50 bg-outdated/5',
+        color: 'text-outdated',
+      },
+    ].filter((a) => a.count);
   });
 }
