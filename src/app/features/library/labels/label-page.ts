@@ -133,9 +133,13 @@ const PANEL_FILTERS: {
               <li class="flex">
                 <app-filter-button [count]="activeFilters()" (opened)="openFilters()" />
               </li>
+              <!--
+                Con el buscador en la misma línea y poco ancho (el menú lateral expandido), «Todos»
+                no cabe: se oculta y se vuelve a todos pulsando otra vez el filtro activo.
+              -->
               @for (filter of inlineFilters; track filter.label) {
                 @let pressed = filters().state === filter.state;
-                <li class="flex">
+                <li [class]="filter.state ? 'flex' : 'flex @2xl:@max-3xl:hidden'">
                   <button
                     hlmBadge
                     type="button"
@@ -143,7 +147,7 @@ const PANEL_FILTERS: {
                     appToggleChip
                     [pressed]="pressed"
                     [attr.aria-pressed]="pressed"
-                    (click)="applyFilter({ state: filter.state })"
+                    (click)="applyFilter({ state: pressed ? undefined : filter.state })"
                   >
                     {{ filter.label }}
                   </button>
