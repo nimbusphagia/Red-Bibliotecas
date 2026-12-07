@@ -11,7 +11,6 @@ import {
   lucideLibrary,
   lucidePenLine,
   lucidePlus,
-  lucideRefreshCw,
   lucideTags,
 } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
@@ -40,7 +39,7 @@ import {
   type FilterPanelData,
 } from './filters/filter-panel';
 
-type QuickKey = 'author' | 'publisher' | 'category' | 'subcategory';
+type QuickKey = 'author' | 'category' | 'subcategory';
 
 /** Nombre de cada filtro en la barra de filtros aplicados. */
 const FILTER_NAMES: [keyof CatalogFilters, string][] = [
@@ -233,7 +232,6 @@ export class BookList {
     fetch: (search: string) => Promise<Option[]>;
   }[] = [
     { key: 'author', name: 'Autor', fetch: (s) => this.service.searchAuthors(s) },
-    { key: 'publisher', name: 'Editorial', fetch: (s) => this.service.searchPublishers(s) },
     { key: 'category', name: 'Categoría', fetch: (s) => this.categoryOptions(s) },
     { key: 'subcategory', name: 'Subcategoría', fetch: (s) => this.subcategoryOptions(s) },
   ];
@@ -258,7 +256,6 @@ export class BookList {
       ...f,
       [key]: value,
       ...(key === 'author' && { series: undefined }),
-      ...(key === 'publisher' && { collection: undefined }),
       ...(key === 'category' && { subcategory: undefined }),
     }));
   }
@@ -271,7 +268,6 @@ export class BookList {
   protected readonly statCards: Stat<keyof CatalogStats>[] = [
     { key: 'books', label: 'Libros', icon: lucideLibrary },
     { key: 'copies', label: 'Ejemplares', icon: lucideBookCopy },
-    { key: 'outdatedLabels', label: 'Tejuelos desactualizados', icon: lucideRefreshCw },
     { key: 'damaged', label: 'Dañados', icon: lucideHammer },
   ];
 

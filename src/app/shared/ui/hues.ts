@@ -21,3 +21,6 @@ export const hue = (i: number) => HUES[i % HUES.length];
 
 /** Como `hue`, pero solo el borde: el fondo y el texto quedan con su color. */
 export const hueBorder = (i: number) => hue(i).split(' ')[0];
+
+/** Como `hue`, pero solo el texto, p. ej. para el envoltorio de un icono. */
+export const hueText = (i: number) => hue(i).split(' ')[2];

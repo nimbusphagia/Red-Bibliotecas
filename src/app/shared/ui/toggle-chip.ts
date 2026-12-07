@@ -15,7 +15,8 @@ export class ToggleChip {
     classes(() => [
       'h-7 px-2.5 hover:bg-accent hover:text-accent-foreground',
       this.pressed()
-        ? 'border-primary bg-accent text-accent-foreground'
+        ? // Más oscuro que el hover de los sin marcar, para que el texto claro contraste.
+          'border-primary bg-secondary text-secondary-foreground hover:bg-secondary hover:text-secondary-foreground'
         : this.invalid()
           ? 'border-destructive text-foreground/80'
           : 'border-foreground/35 text-foreground/80',
