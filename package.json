@@ -23,6 +23,8 @@
     "@ng-icons/core": "^33.4.0",
     "@ng-icons/lucide": "^33.4.0",
     "@spartan-ng/brain": "1.11.0",
+    "@unovis/angular": "1.8.1",
+    "@unovis/ts": "1.8.1",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "date-fns": "^4.4.0",

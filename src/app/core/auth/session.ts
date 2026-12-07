@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable, signal } from '@angular/core';
+import { inject, Injectable, resource, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { Account } from './account';
 
@@ -17,6 +17,13 @@ export class Session {
   private restoring: Promise<Account | null> | null = null;
 
   readonly account = this.current.asReadonly();
+
+  /** La institución de la cuenta; las cuentas de plataforma no tienen. */
+  readonly institution = resource({
+    params: () => this.current()?.institutionId ?? undefined,
+    loader: ({ params }) =>
+      firstValueFrom(this.http.get<{ name: string }>(`/api/institutions/${params}`)),
+  });
 
   /** La institución de la cuenta, para las rutas de su API; la de plataforma no tiene. */
   institutionId(): number {
