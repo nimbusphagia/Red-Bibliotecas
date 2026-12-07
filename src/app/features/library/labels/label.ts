@@ -22,9 +22,8 @@ export interface LabelFilters {
   shelf?: { id: number; name: string };
 }
 
-/** Un ejemplar en la lista de tejuelos, con el ISBN de su libro y su estante. */
+/** Un ejemplar en la lista de tejuelos, con su estante. */
 export interface LabelCopy extends ShelfCopy {
-  isbn: string | null;
   shelf: { id: number; name: string };
 }
 

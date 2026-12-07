@@ -167,6 +167,7 @@ import { ShelfService } from './shelf.service';
                 [bookId]="c.bookId"
                 [title]="c.bookTitle"
                 [label]="shownLabel(c)"
+                [isbn]="c.isbn"
                 [highlight]="c.id"
                 [from]="from()"
               />

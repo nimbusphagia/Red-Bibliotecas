@@ -15,10 +15,11 @@ export interface Shelf {
   outdatedLabels: number;
 }
 
-/** Un ejemplar guardado en un estante, con su libro. */
+/** Un ejemplar guardado en un estante, con su libro y el ISBN de este. */
 export interface ShelfCopy extends Copy {
   bookId: number;
   bookTitle: string | null;
+  isbn: string | null;
 }
 
 /** Los que SpringLMS deja mover de una vez. */
