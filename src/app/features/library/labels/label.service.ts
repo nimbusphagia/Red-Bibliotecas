@@ -14,6 +14,14 @@ interface LabelCopyResponse extends CopyResponse {
   shelfName: string;
 }
 
+/** Los ejemplares de la biblioteca por estado del tejuelo. */
+interface LabelSummaryResponse {
+  noPattern: number;
+  unlabelled: number;
+  labelled: number;
+  outdated: number;
+}
+
 export interface LabelCopyParams extends LabelFilters {
   library: Library;
   search: string;
@@ -62,18 +70,11 @@ export class LabelService {
     }));
   }
 
-  /**
-   * Cuántos de la biblioteca hay en cada estado, contados como la lista. SpringLMS no da un
-   * resumen, así que pide una página de uno por estado y se queda con el total.
-   */
+  /** Cuántos de la biblioteca hay en cada estado, contados como la lista, en una sola llamada. */
   async stats(library: Library): Promise<LabelStats> {
-    const count = async (state: keyof LabelStats) =>
-      (await this.copies({ library, search: '', state, limit: 1, offset: 0 })).total;
-    const [LABELLED, UNLABELLED, OUTDATED] = await Promise.all([
-      count('LABELLED'),
-      count('UNLABELLED'),
-      count('OUTDATED'),
-    ]);
-    return { LABELLED, UNLABELLED, OUTDATED };
+    const s = await firstValueFrom(
+      this.http.get<LabelSummaryResponse>(`/api/libraries/${library.id}/copies/label-summary`),
+    );
+    return { LABELLED: s.labelled, UNLABELLED: s.unlabelled, OUTDATED: s.outdated };
   }
 }
