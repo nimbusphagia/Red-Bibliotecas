@@ -94,7 +94,6 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
             <ng-icon [svg]="icons.labels" />
             Tejuelos
           </a>
-          <!-- Temporal: \`libros/nuevo\` aún muestra el inicio. -->
           <a hlmBtn size="sm" routerLink="nuevo">
             <ng-icon [svg]="icons.add" strokeWidth="2.75" />
             Nuevo
