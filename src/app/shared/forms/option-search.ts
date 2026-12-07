@@ -9,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import { lucideSearch, lucideX } from '@ng-icons/lucide';
+import { lucidePlus, lucideSearch, lucideX } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
@@ -22,7 +22,9 @@ let nextId = 0;
  * Busca opciones en el backend y elige una:
  * `<app-option-search label="Autor" [(value)]="author" [fetchOptions]="search" />`.
  * Al enfocar muestra las primeras opciones (búsqueda vacía); al escribir
- * pide al backend con el texto. Provisional, hasta usar el combobox de spartan.
+ * pide al backend con el texto. Con `createLabel`, la lista termina en «Crear …»,
+ * que avisa con `create` y el texto buscado. Provisional, hasta usar el combobox
+ * de spartan.
  */
 @Component({
   selector: 'app-option-search',
@@ -94,7 +96,24 @@ let nextId = 0;
                       </button>
                     </li>
                   } @empty {
-                    <li class="px-2 py-1.5 text-muted-foreground">Sin resultados</li>
+                    @if (!createLabel()) {
+                      <li class="px-2 py-1.5 text-muted-foreground">Sin resultados</li>
+                    }
+                  }
+                  @if (createLabel(); as what) {
+                    @let text = search().trim();
+                    <li>
+                      <button
+                        type="button"
+                        class="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-start hover:bg-foreground/10 focus-visible:bg-foreground/10 focus-visible:outline-none"
+                        (click)="startCreate(text)"
+                      >
+                        <ng-icon [svg]="icons.create" class="shrink-0 text-muted-foreground" />
+                        <span class="truncate">
+                          {{ text ? 'Crear ' + what + ' «' + text + '»' : 'Crear ' + what + '…' }}
+                        </span>
+                      </button>
+                    </li>
                   }
                 </ul>
               }
@@ -114,9 +133,13 @@ export class OptionSearch<Id extends string | number = number> {
   /** Para elegir varias: avisa con `picked` y vuelve a quedar vacío. */
   readonly clearOnPick = input(false, { transform: booleanAttribute });
   readonly picked = output<Option<Id>>();
+  /** Lo que se crea, como «editorial»: sin él no se ofrece crear. */
+  readonly createLabel = input<string>();
+  /** Se eligió «Crear …», con el texto buscado. */
+  readonly create = output<string>();
 
   protected readonly inputId = `option-search-${nextId++}`;
-  protected readonly icons = { search: lucideSearch, clear: lucideX };
+  protected readonly icons = { search: lucideSearch, clear: lucideX, create: lucidePlus };
 
   /** Lista visible; no se pide nada hasta abrirla la primera vez. */
   protected readonly open = signal(false);
@@ -145,6 +168,12 @@ export class OptionSearch<Id extends string | number = number> {
   protected onFocusOut(event: FocusEvent) {
     const container = event.currentTarget as HTMLElement;
     if (!container.contains(event.relatedTarget as Node | null)) this.open.set(false);
+  }
+
+  protected startCreate(text: string) {
+    this.create.emit(text);
+    this.search.set('');
+    this.open.set(false);
   }
 
   protected pick(option: Option<Id>) {

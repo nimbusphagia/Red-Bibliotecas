@@ -17,8 +17,8 @@ export interface LabelDialogData {
 }
 
 /**
- * Diálogo con el patrón de tejuelo de un libro en la biblioteca, para los del
- * catálogo compartido, que no tienen más que editar:
+ * Diálogo con el patrón de tejuelo de un libro en la biblioteca, sea del
+ * catálogo compartido o de la institución:
  * `inject(HlmDialogService).open(LabelDialog, { context: { bookId, library } })`.
  * Como en la edición del libro: lo crea si aún no tiene o lo cambia (con
  * motivo), y se cierra con `true` si se guardó.
@@ -38,8 +38,7 @@ export interface LabelDialogData {
     <div hlmDialogHeader>
       <h2 hlmDialogTitle class="text-lg">Patrón de tejuelo</h2>
       <p hlmDialogDescription>
-        Los detalles de este libro vienen del catálogo público, por lo que solo puedes editar su
-        patrón de tejuelo.
+        Si cambias el patrón, habrá que reemplazar los tejuelos ya colocados en sus ejemplares.
       </p>
     </div>
 

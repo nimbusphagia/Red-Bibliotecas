@@ -10,10 +10,12 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
+import { lucideSearchX } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
+import { EmptyState } from '../../../shared/ui/empty-state';
 import { LoadMore } from '../../../shared/ui/load-more';
 import { RetryAlert } from '../../../shared/ui/retry-alert';
 import { pagedList } from '../../../shared/utils/paged-list';
@@ -39,6 +41,7 @@ const FLASH_MS = 2500;
   imports: [
     RetryAlert,
     CopyActions,
+    EmptyState,
     HlmBadgeImports,
     HlmButtonImports,
     HlmSkeletonImports,
@@ -70,6 +73,15 @@ const FLASH_MS = 2500;
           </li>
         }
       </ul>
+    } @else if (!copies.items().length) {
+      <!-- Como el «Sin resultados» de las listas, ocupando el recuadro. -->
+      <div class="grid h-full p-4">
+        <app-empty-state
+          title="Sin resultados"
+          description="Este libro no tiene ejemplares en esta biblioteca."
+          [icon]="icons.empty"
+        />
+      </div>
     } @else {
       <ul [class]="list">
         @for (c of copies.items(); track c.id) {
@@ -106,8 +118,6 @@ const FLASH_MS = 2500;
               <app-copy-actions [copy]="c" />
             </div>
           </li>
-        } @empty {
-          <li class="col-span-full py-3 text-sm text-muted-foreground">No hay ejemplares.</li>
         }
         @if (copies.hasMore()) {
           <li class="col-span-full">
@@ -176,6 +186,7 @@ export class BookCopies {
   protected readonly shownLabel = shownLabel;
   protected readonly icons = {
     shelf: lucideShelvingUnit,
+    empty: lucideSearchX,
   };
   protected readonly row = `${COPY_ROW} transition-[background-color,border-color,box-shadow] duration-700`;
   /** La fila de `highlight`, mientras dura el resaltado. */

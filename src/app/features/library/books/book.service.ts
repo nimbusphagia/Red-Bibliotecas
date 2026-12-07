@@ -156,7 +156,8 @@ const toListItem = (b: BookResponse): BookListItem => ({
 const toOptions = (page: PagedModel<Named>): Option[] =>
   page.content.map((n) => ({ id: n.id, label: n.name }));
 
-const toOption = (n: Named | null): Option | null => n && { id: n.id, label: n.name };
+const toNamedOption = (n: Named): Option => ({ id: n.id, label: n.name });
+const toOption = (n: Named | null): Option | null => n && toNamedOption(n);
 const authorOption = (a: AuthorResponse): Option => ({ id: a.id, label: fullName(a) });
 const ids = (options: Option[]) => options.map((o) => o.id);
 
@@ -234,8 +235,8 @@ export class BookService {
   async list(params: BookListParams): Promise<Page<BookListItem>> {
     let query = this.query({
       libraryId: params.libraryId,
-      search: params.search,
       stocked: params.stocked || undefined,
+      search: params.search,
       contributorId: params.authorId,
       publisherId: params.publisherId,
       collectionId: params.collectionId,
@@ -353,14 +354,20 @@ export class BookService {
 
   /**
    * Da de alta ejemplares del libro en la biblioteca, como un ingreso de stock.
-   * Con `labelParts` vacío usan el patrón de tejuelo del libro en la biblioteca
-   * y, si aún no tiene, SpringLMS lo crea según el esquema de la biblioteca.
+   * Usan el patrón de tejuelo del libro en la biblioteca y, si aún no tiene,
+   * SpringLMS lo crea con `labelParts` (las que falten, según el esquema de la
+   * biblioteca).
    */
-  async addCopies(bookId: number, entry: CopyEntry, library: Library): Promise<void> {
+  async addCopies(
+    bookId: number,
+    entry: CopyEntry,
+    library: Library,
+    labelParts: Partial<Record<LabelPart, string>> = {},
+  ): Promise<void> {
     await firstValueFrom(
       this.http.post(`/api/libraries/${library.id}/stock-entries`, {
         reason: entry.reason,
-        items: [{ bookId, quantity: entry.quantity, shelfId: entry.shelfId, labelParts: {} }],
+        items: [{ bookId, quantity: entry.quantity, shelfId: entry.shelfId, labelParts }],
       }),
     );
   }
@@ -442,6 +449,36 @@ export class BookService {
         `categories/${categoryId}/subcategories`,
         this.query({ size: ALL_LIMIT, sort: 'name,asc' }),
       ),
+    );
+  }
+
+  /** Crea un autor (escritor, ilustrador...) propio de la institución. */
+  async createAuthor(author: { firstName: string; lastName: string | null }): Promise<Option> {
+    return authorOption(await this.post<AuthorResponse>('authors', author));
+  }
+
+  async createTag(name: string): Promise<Option> {
+    return toNamedOption(await this.post<Named>('tags', { name }));
+  }
+
+  async createPublisher(name: string): Promise<Option> {
+    return toNamedOption(await this.post<Named>('publishers', { name }));
+  }
+
+  /** Crea una colección de la editorial. */
+  async createCollection(publisherId: number, name: string): Promise<Option> {
+    return toNamedOption(await this.post<Named>(`publishers/${publisherId}/collections`, { name }));
+  }
+
+  /** Crea una serie del autor. */
+  async createSeries(authorId: number, name: string): Promise<Option> {
+    return toNamedOption(await this.post<Named>(`authors/${authorId}/series`, { name }));
+  }
+
+  /** POST bajo `/api/institutions/{id}/`, la institución de la cuenta. */
+  private post<T>(path: string, body: unknown): Promise<T> {
+    return firstValueFrom(
+      this.http.post<T>(`/api/institutions/${this.session.institutionId()}/${path}`, body),
     );
   }
 
