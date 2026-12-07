@@ -470,6 +470,17 @@ export class BookService {
     return toNamedOption(await this.post<Named>(`publishers/${publisherId}/collections`, { name }));
   }
 
+  async createCategory(name: string, code: string): Promise<Option> {
+    return toNamedOption(await this.post<Named>('categories', { name, code }));
+  }
+
+  /** Crea una subcategoría de la categoría. */
+  async createSubcategory(categoryId: number, name: string, code: string): Promise<Option> {
+    return toNamedOption(
+      await this.post<Named>(`categories/${categoryId}/subcategories`, { name, code }),
+    );
+  }
+
   /** Crea una serie del autor. */
   async createSeries(authorId: number, name: string): Promise<Option> {
     return toNamedOption(await this.post<Named>(`authors/${authorId}/series`, { name }));

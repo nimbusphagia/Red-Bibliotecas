@@ -5,15 +5,22 @@ import { HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { RetryAlert } from '../../../shared/ui/retry-alert';
 import type { Library } from '../working-library';
-import { saver } from '../../../shared/forms/saver';
+import { isConflict, saver } from '../../../shared/forms/saver';
 import { BookService } from './book.service';
-import { labelError } from './label-pattern';
+import { copyEntryForm } from './copy-entry-fields';
+import { labelError, problem } from './label-pattern';
 import { LabelPatternFields, labelPatternForm } from './label-pattern-fields';
 import { LabelText } from './label-text';
 
 export interface LabelDialogData {
   bookId: number;
   library: Library;
+  /**
+   * Al terminar el alta del libro: cuántos ejemplares registrar. El patrón se
+   * crea con ellos (SpringLMS lo crea con el primer ingreso), por compra y en el
+   * estante general.
+   */
+  copies?: number;
 }
 
 /**
@@ -21,7 +28,9 @@ export interface LabelDialogData {
  * catálogo compartido o de la institución:
  * `inject(HlmDialogService).open(LabelDialog, { context: { bookId, library } })`.
  * Como en la edición del libro: lo crea si aún no tiene o lo cambia (con
- * motivo), y se cierra con `true` si se guardó.
+ * motivo), y se cierra con `true` si se guardó. Con `copies`, lo crea con la
+ * sugerencia y esos ejemplares; si falla (p. ej. otro libro ya usa ese
+ * tejuelo), sigue abierto para corregirlo.
  */
 @Component({
   selector: 'app-label-dialog',
@@ -36,9 +45,17 @@ export interface LabelDialogData {
   host: { class: 'flex flex-col gap-6' },
   template: `
     <div hlmDialogHeader>
-      <h2 hlmDialogTitle class="text-lg">Patrón de tejuelo</h2>
+      <h2 hlmDialogTitle class="text-lg">
+        {{ creating ? 'Crea el tejuelo del libro' : 'Patrón de tejuelo' }}
+      </h2>
       <p hlmDialogDescription>
-        Si cambias el patrón, habrá que reemplazar los tejuelos ya colocados en sus ejemplares.
+        @if (creating) {
+          Se crea con
+          {{ data.copies === 1 ? 'su ejemplar' : 'sus ' + data.copies + ' ejemplares' }} en
+          {{ data.library.name }}. Revisa la sugerencia antes de guardar.
+        } @else {
+          Si cambias el patrón, habrá que reemplazar los tejuelos ya colocados en sus ejemplares.
+        }
       </p>
     </div>
 
@@ -57,6 +74,7 @@ export interface LabelDialogData {
         </p>
         <app-label-pattern-fields
           idPrefix="label-edit"
+          [creating]="creating"
           [pattern]="l"
           [form]="form"
           [libraryName]="data.library.name"
@@ -74,7 +92,9 @@ export interface LabelDialogData {
     }
 
     <div hlmDialogFooter>
-      <button hlmBtn type="button" variant="outline" (click)="ref.close()">Cancelar</button>
+      <button hlmBtn type="button" variant="outline" (click)="ref.close()">
+        {{ creating ? 'Más tarde' : 'Cancelar' }}
+      </button>
       <button
         hlmBtn
         type="submit"
@@ -90,6 +110,7 @@ export class LabelDialog {
   private readonly service = inject(BookService);
   protected readonly ref = inject<BrnDialogRef<boolean>>(BrnDialogRef);
   protected readonly data = injectBrnDialogContext<LabelDialogData>();
+  protected readonly creating = this.data.copies !== undefined;
 
   protected readonly label = resource({
     loader: () => this.service.labelPattern(this.data.bookId, this.data.library),
@@ -97,16 +118,44 @@ export class LabelDialog {
   protected readonly form = labelPatternForm(() =>
     this.label.hasValue() ? this.label.value() : undefined,
   );
+  /** Con `copies`, el ingreso: el estante general y por compra. */
+  private readonly entry = copyEntryForm(() => this.data.library);
 
   protected readonly submission = saver();
+
+  constructor() {
+    if (this.creating) {
+      this.form.create.set(true);
+      this.entry.quantity.set(this.data.copies ?? 1);
+    }
+  }
 
   protected async save() {
     const action = this.form.action();
     if (!this.form.submit() || !action) return;
     const { parts, reason } = this.form.request(action);
+    const { bookId, library } = this.data;
+    if (!this.creating) {
+      const saved = await this.submission.run(
+        () => this.service.saveLabel(bookId, library, parts, reason),
+        (error) => 'No se pudo guardar el tejuelo: ' + labelError(error),
+      );
+      if (saved) this.ref.close(true);
+      return;
+    }
+    // Sin estante no hay ingreso: su motivo sale como el error del guardado.
+    const entry = this.entry.submit();
     const saved = await this.submission.run(
-      () => this.service.saveLabel(this.data.bookId, this.data.library, parts, reason),
-      (error) => 'No se pudo guardar el tejuelo: ' + labelError(error),
+      async () => {
+        if (!entry) throw new Error('Sin estante');
+        await this.service.addCopies(bookId, entry, library, parts);
+      },
+      (error) =>
+        !entry
+          ? (this.entry.shelfError() ?? 'No se pudo cargar el estante.')
+          : isConflict(error) || problem(error).code === 'CONFLICT'
+            ? 'Otro libro ya usa ese tejuelo: cambia alguna de sus partes (como el código Málaga) para que sea único.'
+            : 'No se pudo crear el tejuelo: ' + labelError(error),
     );
     if (saved) this.ref.close(true);
   }
