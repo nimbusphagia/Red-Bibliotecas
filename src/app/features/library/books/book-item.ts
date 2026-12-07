@@ -168,16 +168,29 @@ import type { CatalogFilters } from './filters/filter-panel';
           <ul appOverflowRow class="gap-1.5">
             @for (s of specs(); track s.label) {
               <li class="flex min-w-0">
-                <span
-                  hlmBadge
-                  variant="outline"
-                  class="h-6 min-w-0 shrink rounded-full px-2.5 font-normal text-muted-foreground tabular-nums"
-                  [title]="s.label"
-                >
-                  <ng-icon [svg]="s.icon" aria-hidden="true" />
-                  <span class="sr-only">{{ s.label }}:</span>
-                  <span class="truncate">{{ s.value }}</span>
-                </span>
+                @if (s.iconOnly) {
+                  <span
+                    hlmBadge
+                    variant="outline"
+                    class="h-6 rounded-full px-2 font-normal text-muted-foreground"
+                    tabindex="0"
+                    [attr.aria-label]="s.label + ': ' + s.value"
+                    [hlmTooltip]="s.label + ': ' + s.value"
+                  >
+                    <ng-icon [svg]="s.icon" aria-hidden="true" />
+                  </span>
+                } @else {
+                  <span
+                    hlmBadge
+                    variant="outline"
+                    class="h-6 min-w-0 shrink rounded-full px-2.5 font-normal text-muted-foreground tabular-nums"
+                    [title]="s.label"
+                  >
+                    <ng-icon [svg]="s.icon" aria-hidden="true" />
+                    <span class="sr-only">{{ s.label }}:</span>
+                    <span class="truncate">{{ s.value }}</span>
+                  </span>
+                }
               </li>
             }
             @for (tag of b.tags; track tag) {
@@ -236,13 +249,16 @@ export class BookItem {
     ].filter((f) => f.value);
   });
 
-  /** Abajo tras una línea: la categoría y los datos de la edición. */
+  /**
+   * Abajo tras una línea: el ISBN al inicio, solo con el icono y «ISBN: número» en
+   * el tooltip, y luego la categoría y los datos de la edición.
+   */
   protected readonly specs = computed(() => {
     const b = this.book();
     const category = [b.category?.name, b.subcategory?.name].filter(Boolean).join(' › ');
     return [
+      { label: 'ISBN', icon: lucideBarcode, value: b.isbn ?? '', iconOnly: true },
       { label: 'Categoría', icon: lucideFolder, value: category },
-      { label: 'ISBN', icon: lucideBarcode, value: b.isbn ?? '' },
       { label: 'Año', icon: lucideCalendar, value: b.publicationYear?.toString() ?? '' },
       { label: 'País', icon: lucideMapPin, value: b.country ?? '' },
       { label: 'Páginas', icon: lucideFileText, value: b.pageCount ? `${b.pageCount} págs.` : '' },

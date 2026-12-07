@@ -10,14 +10,16 @@ import {
 } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
 import {
+  lucideBrushCleaning,
   lucideLibrary,
   lucidePrinter,
   lucideSearch,
+  lucideSearchX,
   lucideTag,
   lucideTags,
   lucideX,
-  lucideBrushCleaning,
 } from '@ng-icons/lucide';
+import { EmptyState } from '../../../shared/ui/empty-state';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialogService } from '@spartan-ng/helm/dialog';
@@ -82,6 +84,7 @@ const PANEL_FILTERS: {
 @Component({
   selector: 'app-label-page',
   imports: [
+    EmptyState,
     HlmBadgeImports,
     HlmButtonImports,
     HlmInputGroupImports,
@@ -253,13 +256,18 @@ const PANEL_FILTERS: {
               }
             </ul>
           } @else {
-            <p class="p-3 text-sm text-muted-foreground">
-              {{
-                query() || filters().state || filters().shelf
-                  ? 'Ningún ejemplar coincide con la búsqueda.'
-                  : 'No hay ejemplares en la biblioteca.'
-              }}
-            </p>
+            @if (query() || filters().state || filters().shelf) {
+              <!-- Grid para que ocupe todo el alto de la lista. -->
+              <div class="grid h-full p-3">
+                <app-empty-state
+                  title="Sin resultados"
+                  description="Prueba con otra búsqueda o quita algún filtro."
+                  [icon]="emptyIcon"
+                />
+              </div>
+            } @else {
+              <p class="p-3 text-sm text-muted-foreground">No hay ejemplares en la biblioteca.</p>
+            }
           }
         </div>
       </section>
@@ -370,6 +378,8 @@ const PANEL_FILTERS: {
   `,
 })
 export class LabelPage {
+  /** Sin resultados de la búsqueda, como en las listas (ver `ListPage`). */
+  protected readonly emptyIcon = lucideSearchX;
   private readonly service = inject(LabelService);
   private readonly library = inject(WorkingLibrary);
   private readonly dialog = inject(HlmDialogService);

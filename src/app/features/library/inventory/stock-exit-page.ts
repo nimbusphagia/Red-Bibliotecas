@@ -15,8 +15,10 @@ import {
   lucideClipboardClock,
   lucidePackageMinus,
   lucideSearch,
+  lucideSearchX,
   lucideX,
 } from '@ng-icons/lucide';
+import { EmptyState } from '../../../shared/ui/empty-state';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialogService } from '@spartan-ng/helm/dialog';
@@ -59,6 +61,7 @@ const NOTICE_MS = 8000;
 @Component({
   selector: 'app-stock-exit-page',
   imports: [
+    EmptyState,
     HlmBadgeImports,
     HlmButtonImports,
     HlmInputGroupImports,
@@ -189,13 +192,20 @@ const NOTICE_MS = 8000;
               }
             </ul>
           } @else {
-            <p class="p-3 text-sm text-muted-foreground">
-              {{
-                query() || shelf()
-                  ? 'Ningún ejemplar coincide con la búsqueda.'
-                  : 'No hay ejemplares disponibles en la biblioteca.'
-              }}
-            </p>
+            @if (query() || shelf()) {
+              <!-- Grid para que ocupe todo el alto de la lista. -->
+              <div class="grid h-full p-3">
+                <app-empty-state
+                  title="Sin resultados"
+                  description="Prueba con otra búsqueda o quita algún filtro."
+                  [icon]="emptyIcon"
+                />
+              </div>
+            } @else {
+              <p class="p-3 text-sm text-muted-foreground">
+                No hay ejemplares disponibles en la biblioteca.
+              </p>
+            }
           }
         </div>
       </section>
@@ -318,6 +328,8 @@ const NOTICE_MS = 8000;
   `,
 })
 export class StockExitPage {
+  /** Sin resultados de la búsqueda, como en las listas (ver `ListPage`). */
+  protected readonly emptyIcon = lucideSearchX;
   private readonly service = inject(LabelService);
   private readonly shelves = inject(ShelfService);
   private readonly library = inject(WorkingLibrary);

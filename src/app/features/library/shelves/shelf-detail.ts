@@ -17,7 +17,9 @@ import {
   lucidePencil,
   lucideRefreshCw,
   lucideSearch,
+  lucideSearchX,
 } from '@ng-icons/lucide';
+import { EmptyState } from '../../../shared/ui/empty-state';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
 import { HlmSeparatorImports } from '@spartan-ng/helm/separator';
@@ -43,6 +45,7 @@ import { ShelfService } from './shelf.service';
 @Component({
   selector: 'app-shelf-detail',
   imports: [
+    EmptyState,
     HlmButtonImports,
     HlmInputGroupImports,
     HlmSeparatorImports,
@@ -167,6 +170,7 @@ import { ShelfService } from './shelf.service';
                 [bookId]="c.bookId"
                 [title]="c.bookTitle"
                 [label]="shownLabel(c)"
+                [isbn]="c.isbn"
                 [highlight]="c.id"
                 [from]="from()"
               />
@@ -180,18 +184,25 @@ import { ShelfService } from './shelf.service';
           }
         </ul>
       } @else {
-        <p class="p-4 text-sm text-muted-foreground">
-          {{
-            query()
-              ? 'Ningún ejemplar coincide con la búsqueda.'
-              : 'No hay ejemplares en este estante.'
-          }}
-        </p>
+        @if (query()) {
+          <!-- Grid para que ocupe lo que queda del recuadro. -->
+          <div class="grid flex-1 p-4">
+            <app-empty-state
+              title="Sin resultados"
+              description="Prueba con otra búsqueda."
+              [icon]="emptyIcon"
+            />
+          </div>
+        } @else {
+          <p class="p-4 text-sm text-muted-foreground">No hay ejemplares en este estante.</p>
+        }
       }
     </section>
   `,
 })
 export class ShelfDetail {
+  /** Sin resultados de la búsqueda, como en las listas (ver `ListPage`). */
+  protected readonly emptyIcon = lucideSearchX;
   private readonly service = inject(ShelfService);
   private readonly library = inject(WorkingLibrary);
 

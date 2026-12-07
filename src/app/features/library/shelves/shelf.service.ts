@@ -20,6 +20,7 @@ interface ShelfResponse {
 interface ShelfCopyResponse extends CopyResponse {
   bookId: number;
   bookTitle: string | null;
+  isbn: string | null;
 }
 
 export interface ShelfListParams {
@@ -94,7 +95,12 @@ export class ShelfService {
         params,
       }),
     );
-    return toPage(page, (c) => ({ ...toCopy(c), bookId: c.bookId, bookTitle: c.bookTitle }));
+    return toPage(page, (c) => ({
+      ...toCopy(c),
+      bookId: c.bookId,
+      bookTitle: c.bookTitle,
+      isbn: c.isbn,
+    }));
   }
 
   /**

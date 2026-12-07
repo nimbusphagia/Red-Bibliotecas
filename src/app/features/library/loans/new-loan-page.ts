@@ -17,12 +17,14 @@ import {
   lucideIdCard,
   lucideNotebookPen,
   lucideSearch,
+  lucideSearchX,
   lucideStar,
   lucideStickyNote,
   lucideUser,
   lucideUserCheck,
   lucideX,
 } from '@ng-icons/lucide';
+import { EmptyState } from '../../../shared/ui/empty-state';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialogService } from '@spartan-ng/helm/dialog';
@@ -81,6 +83,7 @@ const warnings = (c: LabelCopy): Warning[] => [
 @Component({
   selector: 'app-new-loan-page',
   imports: [
+    EmptyState,
     HlmBadgeImports,
     HlmButtonImports,
     HlmInputGroupImports,
@@ -299,13 +302,20 @@ const warnings = (c: LabelCopy): Warning[] => [
                 }
               </ul>
             } @else {
-              <p class="p-3 text-sm text-muted-foreground">
-                {{
-                  query() || shelf()
-                    ? 'Ningún ejemplar coincide con la búsqueda.'
-                    : 'No hay ejemplares disponibles en la biblioteca.'
-                }}
-              </p>
+              @if (query() || shelf()) {
+                <!-- Grid para que ocupe todo el alto de la lista. -->
+                <div class="grid h-full p-3">
+                  <app-empty-state
+                    title="Sin resultados"
+                    description="Prueba con otra búsqueda o quita algún filtro."
+                    [icon]="emptyIcon"
+                  />
+                </div>
+              } @else {
+                <p class="p-3 text-sm text-muted-foreground">
+                  No hay ejemplares disponibles en la biblioteca.
+                </p>
+              }
             }
           </div>
         </section>
@@ -402,6 +412,8 @@ const warnings = (c: LabelCopy): Warning[] => [
   `,
 })
 export class NewLoanPage {
+  /** Sin resultados de la búsqueda, como en las listas (ver `ListPage`). */
+  protected readonly emptyIcon = lucideSearchX;
   private readonly labels = inject(LabelService);
   private readonly shelves = inject(ShelfService);
   private readonly dialog = inject(HlmDialogService);

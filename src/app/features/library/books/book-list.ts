@@ -3,8 +3,13 @@ import { Router, RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
   lucideBookCopy,
+  lucideBuilding2,
+  lucideFolder,
+  lucideFolderTree,
   lucideHammer,
+  lucideLayers,
   lucideLibrary,
+  lucidePenLine,
   lucidePlus,
   lucideRefreshCw,
   lucideTags,
@@ -44,6 +49,16 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
   ['category', 'Categoría'],
   ['subcategory', 'Subcategoría'],
 ];
+
+/** El icono de cada filtro puesto, el de su dato en la ficha del libro. */
+const FILTER_ICONS: Record<keyof CatalogFilters, string> = {
+  author: lucidePenLine,
+  publisher: lucideBuilding2,
+  collection: lucideLibrary,
+  series: lucideLayers,
+  category: lucideFolder,
+  subcategory: lucideFolderTree,
+};
 
 /** Catálogo de la biblioteca de trabajo, por título. */
 @Component({
@@ -94,7 +109,6 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
             <ng-icon [svg]="icons.labels" />
             Tejuelos
           </a>
-          <!-- Temporal: \`libros/nuevo\` aún muestra el inicio. -->
           <a hlmBtn size="sm" routerLink="nuevo">
             <ng-icon [svg]="icons.add" strokeWidth="2.75" />
             Nuevo
@@ -113,6 +127,7 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
           <app-quick-filter
             [name]="q.name"
             [value]="filters()[q.key]"
+            [icon]="FILTER_ICONS[q.key]"
             [fetchOptions]="q.fetch"
             [emptyText]="
               q.key === 'subcategory' && !filters().category
@@ -130,6 +145,7 @@ const FILTER_NAMES: [keyof CatalogFilters, string][] = [
             <app-filter-chip
               [name]="chip.name"
               [label]="chip.label"
+              [icon]="FILTER_ICONS[chip.key]"
               (removed)="removeFilter(chip.key)"
             />
           </li>
@@ -161,6 +177,8 @@ export class BookList {
   private readonly service = inject(BookService);
   protected readonly library = inject(WorkingLibrary);
   private readonly dialog = inject(HlmDialogService);
+
+  protected readonly FILTER_ICONS = FILTER_ICONS;
 
   protected readonly icons = {
     books: lucideLibrary,

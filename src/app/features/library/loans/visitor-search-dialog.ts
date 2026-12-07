@@ -9,7 +9,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import { lucideSearch, lucideUsers } from '@ng-icons/lucide';
+import { lucideSearch, lucideSearchX, lucideUsers } from '@ng-icons/lucide';
+import { EmptyState } from '../../../shared/ui/empty-state';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { BrnDialogRef } from '@spartan-ng/brain/dialog';
 import { HlmDialogImports } from '@spartan-ng/helm/dialog';
@@ -32,6 +33,7 @@ import { VisitorService } from '../visitors/visitor.service';
 @Component({
   selector: 'app-visitor-search-dialog',
   imports: [
+    EmptyState,
     HlmBadgeImports,
     HlmDialogImports,
     HlmInputGroupImports,
@@ -143,18 +145,25 @@ import { VisitorService } from '../visitors/visitor.service';
           }
         </ul>
       } @else {
-        <p class="p-3 text-sm text-muted-foreground">
-          {{
-            search().trim() || role() || grade()
-              ? 'Ningún visitante coincide con la búsqueda.'
-              : 'No hay visitantes.'
-          }}
-        </p>
+        @if (search().trim() || role() || grade()) {
+          <!-- Grid para que ocupe todo el alto de la lista. -->
+          <div class="grid h-full p-3">
+            <app-empty-state
+              title="Sin resultados"
+              description="Prueba con otra búsqueda o quita algún filtro."
+              [icon]="emptyIcon"
+            />
+          </div>
+        } @else {
+          <p class="p-3 text-sm text-muted-foreground">No hay visitantes.</p>
+        }
       }
     </div>
   `,
 })
 export class VisitorSearchDialog {
+  /** Sin resultados de la búsqueda, como en las listas (ver `ListPage`). */
+  protected readonly emptyIcon = lucideSearchX;
   private readonly visitors = inject(VisitorService);
   protected readonly ref = inject<BrnDialogRef<Visitor>>(BrnDialogRef);
 

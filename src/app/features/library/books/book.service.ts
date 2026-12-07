@@ -282,6 +282,17 @@ export class BookService {
     return { form: toForm(book), shared: book.institutionId === null };
   }
 
+  /** Crea un libro propio de la institución; da su id. */
+  async create(form: BookForm): Promise<number> {
+    const book = await firstValueFrom(
+      this.http.post<BookResponse>(
+        `/api/institutions/${this.session.institutionId()}/books`,
+        toRequest(form),
+      ),
+    );
+    return book.id;
+  }
+
   /** Guarda todos los datos del libro (solo los propios de la institución). */
   async update(bookId: number, form: BookForm): Promise<void> {
     await firstValueFrom(

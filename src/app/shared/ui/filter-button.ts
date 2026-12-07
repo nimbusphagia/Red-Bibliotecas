@@ -49,11 +49,11 @@ export class FilterButton {
       hlmBadge
       type="button"
       variant="outline"
-      class="h-7 max-w-full px-2.5 hover:bg-accent hover:text-accent-foreground"
+      class="h-7 max-w-full border-primary/60 px-2.5 hover:bg-accent hover:text-accent-foreground"
       [attr.aria-label]="'Quitar filtro ' + name() + ': ' + label()"
       (click)="removed.emit()"
     >
-      <ng-icon [svg]="icon" class="text-muted-foreground" aria-hidden="true" />
+      <ng-icon [svg]="icon() ?? removeIcon" class="text-muted-foreground" aria-hidden="true" />
       <span class="text-muted-foreground">{{ name() }}:</span>
       <span class="truncate">{{ label() }}</span>
     </button>
@@ -62,6 +62,8 @@ export class FilterButton {
 export class FilterChip {
   readonly name = input.required<string>();
   readonly label = input.required<string>();
+  /** Icono del dato filtrado, en lugar de la equis. */
+  readonly icon = input<string>();
   readonly removed = output<void>();
-  protected readonly icon = lucideCircleX;
+  protected readonly removeIcon = lucideCircleX;
 }
