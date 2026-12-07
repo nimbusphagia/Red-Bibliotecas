@@ -41,6 +41,14 @@ export function copyEntryForm(library: () => Library | undefined) {
     return Number.isInteger(n) && n >= 1 && n <= MAX_QUANTITY;
   });
 
+  /** Por qué no hay estante, al intentar guardar sin él. */
+  const shelfError = computed(() => {
+    if (!touched() || shelfId() !== undefined) return null;
+    if (shelves.error()) return 'No se pudieron cargar los estantes.';
+    if (!shelves.hasValue()) return 'Espera a que carguen los estantes.';
+    return 'La biblioteca no tiene estantes: crea uno para poner los ejemplares.';
+  });
+
   return {
     quantity,
     reason,
@@ -48,6 +56,7 @@ export function copyEntryForm(library: () => Library | undefined) {
     shelfId,
     touched,
     showInvalid: computed(() => touched() && !valid()),
+    shelfError,
     submit: (): CopyEntry | undefined => {
       touched.set(true);
       const shelf = shelfId();
@@ -105,11 +114,12 @@ export type CopyEntryForm = ReturnType<typeof copyEntryForm>;
           }
         </hlm-native-select>
       </div>
-      <div hlmField>
+      <div hlmField [forceInvalid]="!!f.shelfError()">
         <label hlmFieldLabel [for]="shelfId">Estante</label>
         <hlm-native-select
           class="w-full"
           [selectId]="shelfId"
+          [forceInvalid]="!!f.shelfError()"
           [disabled]="!f.shelves.hasValue()"
           [value]="f.shelfId()?.toString() ?? ''"
           (valueChange)="f.shelfId.set(Number($event) || undefined)"
@@ -119,12 +129,17 @@ export type CopyEntryForm = ReturnType<typeof copyEntryForm>;
               {{ f.shelves.error() ? 'No se pudieron cargar' : 'Cargando…' }}
             </option>
           }
-          @for (s of f.shelves.value(); track s.id) {
+          @for (s of f.shelves.hasValue() ? f.shelves.value() : []; track s.id) {
             <option hlmNativeSelectOption [value]="s.id" [selected]="s.id === f.shelfId()">
               {{ s.name }}
             </option>
+          } @empty {
+            @if (f.shelves.hasValue()) {
+              <option hlmNativeSelectOption value="">Sin estantes</option>
+            }
           }
         </hlm-native-select>
+        <hlm-field-error [forceShow]="!!f.shelfError()">{{ f.shelfError() }}</hlm-field-error>
       </div>
     </div>
   `,

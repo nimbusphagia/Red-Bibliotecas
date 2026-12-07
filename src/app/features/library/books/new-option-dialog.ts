@@ -14,8 +14,13 @@ export interface NewOptionDialogData {
   text: string;
   /** Una persona pide nombre y apellido; lo demás, solo nombre. */
   person: boolean;
-  /** Crea la opción en el backend (`last` es `null` si no es una persona o no lo tiene). */
-  create: (name: { first: string; last: string | null }) => Promise<Option>;
+  /** Si además pide un código (obligatorio), como las categorías y subcategorías. */
+  code?: boolean;
+  /**
+   * Crea la opción en el backend (`last` es `null` si no es una persona o no lo
+   * tiene; `code`, si no se pide).
+   */
+  create: (name: { first: string; last: string | null; code: string | null }) => Promise<Option>;
 }
 
 /**
@@ -49,6 +54,23 @@ export interface NewOptionDialogData {
           />
           <hlm-field-error [forceShow]="noName">Ingresa el nombre.</hlm-field-error>
         </div>
+        @if (data.code) {
+          @let noCode = submitted() && !code().trim();
+          <div hlmField [forceInvalid]="noCode">
+            <label hlmFieldLabel for="new-option-code">Código</label>
+            <input
+              #codeBox
+              hlmInput
+              id="new-option-code"
+              autocomplete="off"
+              maxlength="255"
+              [forceInvalid]="noCode"
+              [value]="code()"
+              (input)="code.set(codeBox.value)"
+            />
+            <hlm-field-error [forceShow]="noCode">Ingresa el código.</hlm-field-error>
+          </div>
+        }
         @if (data.person) {
           <div hlmField>
             <label hlmFieldLabel for="new-option-last">Apellido</label>
@@ -86,6 +108,7 @@ export class NewOptionDialog {
   private readonly words = this.data.text.trim().split(/\s+/);
   protected readonly first = signal(this.data.person ? this.words[0] : this.data.text.trim());
   protected readonly last = signal(this.data.person ? this.words.slice(1).join(' ') : '');
+  protected readonly code = signal('');
 
   /** El error del nombre sale al intentar crear. */
   protected readonly submitted = signal(false);
@@ -94,14 +117,17 @@ export class NewOptionDialog {
   protected async save() {
     this.submitted.set(true);
     const first = this.first().trim();
-    if (!first) return;
+    const code = this.data.code ? this.code().trim() : null;
+    if (!first || code === '') return;
     const last = (this.data.person && this.last().trim()) || null;
     let created: Option | undefined;
     const saved = await this.submission.run(
-      async () => (created = await this.data.create({ first, last })),
+      async () => (created = await this.data.create({ first, last, code })),
       (error) =>
         isConflict(error)
-          ? 'Ya existe con ese nombre: búscalo en la lista.'
+          ? this.data.code
+            ? 'Ya existe con ese nombre o código: búscalo en la lista.'
+            : 'Ya existe con ese nombre: búscalo en la lista.'
           : 'No se pudo crear. Intenta de nuevo.',
     );
     if (saved) this.ref.close(created);

@@ -1,7 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, resource, viewChild } from '@angular/core';
+import { Location } from '@angular/common';
+import { Component, computed, effect, inject, resource, untracked, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { NgIcon } from '@ng-icons/core';
 import {
@@ -239,11 +240,27 @@ export class BookPage {
     loader: ({ params }) => this.service.stock(params.id, params.library),
   });
 
+  /**
+   * Al terminar el alta del libro (`state.newCopies`): cuántos ejemplares
+   * registrar al crear su tejuelo, que se pide al llegar.
+   */
+  private newCopies: unknown = inject(Router).currentNavigation()?.extras.state?.['newCopies'];
+  private readonly location = inject(Location);
+
   constructor() {
     setBreadcrumbs(() => [
       ...this.origin,
       { label: this.book.value()?.title ?? 'Libro', icon: lucideBook },
     ]);
+    // Una sola vez: se quita del historial para que no vuelva a abrirse al recargar.
+    effect(() => {
+      const copies = this.newCopies;
+      if (typeof copies !== 'number' || !this.id() || !this.library.current()) return;
+      this.newCopies = undefined;
+      const state = { ...(this.location.getState() as object), newCopies: undefined };
+      this.location.replaceState(this.location.path(true), '', state);
+      untracked(() => this.editLabel(copies));
+    });
   }
   protected readonly notFound = computed(() => {
     const error = this.book.error();
@@ -288,16 +305,21 @@ export class BookPage {
   /**
    * Edita el patrón de tejuelo en un diálogo, sea el libro del catálogo
    * compartido o de la institución; si se guardó, recarga el de la cabecera, los
-   * ejemplares y las cifras (cambia cuáles están desactualizados).
+   * ejemplares y las cifras (cambia cuáles están desactualizados). Con `copies`,
+   * al terminar el alta, lo crea con esos ejemplares: el diálogo insiste (no se
+   * cierra solo, ni con Escape ni con un click fuera) hasta guardar o dejarlo
+   * para más tarde.
    */
-  protected editLabel() {
+  protected editLabel(copies?: number) {
     const bookId = this.id();
     const library = this.library.current();
     if (bookId === undefined || !library) return;
     this.dialog
       .open(LabelDialog, {
         closeLabel: 'Cerrar',
-        context: { bookId, library } satisfies LabelDialogData,
+        context: { bookId, library, copies } satisfies LabelDialogData,
+        disableClose: copies !== undefined,
+        showCloseButton: copies === undefined,
       })
       .closed$.subscribe((saved) => {
         if (!saved) return;

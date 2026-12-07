@@ -1,10 +1,10 @@
-import { Component, computed, inject, resource, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { lucideLibrary } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
-import { RetryAlert } from '../../../shared/ui/retry-alert';
+import { HlmFieldImports } from '@spartan-ng/helm/field';
+import { HlmInputImports } from '@spartan-ng/helm/input';
 import type { Option } from '../../../shared/models';
 import { originCrumbs, setBreadcrumbs } from '../../../layout/breadcrumbs';
 import { PageHeader } from '../../../layout/page-header';
@@ -14,11 +14,11 @@ import { BookDetails } from './book-details';
 import { BookFields, bookError, bookForm } from './book-fields';
 import { BookTags } from './book-tags';
 import { BookService } from './book.service';
-import { CopyEntryFields, copyEntryForm } from './copy-entry-fields';
-import { labelError } from './label-pattern';
-import { LabelPatternFields, labelPatternForm } from './label-pattern-fields';
 
-const STEPS = ['Detalles', 'Clasificación y descriptores', 'Tejuelo y ejemplares'];
+const STEPS = ['Detalles', 'Clasificación y ejemplares'];
+
+/** Lo que admite SpringLMS en un ingreso. */
+const MAX_COPIES = 100;
 
 const contributor = (o: Option): Contributor => ({ id: o.id, name: o.label });
 const named = (o: Option | null) => o && { id: o.id, name: o.label };
@@ -53,15 +53,13 @@ const toPreview = (f: BookForm): BookListItem => ({
 });
 
 /**
- * Alta de un libro propio de la institución (`libros/nuevo`), en tres pasos:
- * detalles, clasificación con descriptores y, por último, el patrón de tejuelo
- * con sus primeros ejemplares (al menos uno), que se crean juntos. Como la página
- * del libro: donde van los ejemplares, el formulario del paso, con scroll por
- * dentro y «Siguiente» abajo; al lado, la ficha con lo que se lleva escrito.
- * El libro se crea al pasar al tejuelo, porque su sugerencia (con los códigos
- * Málaga) sale de un libro guardado; si se vuelve atrás, se actualiza. Al
- * terminar va a la página del libro. El último paso no se puede saltar: el
- * libro no se da por creado sin tejuelo (que llega lleno con la sugerencia).
+ * Alta de un libro propio de la institución (`libros/nuevo`), en dos pasos:
+ * detalles y, después, clasificación (con colección y serie), descriptores y
+ * cuántos ejemplares registrar. Como la página del libro: donde van los
+ * ejemplares, el formulario del paso, con scroll por dentro y «Siguiente»
+ * abajo; al lado, la ficha con lo que se lleva escrito. Al guardar crea el
+ * libro y va a su página, que pide el tejuelo (con la sugerencia, que sale de
+ * un libro guardado) y lo crea con esos ejemplares.
  */
 @Component({
   selector: 'app-new-book-page',
@@ -69,12 +67,10 @@ const toPreview = (f: BookForm): BookListItem => ({
     BookDetails,
     BookFields,
     BookTags,
-    CopyEntryFields,
     HlmButtonImports,
-    HlmSkeletonImports,
-    LabelPatternFields,
+    HlmFieldImports,
+    HlmInputImports,
     PageHeader,
-    RetryAlert,
     RouterLink,
   ],
   // Como la página del libro: en fila ocupa el alto que queda y el formulario
@@ -138,45 +134,25 @@ const toPreview = (f: BookForm): BookListItem => ({
             }
             @case (1) {
               <app-book-fields [book]="book" part="classification" />
-            }
-            @case (2) {
-              @if (!library.current()) {
-                <p class="text-sm text-muted-foreground">
-                  Elige una biblioteca de trabajo para crear el tejuelo y los ejemplares del libro.
-                </p>
-              } @else {
-                <section class="flex flex-col gap-4" aria-labelledby="new-label-heading">
-                  <h3 id="new-label-heading" class="text-sm font-medium">Patrón de tejuelo</h3>
-                  @if (label.error()) {
-                    <app-retry-alert
-                      message="No se pudo cargar el tejuelo"
-                      (retry)="label.reload()"
-                    />
-                  } @else if (label.value(); as l) {
-                    <app-label-pattern-fields
-                      idPrefix="new-label"
-                      creating
-                      [pattern]="l"
-                      [form]="labelForm"
-                      [libraryName]="library.current()?.name ?? ''"
-                    />
-                  } @else {
-                    <div
-                      role="status"
-                      aria-label="Cargando tejuelo"
-                      class="grid gap-5 sm:grid-cols-2"
-                    >
-                      <div hlmSkeleton class="h-9"></div>
-                      <div hlmSkeleton class="h-9"></div>
-                    </div>
-                  }
-                </section>
-                <div class="h-px shrink-0 bg-border" aria-hidden="true"></div>
-                <section class="flex flex-col gap-4" aria-labelledby="new-copies-heading">
-                  <h3 id="new-copies-heading" class="text-sm font-medium">Ejemplares</h3>
-                  <app-copy-entry-fields idPrefix="new-copies" [form]="copies" />
-                </section>
-              }
+              <div class="h-px shrink-0 bg-border" aria-hidden="true"></div>
+              <div hlmField [forceInvalid]="copiesInvalid()">
+                <label hlmFieldLabel for="new-book-copies">Ejemplares a registrar</label>
+                <input
+                  hlmInput
+                  id="new-book-copies"
+                  type="number"
+                  inputmode="numeric"
+                  min="1"
+                  [max]="maxCopies"
+                  [forceInvalid]="copiesInvalid()"
+                  [value]="copies()"
+                  (input)="copies.set($any($event.target).valueAsNumber)"
+                  (blur)="copiesTouched.set(true)"
+                />
+                <hlm-field-error [forceShow]="copiesInvalid()">
+                  Ingresa un número entre 1 y {{ maxCopies }}.
+                </hlm-field-error>
+              </div>
             }
           }
         </form>
@@ -199,7 +175,7 @@ const toPreview = (f: BookForm): BookListItem => ({
           }
           <div class="ms-auto flex items-center gap-2">
             <button hlmBtn type="submit" size="sm" form="book-new" [disabled]="saving()">
-              {{ saving() ? 'Guardando…' : step() === 2 ? 'Guardar' : 'Siguiente' }}
+              {{ saving() ? 'Guardando…' : step() === 1 ? 'Guardar' : 'Siguiente' }}
             </button>
           </div>
         </div>
@@ -225,29 +201,23 @@ export class NewBookPage {
   protected readonly step = signal(0);
   protected readonly book = bookForm(() => undefined);
   protected readonly preview = computed(() => toPreview(this.book.model()));
-  /** El del libro, una vez creado (al pasar al tejuelo). */
-  private readonly bookId = signal<number | undefined>(undefined);
 
-  protected readonly label = resource({
-    params: () => {
-      const id = this.bookId();
-      const library = this.library.current();
-      return id && library ? { id, library } : undefined;
-    },
-    loader: ({ params }) => this.service.labelPattern(params.id, params.library),
+  /** Cuántos ejemplares registrar al crear el tejuelo: de 1 a 100. */
+  protected readonly copies = signal(1);
+  protected readonly maxCopies = MAX_COPIES;
+  /** El error sale al salir del campo o al intentar guardar. */
+  protected readonly copiesTouched = signal(false);
+  private readonly copiesValid = computed(() => {
+    const n = this.copies();
+    return Number.isInteger(n) && n >= 1 && n <= MAX_COPIES;
   });
-  protected readonly labelForm = labelPatternForm(() =>
-    this.label.hasValue() ? this.label.value() : undefined,
-  );
-  protected readonly copies = copyEntryForm(() => this.library.current());
+  protected readonly copiesInvalid = computed(() => this.copiesTouched() && !this.copiesValid());
 
   protected readonly saving = signal(false);
   protected readonly saveError = signal<string | null>(null);
 
   constructor() {
-    setBreadcrumbs(() => [...this.origin, { label: 'Nuevo' }]);
-    // En el alta, el tejuelo se crea con el libro, sin preguntar.
-    this.labelForm.create.set(true);
+    setBreadcrumbs(() => [...this.origin, { label: 'Nuevo libro' }]);
   }
 
   /** El número de cada paso: lleno el actual y con el borde de color los hechos. */
@@ -265,40 +235,39 @@ export class NewBookPage {
   protected next() {
     if (this.saving()) return;
     this.saveError.set(null);
-    const step = this.step();
-    if (step === 0) this.toClassification();
-    else if (step === 1) this.saveBook();
-    else void this.saveCopies();
+    if (this.step() === 0) this.toClassification();
+    else this.saveBook();
   }
 
   /** Los detalles se revisan solos: la clasificación se revisa al guardar. */
   private toClassification() {
     const f = this.book.form;
-    const fields = [f.title, f.collectionVolume, f.seriesVolume, f.publicationYear, f.pageCount];
+    const fields = [f.title, f.publicationYear, f.pageCount];
     fields.forEach((field) => field().markAsTouched());
     if (fields.some((field) => field().invalid())) return;
     this.step.set(1);
   }
 
-  /** Lo crea o, si ya se creó y se volvió atrás, lo actualiza; y pasa al tejuelo. */
+  /**
+   * Lo crea y va a su página (`state.newCopies`), que pide el tejuelo y lo crea
+   * con los ejemplares.
+   */
   private saveBook() {
-    // Sin biblioteca no hay tejuelo, y el libro no se crea sin él.
+    // Sin biblioteca no hay tejuelo ni ejemplares.
     if (!this.library.current()) {
       this.saveError.set('Elige una biblioteca de trabajo para crear el libro con su tejuelo.');
       return;
     }
+    this.copiesTouched.set(true);
+    const copiesValid = this.copiesValid();
     void submit(this.book.form, async () => {
+      if (!copiesValid) return undefined;
       this.saving.set(true);
       try {
-        const id = this.bookId();
-        if (id === undefined) {
-          this.bookId.set(await this.service.create(this.book.model()));
-        } else {
-          await this.service.update(id, this.book.model());
-          // Con otros datos, otra sugerencia.
-          this.label.reload();
-        }
-        this.step.set(2);
+        const id = await this.service.create(this.book.model());
+        await this.router.navigate(['/libros', id], {
+          state: { from: this.origin, newCopies: this.copies() },
+        });
       } catch (error) {
         this.saveError.set(bookError(error));
       } finally {
@@ -306,30 +275,6 @@ export class NewBookPage {
       }
       return undefined;
     });
-  }
-
-  /**
-   * Da de alta los ejemplares y, con ellos, el patrón de tejuelo con las partes
-   * elegidas (SpringLMS lo crea con el primer ingreso).
-   */
-  private async saveCopies() {
-    const id = this.bookId();
-    const library = this.library.current();
-    // Sin el patrón cargado no se guarda: el libro no queda sin tejuelo.
-    if (id === undefined || !library || !this.label.hasValue()) return;
-    const entry = this.copies.submit();
-    if (!this.labelForm.submit() || !entry) return;
-    const parts =
-      this.labelForm.action() === 'create' ? this.labelForm.request('create').parts : {};
-    this.saving.set(true);
-    try {
-      await this.service.addCopies(id, entry, library, parts);
-      await this.router.navigate(['/libros', id], { state: { from: this.origin } });
-    } catch (error) {
-      this.saveError.set('Se creó el libro, pero no sus ejemplares: ' + labelError(error));
-    } finally {
-      this.saving.set(false);
-    }
   }
 
   /** Como en la página del libro: el formulario donde van los ejemplares, más ancho. */

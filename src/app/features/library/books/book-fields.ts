@@ -203,75 +203,6 @@ export type BookFormState = ReturnType<typeof bookForm>;
                 createLabel="editorial"
                 (create)="createPublisher($event)"
               />
-              <div class="grid gap-5 @sm/fields:grid-cols-[1fr_8rem]">
-                <div hlmField>
-                  <label hlmFieldLabel for="book-collection">Colección</label>
-                  <hlm-native-select
-                    #collectionSelect
-                    class="w-full"
-                    selectId="book-collection"
-                    [disabled]="locked || !f.publisher"
-                    [value]="f.collection?.id?.toString() ?? ''"
-                    (valueChange)="
-                      $event === newCollection
-                        ? createCollection(collectionSelect)
-                        : set({
-                            collection: find(collectionOptions(), $event),
-                            collectionVolume: $event ? f.collectionVolume : null,
-                          })
-                    "
-                  >
-                    <option hlmNativeSelectOption value="">Ninguna</option>
-                    @for (o of collectionOptions(); track o.id) {
-                      <option
-                        hlmNativeSelectOption
-                        [value]="o.id"
-                        [selected]="o.id === f.collection?.id"
-                      >
-                        {{ o.label }}
-                      </option>
-                    }
-                    <option hlmNativeSelectOption [value]="newCollection">Crear colección…</option>
-                  </hlm-native-select>
-                </div>
-                <div hlmField [forceInvalid]="!!error(form.collectionVolume)">
-                  <label hlmFieldLabel for="book-collection-volume">Volumen</label>
-                  <input
-                    hlmInput
-                    id="book-collection-volume"
-                    type="number"
-                    [formField]="form.collectionVolume"
-                  />
-                  <hlm-field-error [forceShow]="!!error(form.collectionVolume)">
-                    {{ error(form.collectionVolume) }}
-                  </hlm-field-error>
-                </div>
-              </div>
-              <div class="grid gap-5 @sm/fields:grid-cols-[1fr_8rem]">
-                <app-option-search
-                  label="Serie"
-                  [value]="f.series"
-                  (valueChange)="
-                    set({ series: $event, seriesVolume: $event ? f.seriesVolume : null })
-                  "
-                  [fetchOptions]="searchSeries()"
-                  [disabled]="locked || !f.writers.length"
-                  createLabel="serie"
-                  (create)="createSeries($event)"
-                />
-                <div hlmField [forceInvalid]="!!error(form.seriesVolume)">
-                  <label hlmFieldLabel for="book-series-volume">Volumen</label>
-                  <input
-                    hlmInput
-                    id="book-series-volume"
-                    type="number"
-                    [formField]="form.seriesVolume"
-                  />
-                  <hlm-field-error [forceShow]="!!error(form.seriesVolume)">
-                    {{ error(form.seriesVolume) }}
-                  </hlm-field-error>
-                </div>
-              </div>
               <div class="grid gap-5 @md/fields:grid-cols-3">
                 <div hlmField [forceInvalid]="!!error(form.publicationYear)">
                   <label hlmFieldLabel for="book-year">Año</label>
@@ -303,15 +234,78 @@ export type BookFormState = ReturnType<typeof bookForm>;
 
     <ng-template #classificationFields>
       <fieldset hlmFieldGroup class="gap-5" [disabled]="locked">
+        <div class="@container/fields flex flex-col gap-5">
+          <div class="grid gap-5 @sm/fields:grid-cols-[1fr_8rem]">
+            <div hlmField>
+              <label hlmFieldLabel for="book-collection">Colección</label>
+              <hlm-native-select
+                #collectionSelect
+                class="w-full"
+                selectId="book-collection"
+                [disabled]="locked || !f.publisher"
+                [value]="f.collection?.id?.toString() ?? ''"
+                (change)="collectionChange($any($event.target), collectionSelect)"
+              >
+                <option hlmNativeSelectOption value="">Ninguna</option>
+                @for (o of collectionOptions(); track o.id) {
+                  <option
+                    hlmNativeSelectOption
+                    [value]="o.id"
+                    [selected]="o.id === f.collection?.id"
+                  >
+                    {{ o.label }}
+                  </option>
+                }
+                <option hlmNativeSelectOption [value]="newOption">Crear colección…</option>
+              </hlm-native-select>
+            </div>
+            <div hlmField [forceInvalid]="!!error(form.collectionVolume)">
+              <label hlmFieldLabel for="book-collection-volume">Volumen</label>
+              <input
+                hlmInput
+                id="book-collection-volume"
+                type="number"
+                [formField]="form.collectionVolume"
+              />
+              <hlm-field-error [forceShow]="!!error(form.collectionVolume)">
+                {{ error(form.collectionVolume) }}
+              </hlm-field-error>
+            </div>
+          </div>
+          <div class="grid gap-5 @sm/fields:grid-cols-[1fr_8rem]">
+            <app-option-search
+              label="Serie"
+              [value]="f.series"
+              (valueChange)="set({ series: $event, seriesVolume: $event ? f.seriesVolume : null })"
+              [fetchOptions]="searchSeries()"
+              [disabled]="locked || !f.writers.length"
+              createLabel="serie"
+              (create)="createSeries($event)"
+            />
+            <div hlmField [forceInvalid]="!!error(form.seriesVolume)">
+              <label hlmFieldLabel for="book-series-volume">Volumen</label>
+              <input
+                hlmInput
+                id="book-series-volume"
+                type="number"
+                [formField]="form.seriesVolume"
+              />
+              <hlm-field-error [forceShow]="!!error(form.seriesVolume)">
+                {{ error(form.seriesVolume) }}
+              </hlm-field-error>
+            </div>
+          </div>
+        </div>
         <div class="grid gap-5 sm:grid-cols-2">
           <div hlmField>
             <label hlmFieldLabel for="book-category">Categoría</label>
             <hlm-native-select
+              #categorySelect
               class="w-full"
               selectId="book-category"
               [disabled]="locked"
               [value]="f.category?.id?.toString() ?? ''"
-              (valueChange)="set({ category: find(categoryOptions(), $event), subcategory: null })"
+              (change)="categoryChange($any($event.target), categorySelect)"
             >
               <option hlmNativeSelectOption value="">Ninguna</option>
               @for (o of categoryOptions(); track o.id) {
@@ -319,16 +313,18 @@ export type BookFormState = ReturnType<typeof bookForm>;
                   {{ o.label }}
                 </option>
               }
+              <option hlmNativeSelectOption [value]="newOption">Crear categoría…</option>
             </hlm-native-select>
           </div>
           <div hlmField>
             <label hlmFieldLabel for="book-subcategory">Subcategoría</label>
             <hlm-native-select
+              #subcategorySelect
               class="w-full"
               selectId="book-subcategory"
               [disabled]="locked || !f.category"
               [value]="f.subcategory?.id?.toString() ?? ''"
-              (valueChange)="set({ subcategory: find(subcategoryOptions(), $event) })"
+              (change)="subcategoryChange($any($event.target), subcategorySelect)"
             >
               <option hlmNativeSelectOption value="">Ninguna</option>
               @for (o of subcategoryOptions(); track o.id) {
@@ -340,6 +336,7 @@ export type BookFormState = ReturnType<typeof bookForm>;
                   {{ o.label }}
                 </option>
               }
+              <option hlmNativeSelectOption [value]="newOption">Crear subcategoría…</option>
             </hlm-native-select>
           </div>
           <div hlmField [forceInvalid]="!!error(form.deweyNumber)">
@@ -443,11 +440,19 @@ export class BookFields {
 
   /**
    * Abre el diálogo para crear una opción que no está y, si se crea, se la da a
-   * `then`.
+   * `then`. Con `keepOnOutside`, un click fuera no lo cierra.
    */
-  private openNew(data: NewOptionDialogData, then: (created: Option) => void) {
+  private openNew(
+    data: NewOptionDialogData,
+    then: (created: Option) => void,
+    keepOnOutside = false,
+  ) {
     this.dialog
-      .open(NewOptionDialog, { closeLabel: 'Cerrar', context: data })
+      .open(NewOptionDialog, {
+        closeLabel: 'Cerrar',
+        context: data,
+        closeOnOutsidePointerEvents: !keepOnOutside,
+      })
       .closed$.subscribe((created) => {
         if (created) then(created as Option);
       });
@@ -494,13 +499,86 @@ export class BookFields {
     );
   }
 
-  /** En el select de colección, la opción «Crear colección…». */
-  protected readonly newCollection = 'new';
+  /** En los selects de colección, categoría y subcategoría, la opción «Crear…». */
+  protected readonly newOption = 'new';
 
-  /** El select vuelve a la colección elegida: la creada se elige al volver del diálogo. */
-  protected createCollection(select: HlmNativeSelect) {
+  /**
+   * Si en el `<select>` (el `change` sube al de spartan) se eligió «Crear…»,
+   * lo vuelve a la opción elegida y dice que sí: la creada se elige al volver
+   * del diálogo. También en el DOM, porque el binding no lo reescribe si su
+   * valor no cambió, y al cancelar se quedaría en «Crear…».
+   */
+  private pickedNew(element: HTMLSelectElement, select: HlmNativeSelect, chosen: Option | null) {
+    if (element.value !== this.newOption) return false;
+    const current = chosen?.id?.toString() ?? '';
+    select.value.set(current);
+    element.value = current;
+    return true;
+  }
+
+  protected collectionChange(element: HTMLSelectElement, select: HlmNativeSelect) {
+    if (this.pickedNew(element, select, this.model().collection)) return this.createCollection();
+    const id = element.value;
+    this.set({
+      collection: this.find(this.collectionOptions(), id),
+      collectionVolume: id ? this.model().collectionVolume : null,
+    });
+  }
+
+  protected categoryChange(element: HTMLSelectElement, select: HlmNativeSelect) {
+    if (this.pickedNew(element, select, this.model().category)) return this.createCategory();
+    this.set({ category: this.find(this.categoryOptions(), element.value), subcategory: null });
+  }
+
+  protected subcategoryChange(element: HTMLSelectElement, select: HlmNativeSelect) {
+    if (this.pickedNew(element, select, this.model().subcategory)) return this.createSubcategory();
+    this.set({ subcategory: this.find(this.subcategoryOptions(), element.value) });
+  }
+
+  /*
+   * Los diálogos que se abren desde un select: el click que sigue a su `change`
+   * cae fuera del diálogo, así que un click fuera no los cierra (si no, se
+   * cerrarían nada más abrirse).
+   */
+
+  private createCategory() {
+    this.openNew(
+      {
+        title: 'Nueva categoría',
+        text: '',
+        person: false,
+        code: true,
+        create: ({ first, code }) => this.service.createCategory(first, code ?? ''),
+      },
+      (category) => {
+        this.set({ category, subcategory: null });
+        this.categories.reload();
+      },
+      true,
+    );
+  }
+
+  private createSubcategory() {
+    const category = this.model().category;
+    if (!category) return;
+    this.openNew(
+      {
+        title: 'Nueva subcategoría',
+        text: '',
+        person: false,
+        code: true,
+        create: ({ first, code }) => this.service.createSubcategory(category.id, first, code ?? ''),
+      },
+      (subcategory) => {
+        this.set({ subcategory });
+        this.subcategories.reload();
+      },
+      true,
+    );
+  }
+
+  private createCollection() {
     const publisher = this.model().publisher;
-    select.value.set(this.model().collection?.id?.toString() ?? '');
     if (!publisher) return;
     this.openNew(
       {
@@ -513,6 +591,7 @@ export class BookFields {
         this.set({ collection });
         this.collections.reload();
       },
+      true,
     );
   }
 

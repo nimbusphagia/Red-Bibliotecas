@@ -36,13 +36,15 @@ export function labelPatternForm(pattern: () => LabelPattern | undefined) {
   const reason = signal('');
   const tried = signal(false);
   const changed = computed(() => pattern() !== undefined && !same(values(), initial()));
-  const reasonMissing = computed(() => tried() && changed() && !reason().trim());
   const action = computed<'create' | 'customize' | null>(() => {
     const p = pattern();
     if (!p) return null;
     if (!p.existing) return create() ? 'create' : null;
     return changed() ? 'customize' : null;
   });
+  // El motivo solo se pide (y se ve) al cambiar uno que ya existe: al crearlo,
+  // las partes cambiadas, como el código Málaga sugerido, no lo necesitan.
+  const reasonMissing = computed(() => tried() && action() === 'customize' && !reason().trim());
 
   return {
     values,
