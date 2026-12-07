@@ -14,6 +14,7 @@ import {
   lucideRefreshCw,
   lucideTags,
 } from '@ng-icons/lucide';
+import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialogService } from '@spartan-ng/helm/dialog';
 import { HlmSeparatorImports } from '@spartan-ng/helm/separator';
@@ -24,6 +25,7 @@ import type { Option } from '../../../shared/models';
 import { FilterButton, FilterChip } from '../../../shared/ui/filter-button';
 import { lucideShelvingUnit } from '../../../shared/ui/icons';
 import { StatList, type Stat } from '../../../shared/ui/stat-list';
+import { ToggleChip } from '../../../shared/ui/toggle-chip';
 import { debounced } from '../../../shared/utils/debounced';
 import { matching } from '../../../shared/utils/matching';
 import { pagedList } from '../../../shared/utils/paged-list';
@@ -67,6 +69,7 @@ const FILTER_ICONS: Record<keyof CatalogFilters, string> = {
     BookItem,
     FilterButton,
     FilterChip,
+    HlmBadgeImports,
     HlmButtonImports,
     HlmSeparatorImports,
     HlmSkeletonImports,
@@ -75,6 +78,7 @@ const FILTER_ICONS: Record<keyof CatalogFilters, string> = {
     QuickFilter,
     RouterLink,
     StatList,
+    ToggleChip,
   ],
   host: { class: 'contents' },
   template: `
@@ -117,6 +121,21 @@ const FILTER_ICONS: Record<keyof CatalogFilters, string> = {
       </div>
       <li class="flex">
         <app-filter-button [count]="activeFilters()" (opened)="openFilters()" />
+      </li>
+      <!-- Sin marcar, todo el catálogo, también lo que la biblioteca no tiene. -->
+      <li class="flex">
+        <button
+          hlmBadge
+          type="button"
+          variant="outline"
+          appToggleChip
+          [pressed]="stocked()"
+          [attr.aria-pressed]="stocked()"
+          (click)="stocked.set(!stocked())"
+        >
+          <ng-icon [svg]="icons.copies" aria-hidden="true" />
+          Con ejemplares
+        </button>
       </li>
       <!--
         Filtros rápidos, cada uno en su sitio esté puesto o no, y tras ellos el
@@ -185,9 +204,12 @@ export class BookList {
     add: lucidePlus,
     shelves: lucideShelvingUnit,
     labels: lucideTags,
+    copies: lucideBookCopy,
   };
 
   protected readonly search = signal('');
+  /** Solo los libros con ejemplares en la biblioteca, de entrada. */
+  protected readonly stocked = signal(true);
   private readonly query = debounced(this.search);
   /** Al llegar, los que pida el enlace en el estado de la navegación (p. ej. desde la ficha de un libro). */
   protected readonly filters = signal<CatalogFilters>(
@@ -262,6 +284,7 @@ export class BookList {
         library && {
           ...toBookParams(this.filters()),
           libraryId: library.id,
+          stocked: this.stocked(),
           search: this.query(),
           sortBy: 'title' as const,
           sortDir: 'asc' as const,

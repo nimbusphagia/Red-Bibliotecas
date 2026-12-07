@@ -235,6 +235,7 @@ export class BookService {
     let query = this.query({
       libraryId: params.libraryId,
       search: params.search,
+      stocked: params.stocked || undefined,
       contributorId: params.authorId,
       publisherId: params.publisherId,
       collectionId: params.collectionId,
