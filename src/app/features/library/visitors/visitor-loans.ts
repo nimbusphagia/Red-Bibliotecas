@@ -1,12 +1,13 @@
 import { Component, computed, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { lucideArrowDown, lucideArrowUpRight } from '@ng-icons/lucide';
+import { lucideArrowDown, lucideArrowUpRight, lucideSearchX } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import type { Crumb } from '../../../layout/breadcrumbs';
+import { EmptyState } from '../../../shared/ui/empty-state';
 import { RetryAlert } from '../../../shared/ui/retry-alert';
 import { formatDate } from '../../../shared/utils/date';
 import { StatusBadge } from '../../../shared/ui/status-badge';
@@ -33,6 +34,7 @@ const FILTERS: { label: string; status: LoanStatus[] }[] = [
 @Component({
   selector: 'app-visitor-loans',
   imports: [
+    EmptyState,
     HlmBadgeImports,
     HlmButtonImports,
     HlmSkeletonImports,
@@ -45,7 +47,9 @@ const FILTERS: { label: string; status: LoanStatus[] }[] = [
     ToggleChip,
   ],
   // Apilado, la página crece; en fila, hace scroll en el alto que deja la página.
-  host: { class: 'relative block @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:overflow-y-auto' },
+  host: {
+    class: 'relative flex flex-col @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:overflow-y-auto',
+  },
   template: `
     <!-- Filtros por estado; quedan arriba al hacer scroll. Las cifras, en la cabecera de la página. -->
     <ul class="sticky top-0 z-10 flex flex-wrap gap-2 bg-card px-3 pt-3 pb-1" aria-label="Filtros">
@@ -80,7 +84,7 @@ const FILTERS: { label: string; status: LoanStatus[] }[] = [
       </div>
     } @else {
       <ul
-        class="flex flex-col gap-2 p-3 transition-opacity"
+        class="flex flex-1 flex-col gap-2 p-3 transition-opacity"
         [class.opacity-50]="loans.isLoading()"
         [attr.aria-busy]="loans.isLoading()"
       >
@@ -115,12 +119,17 @@ const FILTERS: { label: string; status: LoanStatus[] }[] = [
             </ul>
           </li>
         } @empty {
-          <li class="px-1 text-sm text-muted-foreground">
-            {{
-              status() === filters[0].status
-                ? 'No tiene préstamos en esta biblioteca.'
-                : 'No tiene préstamos con este estado.'
-            }}
+          <!-- Como en las listas: el aviso de sin resultados, con todo el alto que queda. -->
+          <li class="grid flex-1">
+            <app-empty-state
+              title="Sin resultados"
+              [description]="
+                status() === filters[0].status
+                  ? 'No tiene préstamos en esta biblioteca.'
+                  : 'No tiene préstamos con este estado.'
+              "
+              [icon]="icons.empty"
+            />
           </li>
         }
       </ul>
@@ -167,7 +176,11 @@ export class VisitorLoans {
 
   protected readonly statuses = LOAN_STATUSES;
   protected readonly date = formatDate;
-  protected readonly icons = { return: lucideArrowDown, loan: lucideArrowUpRight };
+  protected readonly icons = {
+    return: lucideArrowDown,
+    loan: lucideArrowUpRight,
+    empty: lucideSearchX,
+  };
   /** Como la de los ejemplares del préstamo, sin el padding: ya lo pone la tarjeta. */
   protected readonly list = `grid gap-y-2 ${LOAN_LINE_COLUMNS}`;
 }

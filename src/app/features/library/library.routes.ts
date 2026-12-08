@@ -64,8 +64,10 @@ export const libraryRoutes: Routes = [
         path: 'inventario',
         loadComponent: () => import('./inventory/movement-list').then((m) => m.MovementList),
       },
-      // Temporal: aún no existe; sin esto caería en `inventario/:id`.
-      { path: 'inventario/entrada', loadComponent: home },
+      // Temporal: bloqueadas mientras se arma la entrada; vuelven al historial. Antes de
+      // `inventario/:id` para que no caigan ahí. Sus páginas: `StockEntryPage` y `EntryBookPage`.
+      { path: 'inventario/entrada', pathMatch: 'full', redirectTo: 'inventario' },
+      { path: 'inventario/entrada/nuevo', redirectTo: 'inventario' },
       {
         path: 'inventario/salida',
         loadComponent: () => import('./inventory/stock-exit-page').then((m) => m.StockExitPage),

@@ -1,5 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
+import { NgIcon } from '@ng-icons/core';
+import { lucideTriangleAlert } from '@ng-icons/lucide';
 import { BrnDialogRef, injectBrnDialogContext } from '@spartan-ng/brain/dialog';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -38,13 +40,20 @@ export interface ExitedCopies {
     HlmDialogImports,
     HlmFieldImports,
     HlmTextareaImports,
+    NgIcon,
     ToggleChip,
   ],
   host: { class: 'flex flex-col gap-6' },
   template: `
     <div hlmDialogHeader>
-      <h2 hlmDialogTitle class="text-lg">Salida de {{ count }}</h2>
-      <p hlmDialogDescription>Salen del inventario de la biblioteca. No se puede deshacer.</p>
+      <h2 hlmDialogTitle class="flex items-center gap-2 text-lg">
+        <ng-icon [svg]="icon" class="text-destructive" />
+        Salida de {{ count }}
+      </h2>
+      <p hlmDialogDescription>
+        Las salidas de inventario eliminan el ejemplar del sistema. Si el motivo es pérdida, se
+        puede recuperar cuando se encuentre el ejemplar; de otro modo, las salidas son definitivas.
+      </p>
     </div>
 
     <form id="exit-copies" novalidate (submit)="$event.preventDefault(); save()">
@@ -53,8 +62,8 @@ export interface ExitedCopies {
         <div hlmField role="radiogroup" aria-labelledby="exit-reason" [forceInvalid]="noReason">
           <span hlmFieldLabel id="exit-reason">Motivo</span>
           <ul class="flex flex-wrap gap-2">
-            @for (r of reasons; track r.reason) {
-              @let checked = reason() === r.reason;
+            @for (r of reasons; track r) {
+              @let checked = reason() === r;
               <li class="flex">
                 <button
                   hlmBadge
@@ -64,16 +73,13 @@ export interface ExitedCopies {
                   appToggleChip
                   [pressed]="checked"
                   [attr.aria-checked]="checked"
-                  (click)="reason.set(r.reason)"
+                  (click)="reason.set(r)"
                 >
-                  {{ labels[r.reason] }}
+                  {{ labels[r] }}
                 </button>
               </li>
             }
           </ul>
-          @if (hint(); as text) {
-            <p hlmFieldDescription>{{ text }}</p>
-          }
           <hlm-field-error [forceShow]="noReason">Elige un motivo.</hlm-field-error>
         </div>
 
@@ -121,12 +127,10 @@ export class ExitCopiesDialog {
   protected readonly ref = inject<BrnDialogRef<ExitedCopies | undefined>>(BrnDialogRef);
 
   protected readonly count = plural(this.data.copyIds.length, 'ejemplar', 'ejemplares');
+  protected readonly icon = lucideTriangleAlert;
   protected readonly reasons = EXIT_REASONS;
   protected readonly labels = MOVEMENT_REASONS;
   protected readonly reason = signal<ExitReason | undefined>(undefined);
-  protected readonly hint = computed(
-    () => EXIT_REASONS.find((r) => r.reason === this.reason())?.hint,
-  );
   protected readonly notes = signal('');
 
   /** El error del motivo sale al intentar registrar. */

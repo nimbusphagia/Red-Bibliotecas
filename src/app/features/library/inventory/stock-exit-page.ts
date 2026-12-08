@@ -10,7 +10,6 @@ import {
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
-  lucideBrushCleaning,
   lucideCircleCheck,
   lucideClipboardClock,
   lucidePackageMinus,
@@ -218,20 +217,6 @@ const NOTICE_MS = 8000;
         <header class="flex shrink-0 items-center gap-2 px-4 py-3">
           <h2 id="selected-heading" class="font-medium">Seleccionados</h2>
           <span class="text-sm text-muted-foreground tabular-nums">{{ selected().size }}</span>
-          @if (selected().size) {
-            <button
-              hlmBtn
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              class="ms-auto size-7"
-              aria-label="Limpiar"
-              hlmTooltip="Limpiar"
-              (click)="clearSelection()"
-            >
-              <ng-icon [svg]="icons.clear" />
-            </button>
-          }
         </header>
         <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
         @if (selectedCopies().length) {
@@ -307,6 +292,16 @@ const NOTICE_MS = 8000;
           </div>
         }
         <footer class="flex shrink-0 gap-2 border-t px-4 py-3">
+          <button
+            hlmBtn
+            type="button"
+            variant="outline"
+            size="sm"
+            [disabled]="!selected().size"
+            (click)="clearSelection()"
+          >
+            Limpiar
+          </button>
           <!-- El tooltip va fuera para que salga también desactivado. -->
           <span class="flex flex-1" [hlmTooltip]="blocked()">
             <button
@@ -418,7 +413,6 @@ export class StockExitPage {
     shelf: lucideShelvingUnit,
     search: lucideSearch,
     remove: lucideX,
-    clear: lucideBrushCleaning,
     done: lucideCircleCheck,
   };
 
