@@ -29,8 +29,6 @@ export interface AreaNav {
     places: Signal<readonly Place[]>;
     select(id: number): void;
   }>;
-  /** Configuración del área, en el pie del menú. */
-  settings: string;
   /** Ayuda, en el pie del menú. */
   help: string;
   /** Página de la cuenta, en el pie del menú. */

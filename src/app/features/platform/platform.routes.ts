@@ -26,6 +26,11 @@ export const platformRoutes: Routes = [
         loadComponent: () =>
           import('./classification/classification-page').then((m) => m.ClassificationPage),
       },
+      // La misma que en la biblioteca, sin lo que es de una institución.
+      {
+        path: 'cuenta',
+        loadComponent: () => import('../library/account/account-page').then((m) => m.AccountPage),
+      },
       // Temporal: las secciones que todavía no existen muestran el inicio.
       { path: '**', loadComponent: home },
     ],

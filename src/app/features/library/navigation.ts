@@ -47,7 +47,6 @@ export const LIBRARY_NAV: AreaNav = {
     },
   ],
   place: WorkingLibrary,
-  settings: '/configuracion',
   help: '/ayuda',
   account: '/cuenta',
 };

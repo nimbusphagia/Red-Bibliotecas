@@ -9,7 +9,7 @@ import { Session } from '../../core/auth/session';
 import { FieldErrors } from '../../shared/forms/field-errors';
 
 // SpringLMS responde 400 con el motivo en `detail` (clave actual incorrecta o repetida).
-const errorMessage = (error: unknown) => {
+export const passwordChangeError = (error: unknown) => {
   if (!(error instanceof HttpErrorResponse)) return 'No se pudo conectar con el servidor.';
   const detail = (error.error as { detail?: string } | null)?.detail ?? '';
   if (/current password is incorrect/i.test(detail)) return 'La contraseña actual no es correcta';
@@ -106,7 +106,7 @@ export class ChangePassword {
         const account = await this.session.changePassword(currentPassword, newPassword);
         await this.router.navigateByUrl(homeOf(account));
       } catch (error) {
-        this.formError.set(errorMessage(error));
+        this.formError.set(passwordChangeError(error));
       }
       return undefined;
     });
