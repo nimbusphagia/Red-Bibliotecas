@@ -17,7 +17,6 @@ export const PLATFORM_NAV: AreaNav = {
     { label: 'Catálogo', href: '/plataforma/catalogo', icon: lucideLibraryBig },
     { label: 'Clasificación', href: '/plataforma/clasificacion', icon: lucideListTree },
   ],
-  settings: '/plataforma/configuracion',
   help: '/plataforma/ayuda',
   account: '/plataforma/cuenta',
 };
