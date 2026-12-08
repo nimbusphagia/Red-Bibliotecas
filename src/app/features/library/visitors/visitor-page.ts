@@ -40,7 +40,7 @@ import { WorkingLibrary } from '../working-library';
 /**
  * Página de un visitante (`prestamos/visitantes/:id`), con la estructura de la de un libro:
  * los detalles (con su botón de editar) y lo de los últimos 12 meses, en dos tarjetas, y a su
- * lado, el historial de préstamos.
+ * izquierda (debajo, si no caben), el historial de préstamos.
  */
 @Component({
   selector: 'app-visitor-page',
@@ -87,7 +87,7 @@ import { WorkingLibrary } from '../working-library';
     } @else if (visitor.value(); as v) {
       <div [class]="columns">
         <!-- Como las tarjetas de un préstamo nuevo: borde discontinuo y un icono de color por dato. -->
-        <!-- En fila, las dos llenan el alto de la página, repartido entre ellas. -->
+        <!-- En fila, cada una del alto de lo que tiene; si no caben, con su propio scroll. -->
         <div class="flex min-w-0 flex-col gap-5 @4xl/main:min-h-0">
           <section aria-labelledby="details-heading" [class]="card">
             <header class="flex h-11 shrink-0 items-center px-4">
@@ -157,7 +157,7 @@ import { WorkingLibrary } from '../working-library';
 
         <section
           aria-labelledby="loans-heading"
-          class="flex min-h-0 flex-col overflow-hidden rounded-md border bg-card"
+          class="flex min-h-0 flex-col overflow-hidden rounded-md border bg-card @4xl/main:order-first"
         >
           <h2 id="loans-heading" [class]="heading">Historial de préstamos</h2>
           <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
@@ -167,7 +167,7 @@ import { WorkingLibrary } from '../working-library';
     } @else {
       <div role="status" aria-label="Cargando" [class]="columns">
         <div hlmSkeleton class="h-60 w-full @4xl/main:h-auto"></div>
-        <div hlmSkeleton class="h-80 w-full @4xl/main:h-auto"></div>
+        <div hlmSkeleton class="h-80 w-full @4xl/main:order-first @4xl/main:h-auto"></div>
       </div>
     }
   `,
@@ -294,11 +294,11 @@ export class VisitorPage {
     setBreadcrumbs(() => [...this.from().slice(0, -1), { label: this.name(), icon: lucideUser }]);
   }
 
-  /** En una fila hasta abajo (apilados si no caben), los datos a la izquierda; el historial, más ancho. */
+  /** En una fila hasta abajo (apilados si no caben), el historial a la izquierda, más ancho; los datos, a la derecha. */
   protected readonly columns =
-    'grid gap-5 @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:grid-cols-[20rem_minmax(0,1fr)]';
+    'grid gap-5 @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:grid-cols-[minmax(0,1fr)_20rem]';
   protected readonly card =
-    '@container flex flex-col rounded-sm border border-dashed border-foreground/25 @4xl/main:min-h-0 @4xl/main:flex-1 @4xl/main:overflow-y-auto';
+    '@container flex flex-col rounded-sm border border-dashed border-foreground/25 @4xl/main:min-h-0 @4xl/main:overflow-y-auto';
   protected readonly heading =
     'flex h-11 shrink-0 items-center px-4 text-sm font-medium text-muted-foreground';
   protected readonly fieldList = 'grid gap-x-6 px-4 pt-3 @lg:grid-cols-2';
