@@ -79,10 +79,10 @@ const LIST =
         @if (more(); as more) {
           <a
             routerLink="/prestamos"
-            class="mx-4 mb-4 block rounded-sm text-sm text-muted-foreground focus-ring hover:text-foreground hover:underline"
+            class="ms-auto me-4 mb-4 block w-fit rounded-sm text-sm text-muted-foreground focus-ring hover:text-foreground hover:underline"
             [class]="more.class"
           >
-            Ver los {{ more.total.toLocaleString('es') }} préstamos pendientes
+            Ver todos
           </a>
         }
       }
