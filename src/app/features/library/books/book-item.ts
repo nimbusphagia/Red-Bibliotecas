@@ -36,8 +36,8 @@ interface Spec {
   value: string;
   icon: string;
   iconOnly?: boolean;
-  /** Tono de la paleta, el mismo que el dato tiene en la ficha (o el descriptor en los suyos). */
-  hue: number;
+  /** Tono de la paleta, el mismo que el dato tiene en la ficha; sin él, gris. */
+  hue?: number;
 }
 
 /**
@@ -199,7 +199,7 @@ interface Spec {
                     variant="outline"
                     class="h-6 rounded-full px-2 font-normal"
                     tabindex="0"
-                    [class]="tone(s.hue)"
+                    [class]="tone(s.hue ?? 0)"
                     [attr.aria-label]="s.label + ': ' + s.value"
                     [hlmTooltip]="s.label + ': ' + s.value"
                   >
@@ -209,8 +209,7 @@ interface Spec {
                   <span
                     hlmBadge
                     variant="outline"
-                    class="h-6 min-w-0 shrink rounded-full px-2.5 font-normal tabular-nums"
-                    [class]="tone(s.hue)"
+                    class="h-6 min-w-0 shrink rounded-full px-2.5 font-normal text-muted-foreground tabular-nums"
                     [title]="s.label"
                   >
                     <ng-icon [svg]="s.icon" class="opacity-60" aria-hidden="true" />
@@ -273,24 +272,19 @@ export class BookItem {
   /**
    * Abajo tras una línea: el ISBN al inicio, solo con el icono y «ISBN: número» en
    * el tooltip, la categoría, el año y el país; luego los descriptores y, al
-   * final, las páginas. Lo que no cabe cae en el `+n`. Cada chip, con el borde y
-   * el icono del tono que el dato tiene en la ficha, o el descriptor en los suyos.
+   * final, las páginas. Lo que no cabe cae en el `+n`. Los chips, en gris; solo
+   * el del ISBN, con el borde y el icono del tono que tiene en la ficha.
    */
   protected readonly specs = computed(() => {
     const b = this.book();
     const category = [b.category?.name, b.subcategory?.name].filter(Boolean).join(' › ');
     const specs: Spec[] = [
       { label: 'ISBN', icon: lucideBarcode, value: b.isbn ?? '', iconOnly: true, hue: 3 },
-      { label: 'Categoría', icon: lucideFolder, value: category, hue: 0 },
-      { label: 'Año', icon: lucideCalendar, value: b.publicationYear?.toString() ?? '', hue: 7 },
-      { label: 'País', icon: lucideMapPin, value: b.country ? countryName(b.country) : '', hue: 8 },
-      ...b.tags.map((value, hue) => ({ label: 'Descriptor', icon: lucideBookmark, value, hue })),
-      {
-        label: 'Páginas',
-        icon: lucideFileText,
-        value: b.pageCount ? `${b.pageCount} págs.` : '',
-        hue: 9,
-      },
+      { label: 'Categoría', icon: lucideFolder, value: category },
+      { label: 'Año', icon: lucideCalendar, value: b.publicationYear?.toString() ?? '' },
+      { label: 'País', icon: lucideMapPin, value: b.country ? countryName(b.country) : '' },
+      ...b.tags.map((value) => ({ label: 'Descriptor', icon: lucideBookmark, value })),
+      { label: 'Páginas', icon: lucideFileText, value: b.pageCount ? `${b.pageCount} págs.` : '' },
     ];
     return specs.filter((s) => s.value);
   });
