@@ -91,8 +91,8 @@ const FLASH_MS = 2500;
         </p>
       </header>
       <div class="mx-4 h-px bg-border" aria-hidden="true"></div>
-      <!-- Siempre el alto de 5 ejemplares, el máximo por préstamo. -->
-      <div class="min-h-96">
+      <!-- Siempre el alto de 5 ejemplares, el máximo por préstamo: 5 filas de 3.5rem, sus huecos y el padding. -->
+      <div class="min-h-84">
         @if (failed()) {
           <p role="alert" class="px-4 pt-3 text-sm text-destructive">
             No se pudo registrar la devolución. Inténtalo de nuevo.
