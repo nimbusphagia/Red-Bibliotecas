@@ -11,6 +11,7 @@ import {
 import { NgIcon } from '@ng-icons/core';
 import { lucidePlus, lucideSearch, lucideX } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { FieldIcon } from '../ui/field-icon';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
 import type { Option } from '../models';
@@ -28,11 +29,20 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-option-search',
-  imports: [HlmButtonImports, HlmFieldImports, HlmInputGroupImports, NgIcon],
+  imports: [FieldIcon, HlmButtonImports, HlmFieldImports, HlmInputGroupImports, NgIcon],
   host: { class: 'block' },
   template: `
     <div hlmField class="gap-2" (focusout)="onFocusOut($event)">
-      <label hlmFieldLabel [for]="inputId">{{ label() }}</label>
+      <label hlmFieldLabel [for]="inputId">
+        @if (icon(); as icon) {
+          <app-field-icon [svg]="icon" [filled]="!!value()" [hue]="iconHue()" />
+        }
+        {{ label() }}
+        @if (required()) {
+          <span class="text-destructive" aria-hidden="true">*</span>
+          <span class="sr-only">(obligatorio)</span>
+        }
+      </label>
       @if (value(); as selected) {
         <div
           class="flex h-9 items-center gap-2 rounded-md border border-input ps-3 pe-1 shadow-xs dark:bg-input/30"
@@ -57,7 +67,7 @@ let nextId = 0;
               #box
               hlmInputGroupInput
               type="search"
-              placeholder="Buscar..."
+              [placeholder]="placeholder()"
               autocomplete="off"
               [id]="inputId"
               [disabled]="disabled()"
@@ -121,11 +131,22 @@ let nextId = 0;
           }
         </div>
       }
+      <hlm-field-error [forceShow]="!!error()">{{ error() }}</hlm-field-error>
     </div>
   `,
 })
 export class OptionSearch<Id extends string | number = number> {
   readonly label = input.required<string>();
+  /** SVG de @ng-icons/lucide, delante del label. */
+  readonly icon = input<string>();
+  /** El tono del icono cuando hay algo elegido (ver `FieldIcon`). */
+  readonly iconHue = input(0);
+  /** Lo marca como obligatorio en el label. */
+  readonly required = input(false, { transform: booleanAttribute });
+  /** El error a mostrar debajo, si lo hay (quien lo usa decide cuándo). */
+  readonly error = input<string | null>(null);
+  /** Lo que muestra el buscador vacío. */
+  readonly placeholder = input('Buscar...');
   readonly value = model<Option<Id> | null>(null);
   readonly fetchOptions = input.required<(search: string) => Promise<Option<Id>[]>>();
   /** Solo bloquea la búsqueda: una opción ya elegida se puede quitar. */

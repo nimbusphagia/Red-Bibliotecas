@@ -9,7 +9,7 @@ import type { CopyEntry, EntryReason } from './book';
 /** Lo que admite SpringLMS en un ingreso. */
 const MAX_QUANTITY = 100;
 
-const REASONS: { value: EntryReason; label: string }[] = [
+export const REASONS: { value: EntryReason; label: string }[] = [
   { value: 'PURCHASE', label: 'Compra' },
   { value: 'DONATION', label: 'Donación' },
   { value: 'OTHER', label: 'Otro' },
@@ -17,11 +17,15 @@ const REASONS: { value: EntryReason; label: string }[] = [
 
 /**
  * Un ingreso de ejemplares en la biblioteca: cantidad (de 1 a 100), motivo
- * (compra, de entrada) y estante (el general, de entrada). `submit()` muestra
+ * (compra, de entrada) y estante (el general, de entrada, o `preferredShelf` si
+ * la biblioteca lo tiene). `submit()` muestra
  * los errores y da el ingreso, o nada si falta algo. Se muestra con
  * `<app-copy-entry-fields>`.
  */
-export function copyEntryForm(library: () => Library | undefined) {
+export function copyEntryForm(
+  library: () => Library | undefined,
+  preferredShelf: () => number | undefined = () => undefined,
+) {
   const shelfService = inject(ShelfService);
   const quantity = signal(1);
   const reason = signal<EntryReason>('PURCHASE');
@@ -29,10 +33,11 @@ export function copyEntryForm(library: () => Library | undefined) {
     params: library,
     loader: ({ params }) => shelfService.all(params),
   });
-  /** El general de entrada (o el primero, si la biblioteca no tiene). */
+  /** El preferido, el general de entrada o el primero, si la biblioteca no tiene. */
   const shelfId = linkedSignal<number | undefined>(() => {
     const list = shelves.hasValue() ? shelves.value() : [];
-    return (list.find((s) => s.default) ?? list[0])?.id;
+    const preferred = preferredShelf();
+    return (list.find((s) => s.id === preferred) ?? list.find((s) => s.default) ?? list[0])?.id;
   });
   /** El error sale al salir del campo o al intentar guardar. */
   const touched = signal(false);

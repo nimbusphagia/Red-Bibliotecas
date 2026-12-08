@@ -31,7 +31,7 @@ import { BookCopies } from './book-copies';
 import { BookDetails } from './book-details';
 import { BookService } from './book.service';
 import { BookTags } from './book-tags';
-import { LabelDialog, type LabelDialogData } from './label-dialog';
+import { LabelDialog, type LabelDialogData, type NewCopies } from './label-dialog';
 import { LabelText } from './label-text';
 import { NewCopiesDialog, type NewCopiesData } from './new-copies-dialog';
 import { WorkingLibrary } from '../working-library';
@@ -242,7 +242,7 @@ export class BookPage {
 
   /**
    * Al terminar el alta del libro (`state.newCopies`): cuántos ejemplares
-   * registrar al crear su tejuelo, que se pide al llegar.
+   * registrar al crear su tejuelo, que se pide al llegar, con su motivo y estante.
    */
   private newCopies: unknown = inject(Router).currentNavigation()?.extras.state?.['newCopies'];
   private readonly location = inject(Location);
@@ -254,12 +254,12 @@ export class BookPage {
     ]);
     // Una sola vez: se quita del historial para que no vuelva a abrirse al recargar.
     effect(() => {
-      const copies = this.newCopies;
-      if (typeof copies !== 'number' || !this.id() || !this.library.current()) return;
+      const entry = this.newCopies as NewCopies | undefined;
+      if (typeof entry?.copies !== 'number' || !this.id() || !this.library.current()) return;
       this.newCopies = undefined;
       const state = { ...(this.location.getState() as object), newCopies: undefined };
       this.location.replaceState(this.location.path(true), '', state);
-      untracked(() => this.editLabel(copies));
+      untracked(() => this.editLabel(entry));
     });
   }
   protected readonly notFound = computed(() => {
@@ -310,16 +310,16 @@ export class BookPage {
    * cierra solo, ni con Escape ni con un click fuera) hasta guardar o dejarlo
    * para más tarde.
    */
-  protected editLabel(copies?: number) {
+  protected editLabel(entry?: NewCopies) {
     const bookId = this.id();
     const library = this.library.current();
     if (bookId === undefined || !library) return;
     this.dialog
       .open(LabelDialog, {
         closeLabel: 'Cerrar',
-        context: { bookId, library, copies } satisfies LabelDialogData,
-        disableClose: copies !== undefined,
-        showCloseButton: copies === undefined,
+        context: { bookId, library, ...entry } satisfies LabelDialogData,
+        disableClose: entry !== undefined,
+        showCloseButton: entry === undefined,
       })
       .closed$.subscribe((saved) => {
         if (!saved) return;
