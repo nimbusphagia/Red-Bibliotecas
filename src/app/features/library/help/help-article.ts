@@ -10,101 +10,117 @@ import {
 } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { setBreadcrumbs } from '../../../layout/breadcrumbs';
+import { PageHeader } from '../../../layout/page-header';
 import { EmptyState } from '../../../shared/ui/empty-state';
 import { StatusBadge } from '../../../shared/ui/status-badge';
 import { HELP_PAGES, HELP_STATES, HELP_TOPICS, helpIcon } from './help-topics';
 
 /**
- * Una página de la ayuda (`ayuda/:tema`): un tema en pasos cortos o los estados, centrada y
- * compacta (con ancho, los pasos y los consejos lado a lado), con la anterior y la siguiente al
- * final para seguir leyendo sin volver a la portada.
+ * Una página de la ayuda (`ayuda/:tema`): con la cabecera de la portada, un tema en pasos
+ * cortos o los estados (con ancho, los pasos y los consejos lado a lado), con la anterior y la
+ * siguiente al final para seguir leyendo sin volver a la portada.
  */
 @Component({
   selector: 'app-help-article',
-  imports: [EmptyState, HlmButtonImports, NgIcon, RouterLink, StatusBadge],
+  imports: [EmptyState, HlmButtonImports, NgIcon, PageHeader, RouterLink, StatusBadge],
   // Llena el alto del área con scroll, para que el pie quede abajo aunque haya poco contenido.
-  host: { class: 'flex flex-1 flex-col' },
+  host: { class: 'flex flex-1 flex-col gap-5 -mb-6 md:-mb-10' },
   template: `
     @if (page(); as p) {
-      <article class="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 pt-2 md:pt-4">
-        <header class="flex items-center gap-4">
-          <span [class]="icon(p, 'size-11')" aria-hidden="true"
-            ><ng-icon [svg]="p.icon" size="1.25rem"
-          /></span>
-          <div class="flex min-w-0 flex-col gap-0.5">
-            <h1 class="text-2xl font-semibold tracking-tight">{{ p.title }}</h1>
-            <p class="text-sm text-muted-foreground">{{ p.summary }}</p>
-          </div>
-        </header>
+      <app-page-header
+        class="pt-2 md:pt-3 [&_p]:mt-1.5"
+        [title]="p.title"
+        [description]="p.summary"
+      >
+        <span pageLead [class]="icon(p, 'size-11')" aria-hidden="true"
+          ><ng-icon [svg]="p.icon" size="1.25rem"
+        /></span>
+      </app-page-header>
 
-        @if (topic(); as t) {
-          <p class="text-sm/6">{{ t.intro }}</p>
-          <!-- Con ancho, los pasos y, al lado, los consejos y el botón a la sección. -->
-          <div
-            class="grid items-start gap-5 @3xl/main:grid-cols-[minmax(0,1fr)_24rem] @3xl/main:gap-10"
-          >
-            @if (t.steps; as steps) {
-              <section aria-labelledby="steps-heading" class="flex flex-col gap-3">
-                <h2 id="steps-heading" [class]="heading">Cómo se hace</h2>
-                <ol class="flex flex-col gap-2.5">
-                  @for (step of steps; track $index) {
-                    <li class="flex gap-3">
-                      <span
-                        class="flex size-6 shrink-0 items-center justify-center rounded-full border bg-muted text-xs font-medium tabular-nums"
-                        aria-hidden="true"
-                        >{{ $index + 1 }}</span
-                      >
-                      <span class="text-sm/6">{{ step }}</span>
-                    </li>
-                  }
-                </ol>
-              </section>
-            }
-            <div class="flex flex-col gap-5">
-              @if (t.tips; as tips) {
-                <section
-                  aria-labelledby="tips-heading"
-                  class="flex flex-col gap-2 rounded-lg border bg-muted/40 p-4"
-                >
-                  <h2 id="tips-heading" [class]="heading">Ten en cuenta</h2>
-                  <ul class="flex list-disc flex-col gap-1.5 ps-4 text-sm/6">
-                    @for (tip of tips; track $index) {
-                      <li>{{ tip }}</li>
+      <!-- Como en la portada: el contenido, en la franja de abajo, de borde a borde. -->
+      <article
+        class="-mx-6 flex flex-1 flex-col gap-6 border-t bg-surface px-6 pt-7 pb-5 md:-mx-10 md:px-10"
+        [attr.aria-label]="p.title"
+      >
+        <!-- En un recuadro como el de la clasificación en la página del libro. -->
+        <section
+          class="flex flex-col rounded-sm border border-dashed border-foreground/25"
+          aria-labelledby="content-heading"
+        >
+          <div class="flex h-11 shrink-0 items-center px-4">
+            <h2 id="content-heading" [class]="heading">
+              {{ topic() ? 'Cómo se hace' : 'Estados' }}
+            </h2>
+          </div>
+          <div class="mx-4 h-px bg-border" aria-hidden="true"></div>
+          <div class="flex flex-col gap-5 p-4">
+            @if (topic(); as t) {
+              <p class="text-sm/6">{{ t.intro }}</p>
+              <!-- Con ancho, los pasos y, al lado, los consejos y el botón a la sección. -->
+              <div
+                class="grid items-start gap-5 @3xl/main:grid-cols-[minmax(0,1fr)_24rem] @3xl/main:gap-10"
+              >
+                @if (t.steps; as steps) {
+                  <ol class="flex flex-col gap-2.5" aria-label="Pasos">
+                    @for (step of steps; track $index) {
+                      <li class="flex gap-3">
+                        <span
+                          class="flex size-6 shrink-0 items-center justify-center rounded-full border bg-muted text-xs font-medium tabular-nums"
+                          aria-hidden="true"
+                          >{{ $index + 1 }}</span
+                        >
+                        <span class="text-sm/6">{{ step }}</span>
+                      </li>
                     }
-                  </ul>
-                </section>
-              }
-              @if (t.link; as link) {
-                <a hlmBtn size="sm" class="self-start" [routerLink]="link.href">
-                  {{ link.label }}
-                  <ng-icon [svg]="icons.next" />
-                </a>
-              }
-            </div>
-          </div>
-        } @else {
-          <p class="text-sm/6">
-            Las etiquetas de colores que ves junto a ejemplares, préstamos y visitantes. Detente
-            sobre una en la aplicación para ver también lo que significa.
-          </p>
-          <div class="grid items-start gap-5 @3xl/main:grid-cols-2">
-            @for (group of states; track group.title) {
-              <section class="flex flex-col gap-2" [attr.aria-label]="group.title">
-                <h2 [class]="heading">{{ group.title }}</h2>
-                <dl class="flex flex-col divide-y rounded-lg border bg-card px-4">
-                  @for (s of group.states; track s.status.label) {
-                    <div class="flex items-start gap-3 py-2.5">
-                      <dt class="w-32 shrink-0">
-                        <app-status-badge [name]="group.title" [status]="s.status" />
-                      </dt>
-                      <dd class="text-sm/5 text-muted-foreground">{{ s.meaning }}</dd>
-                    </div>
+                  </ol>
+                }
+                <div class="flex flex-col gap-5">
+                  @if (t.tips; as tips) {
+                    <section
+                      aria-labelledby="tips-heading"
+                      class="flex flex-col gap-2 rounded-lg border bg-muted/40 p-4"
+                    >
+                      <h2 id="tips-heading" [class]="heading">Ten en cuenta</h2>
+                      <ul class="flex list-disc flex-col gap-1.5 ps-4 text-sm/6">
+                        @for (tip of tips; track $index) {
+                          <li>{{ tip }}</li>
+                        }
+                      </ul>
+                    </section>
                   }
-                </dl>
-              </section>
+                  @if (t.link; as link) {
+                    <a hlmBtn size="sm" class="self-start" [routerLink]="link.href">
+                      {{ link.label }}
+                      <ng-icon [svg]="icons.next" />
+                    </a>
+                  }
+                </div>
+              </div>
+            } @else {
+              <p class="text-sm/6">
+                Las etiquetas de colores que ves junto a ejemplares, préstamos y visitantes. Detente
+                sobre una en la aplicación para ver también lo que significa.
+              </p>
+              <div class="grid items-start gap-5 @3xl/main:grid-cols-2">
+                @for (group of states; track group.title) {
+                  <section class="flex flex-col gap-2" [attr.aria-label]="group.title">
+                    <h2 [class]="heading">{{ group.title }}</h2>
+                    <dl class="flex flex-col divide-y rounded-lg border bg-card px-4">
+                      @for (s of group.states; track s.status.label) {
+                        <div class="flex items-start gap-3 py-2.5">
+                          <dt class="w-32 shrink-0">
+                            <app-status-badge [name]="group.title" [status]="s.status" />
+                          </dt>
+                          <dd class="text-sm/5 text-muted-foreground">{{ s.meaning }}</dd>
+                        </div>
+                      }
+                    </dl>
+                  </section>
+                }
+              </div>
             }
           </div>
-        }
+        </section>
 
         <!--
           Al pie, abajo del todo: la anterior y la siguiente, en el orden de la portada, para
