@@ -36,7 +36,7 @@ const volume = (o: Option | null, n: number | null): Volume | null =>
   o && { id: o.id, name: o.label, volume: n };
 
 /** Lo que se lleva escrito, como un libro de la lista, para la ficha. */
-const toPreview = (f: BookForm): BookListItem => ({
+export const toPreview = (f: BookForm): BookListItem => ({
   id: 0,
   title: f.title,
   description: f.description || null,

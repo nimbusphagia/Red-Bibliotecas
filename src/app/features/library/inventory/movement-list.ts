@@ -73,12 +73,14 @@ const FILTERS: { label: string; type?: MovementType }[] = [
         <div class="flex gap-2">
           <a hlmBtn variant="outline" size="sm" routerLink="salida">
             <ng-icon [svg]="icons.exit" />
-            {{ types.EXIT.label }}
+            Registrar salida
           </a>
+          <!-- Temporal: oculta mientras se arma la página de entrada.
           <a hlmBtn size="sm" routerLink="entrada">
             <ng-icon [svg]="icons.entry" />
             {{ types.ENTRY.label }}
           </a>
+          -->
         </div>
       </div>
       @for (filter of filters; track filter.label) {

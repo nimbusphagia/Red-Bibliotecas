@@ -5,7 +5,6 @@ import {
   lucideLibrary,
   lucideNotebookPen,
   lucidePackageMinus,
-  lucidePackagePlus,
   lucideTags,
   lucideUsers,
 } from '@ng-icons/lucide';
@@ -41,8 +40,9 @@ export const LIBRARY_NAV: AreaNav = {
       href: '/inventario',
       icon: lucideClipboardClock,
       children: [
-        { label: 'Entrada', href: '/inventario/entrada', icon: lucidePackagePlus },
-        { label: 'Salida', href: '/inventario/salida', icon: lucidePackageMinus },
+        // Temporal: oculta mientras se arma la página de entrada.
+        // { label: 'Entrada', href: '/inventario/entrada', icon: lucidePackagePlus }, (reimportar el icono)
+        { label: 'Registrar salida', href: '/inventario/salida', icon: lucidePackageMinus },
       ],
     },
   ],

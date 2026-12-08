@@ -66,6 +66,9 @@ interface Spec {
       hlmItem
       variant="outline"
       class="relative items-stretch rounded-sm border-foreground/15 bg-card p-4"
+      [class.border-primary]="selected()"
+      [class.ring-1]="selected()"
+      [class.ring-primary]="selected()"
     >
       <div hlmItemContent class="min-w-0 gap-3">
         <!--
@@ -73,13 +76,26 @@ interface Spec {
           los ejemplares y el catálogo.
         -->
         <div class="flex min-w-0 items-center gap-1.5">
-          <a
-            class="min-w-0 truncate rounded-sm text-base font-medium focus-ring hover:underline"
-            [title]="b.title"
-            [routerLink]="['/libros', b.id]"
-          >
-            {{ b.title }}
-          </a>
+          @if (pickable()) {
+            <!-- Elige la tarjeta en vez de ir a la página del libro (que aún no existe). -->
+            <button
+              type="button"
+              class="min-w-0 truncate rounded-sm text-start text-base font-medium focus-ring hover:underline"
+              [title]="b.title"
+              [attr.aria-pressed]="selected()"
+              (click)="picked.emit()"
+            >
+              {{ b.title }}
+            </button>
+          } @else {
+            <a
+              class="min-w-0 truncate rounded-sm text-base font-medium focus-ring hover:underline"
+              [title]="b.title"
+              [routerLink]="['/libros', b.id]"
+            >
+              {{ b.title }}
+            </a>
+          }
           @for (a of alerts(); track a.label; let first = $first) {
             <span
               hlmBadge
@@ -236,6 +252,10 @@ export class BookItem {
   protected readonly tone = (i: number) => `${hueText(i)} border-current/25`;
   /** Filtro que pide al pulsar un autor, la editorial, la serie o la colección. */
   readonly filterBy = output<Partial<CatalogFilters>>();
+  /** Si el título elige la tarjeta (`picked`) en vez de llevar a la página del libro. */
+  readonly pickable = input(false);
+  readonly selected = input(false);
+  readonly picked = output<void>();
 
   protected readonly filterLink = 'rounded-sm hover:text-foreground hover:underline focus-ring';
 
