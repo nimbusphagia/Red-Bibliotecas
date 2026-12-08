@@ -77,4 +77,27 @@ export class LabelService {
     );
     return { LABELLED: s.labelled, UNLABELLED: s.unlabelled, OUTDATED: s.outdated };
   }
+
+  /** El PDF con los tejuelos que tocan, en el orden dado; no marca ninguno como puesto. */
+  sheet(library: Library, copyIds: number[]): Promise<Blob> {
+    return firstValueFrom(
+      this.http.post(
+        `/api/libraries/${library.id}/labels/sheet`,
+        { copyIds },
+        { responseType: 'blob' },
+      ),
+    );
+  }
+
+  /**
+   * Los marca como etiquetados con el tejuelo que les toca; si alguno cambió desde que se
+   * cargó la lista, el backend lo rechaza (409) y no marca ninguno.
+   */
+  async markPlaced(library: Library, copies: Pick<LabelCopy, 'id' | 'label'>[]): Promise<void> {
+    await firstValueFrom(
+      this.http.post(`/api/libraries/${library.id}/labels/mark-placed`, {
+        labels: copies.map((c) => ({ copyId: c.id, text: c.label.text })),
+      }),
+    );
+  }
 }

@@ -19,6 +19,7 @@ import {
   lucideTags,
   lucideX,
 } from '@ng-icons/lucide';
+import { saver } from '../../../shared/forms/saver';
 import { EmptyState } from '../../../shared/ui/empty-state';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -49,11 +50,13 @@ import { WorkingLibrary } from '../working-library';
 import {
   LABEL_STATES,
   LABEL_STATUSES,
+  labelError,
   type LabelCopy,
   type LabelFilters,
   type LabelStats,
 } from './label';
 import { LabelFilterPanel, type LabelFilterPanelData } from './label-filter-panel';
+import { MarkPlacedDialog, type MarkPlacedDialogData } from './mark-placed-dialog';
 import { LabelService } from './label.service';
 
 /** Sin estado, todos; los demás, desde el diálogo. */
@@ -352,9 +355,18 @@ const PANEL_FILTERS: {
             Marca ejemplares de la lista para imprimir o actualizar sus tejuelos.
           </p>
         }
-        <!-- Todavía no hacen nada. -->
+        @if (printing.error(); as message) {
+          <p role="alert" class="border-t px-4 py-2 text-sm text-destructive">{{ message }}</p>
+        }
         <footer class="flex shrink-0 gap-2 border-t px-4 py-3">
-          <button hlmBtn type="button" size="sm" class="flex-1" [disabled]="!selected().size">
+          <button
+            hlmBtn
+            type="button"
+            size="sm"
+            class="flex-1"
+            [disabled]="!selected().size || printing.saving()"
+            (click)="print()"
+          >
             <ng-icon [svg]="icons.print" strokeWidth="2.75" />
             Imprimir
           </button>
@@ -366,7 +378,8 @@ const PANEL_FILTERS: {
               size="sm"
               variant="outline"
               class="flex-1"
-              [disabled]="!selected().size"
+              [disabled]="!selected().size || printing.saving()"
+              (click)="markPlaced()"
             >
               <ng-icon [svg]="icons.update" strokeWidth="2.75" />
               Actualizar
@@ -430,6 +443,8 @@ export class LabelPage {
   });
   protected readonly selectedCopies = computed(() => [...this.selected().values()]);
 
+  protected readonly printing = saver();
+
   /** Las migas que la página del libro pone delante: vuelven aquí. */
   protected readonly from: Crumb[] = [
     { label: 'Tejuelos', link: '/libros/tejuelos', icon: lucideTags },
@@ -468,6 +483,47 @@ export class LabelPage {
 
   protected clearSelection() {
     this.selected.set(new Map());
+  }
+
+  /**
+   * Abre el PDF de los seleccionados en otra pestaña. La pestaña se abre antes de pedirlo,
+   * dentro del clic, para que el navegador no la bloquee.
+   */
+  protected async print() {
+    const library = this.library.current();
+    if (!library) return;
+    const tab = window.open('', '_blank');
+    let pdf: Blob | undefined;
+    const printed = await this.printing.run(
+      async () => (pdf = await this.service.sheet(library, [...this.selected().keys()])),
+      labelError,
+    );
+    if (!printed || !pdf) {
+      tab?.close();
+      return;
+    }
+    const url = URL.createObjectURL(pdf);
+    if (tab) tab.location.href = url;
+    else window.open(url, '_blank');
+    // La pestaña ya lo cargó; si se queda abierta mucho, sigue mostrándolo.
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  }
+
+  /** Pide confirmación para marcarlos como etiquetados; hecho, los quita de la selección. */
+  protected markPlaced() {
+    const library = this.library.current();
+    if (!library) return;
+    this.dialog
+      .open(MarkPlacedDialog, {
+        closeLabel: 'Cerrar',
+        context: { library, copies: this.selectedCopies() } satisfies MarkPlacedDialogData,
+      })
+      .closed$.subscribe((placed) => {
+        if (!placed) return;
+        this.clearSelection();
+        this.copies.reload();
+        this.stats.reload();
+      });
   }
 
   protected applyFilter(patch: LabelFilters) {

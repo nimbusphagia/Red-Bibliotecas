@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   lucideCircleCheck,
   lucideCircleDashed,
@@ -57,6 +58,19 @@ export const LABEL_STATUSES: Record<LabelState, Status & { icon: string; color: 
     icon: lucideCircleOff,
     color: 'text-muted-foreground',
   },
+};
+
+/** Por qué no se pudo imprimir o actualizar; el backend no marca ni imprime ninguno si falla uno. */
+export const labelError = (error: unknown) => {
+  if (!(error instanceof HttpErrorResponse)) return 'Algo salió mal. Intenta de nuevo.';
+  switch (error.status) {
+    case 400:
+      return 'Alguno no tiene patrón, necesita actualizar el patrón o ya no está en los estantes.';
+    case 409:
+      return 'El tejuelo de alguno cambió; vuelve a imprimirlo.';
+    default:
+      return 'No se pudo completar. Intenta de nuevo.';
+  }
 };
 
 /** Cifras de la cabecera: cuántos hay en cada estado. */
