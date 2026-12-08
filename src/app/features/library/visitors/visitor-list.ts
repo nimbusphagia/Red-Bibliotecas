@@ -81,6 +81,7 @@ const PANEL_FILTERS: {
       searchLabel="Buscar visitantes"
       searchPlaceholder="Buscar por nombre..."
       searchFirst
+      narrowCards
       [icon]="icons.visitors"
       [list]="visitors"
       [waiting]="library.libraries.isLoading()"
