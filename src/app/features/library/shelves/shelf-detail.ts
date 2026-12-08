@@ -174,7 +174,11 @@ import { ShelfService } from './shelf.service';
                 [highlight]="c.id"
                 [from]="from()"
               />
-              <app-copy-actions [copy]="c" />
+              <app-copy-actions
+                [copy]="c"
+                [bookId]="c.bookId"
+                (changed)="copies.reload(); changed.emit()"
+              />
             </li>
           }
           @if (copies.hasMore()) {
@@ -211,6 +215,8 @@ export class ShelfDetail {
   readonly closed = output<void>();
   /** Cambiar el nombre o la descripción. */
   readonly edit = output<void>();
+  /** Cambió un ejemplar desde sus acciones: pueden cambiar las cifras del estante. */
+  readonly changed = output<void>();
 
   /** Aparte, para no volver a pedirlos si solo cambia el estante. */
   private readonly shelfId = computed(() => this.shelf().id);

@@ -85,6 +85,7 @@ import { ShelfService } from './shelf.service';
             [shelf]="shelf"
             (closed)="selection.pickedId.set(undefined)"
             (edit)="openDialog(shelf)"
+            (changed)="shelves.reload()"
           />
         }
       </ng-template>

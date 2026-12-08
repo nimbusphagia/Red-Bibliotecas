@@ -175,7 +175,12 @@ import { WorkingLibrary } from '../working-library';
             </button>
           </div>
           <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
-          <app-book-copies [bookId]="b.id" [count]="b.copies" [highlight]="highlight()" />
+          <app-book-copies
+            [bookId]="b.id"
+            [count]="b.copies"
+            [highlight]="highlight()"
+            (changed)="label.reload(); stock.reload()"
+          />
         </section>
 
         <!-- La ficha y debajo los descriptores, cada uno con su alto; lo que sobre, vacío. -->

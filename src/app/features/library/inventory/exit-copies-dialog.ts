@@ -18,6 +18,8 @@ import { MovementService } from './movement.service';
 export interface ExitCopiesDialogData {
   library: Library;
   copyIds: number[];
+  /** El motivo ya elegido al abrirlo, p. ej. pérdida al llegar desde un ejemplar. */
+  reason?: ExitReason;
 }
 
 /** La salida que se registró, con la que cierra el diálogo. */
@@ -130,7 +132,7 @@ export class ExitCopiesDialog {
   protected readonly icon = lucideTriangleAlert;
   protected readonly reasons = EXIT_REASONS;
   protected readonly labels = MOVEMENT_REASONS;
-  protected readonly reason = signal<ExitReason | undefined>(undefined);
+  protected readonly reason = signal<ExitReason | undefined>(this.data.reason);
   protected readonly notes = signal('');
 
   /** El error del motivo sale al intentar registrar. */

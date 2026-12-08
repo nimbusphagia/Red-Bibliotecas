@@ -35,6 +35,25 @@ export class LoanService {
     return toPage(page);
   }
 
+  /**
+   * El préstamo abierto con el ejemplar y su línea, buscado entre los abiertos (cada uno trae
+   * sus líneas); `undefined` si no está en ninguno.
+   */
+  async findOpenLine(
+    copyId: number,
+    library: Library,
+  ): Promise<{ loanId: number; lineId: number } | undefined> {
+    const limit = 50;
+    for (let offset = 0; ; offset += limit) {
+      const page = await this.list({ library, status: ['OPEN', 'OVERDUE'], limit, offset });
+      for (const loan of page.items) {
+        const line = loan.lines.find((l) => l.copyId === copyId && !l.resolvedAt);
+        if (line) return { loanId: loan.id, lineId: line.id };
+      }
+      if (offset + limit >= page.total) return undefined;
+    }
+  }
+
   /** Cuántos hay con esos criterios, sin traerlos. */
   async count(p: Omit<LoanListParams, 'limit' | 'offset'>): Promise<number> {
     return (await this.list({ ...p, limit: 1, offset: 0 })).total;

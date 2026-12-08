@@ -1,14 +1,16 @@
 import {
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   linkedSignal,
   resource,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
   lucideCalendarCheck,
@@ -284,7 +286,7 @@ const warnings = (c: LabelCopy): Warning[] => [
                   </li>
                 }
               </ul>
-            } @else if (copies.items().length) {
+            } @else if (items().length) {
               <!-- Con otra búsqueda en camino se ven los resultados anteriores, atenuados. -->
               <ul
                 aria-label="Ejemplares de la biblioteca"
@@ -292,7 +294,7 @@ const warnings = (c: LabelCopy): Warning[] => [
                 [class]="list + (copies.isLoading() ? ' opacity-50 delay-200' : ' delay-0')"
                 [attr.aria-busy]="copies.isLoading()"
               >
-                @for (c of copies.items(); track c.id) {
+                @for (c of items(); track c.id) {
                   @let checked = selected().has(c.id);
                   <li [class]="checked ? selectedRow : row">
                     <input
@@ -458,6 +460,7 @@ export class NewLoanPage {
   private readonly loans = inject(LoanService);
   private readonly visitors = inject(VisitorService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   /** Quien lo registra: la cuenta con sesión. */
   protected readonly manager = computed(() => this.session.account()?.fullName ?? '');
@@ -524,6 +527,32 @@ export class NewLoanPage {
   });
   protected readonly selectedCopies = computed(() => [...this.selected().values()]);
 
+  /** El ejemplar con el que se llegó (`?ejemplar=`), p. ej. desde un libro o un estante. */
+  private readonly arrival = resource({
+    params: () => {
+      const library = this.library.current();
+      const copyId = Number(this.route.snapshot.queryParamMap.get('ejemplar')) || undefined;
+      return library && copyId ? { library, copyId } : undefined;
+    },
+    loader: ({ params }) => this.labels.copy(params.library, params.copyId),
+  });
+  /** Solo si se puede prestar, como los de la lista. */
+  private readonly arrived = computed(() => {
+    const copy = this.arrival.hasValue() ? this.arrival.value() : undefined;
+    return copy && !copy.onLoan ? copy : undefined;
+  });
+  /**
+   * La lista, con el de `?ejemplar=` primero para encontrarlo fácil, mientras entre en la
+   * búsqueda y el estante.
+   */
+  protected readonly items = computed(() => {
+    const items = this.copies.items();
+    const arrived = this.arrived();
+    const shelf = this.shelf();
+    if (!arrived || this.query() || (shelf && shelf.id !== arrived.shelf.id)) return items;
+    return [arrived, ...items.filter((c) => c.id !== arrived.id)];
+  });
+
   /** Su detalle, para saber cuántos más puede llevarse. */
   protected readonly visitorDetail = resource({
     params: () => this.visitor()?.id,
@@ -587,6 +616,13 @@ export class NewLoanPage {
 
   constructor() {
     setBreadcrumbs(() => [this.from[0], { label: 'Nuevo préstamo' }]);
+    // El de `?ejemplar=`, ya marcado al llegar; una sola vez.
+    const marked = effect(() => {
+      const copy = this.arrived();
+      if (!copy) return;
+      untracked(() => this.selected.update((map) => new Map(map).set(copy.id, copy)));
+      marked.destroy();
+    });
   }
 
   /** Abre el buscador; si se elige alguno, pasa a ser el visitante. */

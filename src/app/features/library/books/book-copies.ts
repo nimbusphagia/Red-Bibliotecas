@@ -5,6 +5,7 @@ import {
   ElementRef,
   inject,
   input,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
@@ -115,7 +116,11 @@ const FLASH_MS = 2500;
               >
                 <ng-icon [svg]="icons.shelf" />
               </a>
-              <app-copy-actions [copy]="c" />
+              <app-copy-actions
+                [copy]="c"
+                [bookId]="bookId()"
+                (changed)="reload(); changed.emit()"
+              />
             </div>
           </li>
         }
@@ -137,6 +142,11 @@ export class BookCopies {
   readonly count = input<number | null>(null);
   /** Un ejemplar a resaltar unos segundos al cargar, p. ej. al llegar desde un estante. */
   readonly highlight = input<number>();
+  /**
+   * Cambió un ejemplar desde sus acciones (el patrón del libro, un daño...); la lista ya se
+   * recarga sola.
+   */
+  readonly changed = output<void>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly flashing = signal<number | undefined>(undefined);
