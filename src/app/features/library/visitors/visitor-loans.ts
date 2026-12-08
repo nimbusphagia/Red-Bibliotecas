@@ -103,7 +103,6 @@ const FILTERS: { label: string; status: LoanStatus[] }[] = [
                     routerLink="/prestamos"
                     [variant]="open ? 'default' : 'outline'"
                     [queryParams]="{ prestamo: loan.id, linea: open ? line.id : null }"
-                    [state]="{ search: loan.visitorName }"
                     [attr.aria-label]="
                       open ? 'Devolver el ejemplar ' + line.copyId : 'Ver el préstamo #' + loan.id
                     "

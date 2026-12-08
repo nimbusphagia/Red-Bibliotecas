@@ -116,11 +116,8 @@ export class PendingLoans {
   protected readonly list = LIST;
   protected readonly placeholders = [1, 2, 3, 4, 5, 6];
 
-  /** Al préstamo, en la página de préstamos, buscado por su visitante. */
+  /** Al préstamo, en la página de préstamos, por su id. */
   protected open(loan: Loan) {
-    void this.router.navigate(['/prestamos'], {
-      queryParams: { prestamo: loan.id },
-      state: { search: loan.visitorName },
-    });
+    void this.router.navigate(['/prestamos'], { queryParams: { prestamo: loan.id } });
   }
 }

@@ -4,9 +4,11 @@ import {
   ElementRef,
   inject,
   linkedSignal,
+  resource,
   signal,
   viewChild,
 } from '@angular/core';
+import { Router } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
   lucideBrushCleaning,
@@ -16,6 +18,7 @@ import {
   lucideHammer,
   lucideIdCard,
   lucideNotebookPen,
+  lucidePlus,
   lucideSearch,
   lucideSearchX,
   lucideStar,
@@ -35,6 +38,7 @@ import { Session } from '../../../core/auth/session';
 import { setBreadcrumbs, type Crumb } from '../../../layout/breadcrumbs';
 import { hue } from '../../../shared/ui/hues';
 import { QuickFilter } from '../../../shared/forms/quick-filter';
+import { saver } from '../../../shared/forms/saver';
 import type { Option } from '../../../shared/models';
 import { LoadMore } from '../../../shared/ui/load-more';
 import { RetryAlert } from '../../../shared/ui/retry-alert';
@@ -48,8 +52,11 @@ import { COPY_LIST, COPY_ROW, SELECTED_COPY_ROW, shownLabel } from '../copies/co
 import { LABEL_STATUSES, type LabelCopy } from '../labels/label';
 import { LabelService } from '../labels/label.service';
 import { ShelfService } from '../shelves/shelf.service';
-import { REPUTATIONS, type Visitor } from '../visitors/visitor';
+import { REPUTATIONS, type LoanAllowance, type Visitor } from '../visitors/visitor';
+import { VisitorService } from '../visitors/visitor.service';
 import { WorkingLibrary } from '../working-library';
+import { newLoanError } from './loan';
+import { LoanService } from './loan.service';
 import { NoteDialog, type NoteDialogData } from './note-dialog';
 import { VisitorSearchDialog } from './visitor-search-dialog';
 
@@ -107,6 +114,66 @@ const warnings = (c: LabelCopy): Warning[] => [
       class="-mx-6 -mt-2 flex min-h-0 flex-1 flex-col gap-5 bg-surface px-6 py-5 md:-mx-10 md:-mt-3 md:px-10"
     >
       <div class="grid shrink-0 gap-5 @3xl/main:grid-cols-2">
+        <section aria-labelledby="visitor-heading" [class]="card">
+          <header class="flex h-11 shrink-0 items-center px-4">
+            <h2 id="visitor-heading" class="text-sm font-medium text-muted-foreground">
+              Visitante
+            </h2>
+            <!-- Cuántos más puede llevarse; sin visitante, o si no se pudo saber, nada. -->
+            @if (allowance(); as a) {
+              <span
+                hlmBadge
+                variant="outline"
+                class="ms-3 gap-1.5 font-normal text-muted-foreground"
+                [class]="a.left ? '' : 'border-damaged/50'"
+                [hlmTooltip]="allowanceHint(a)"
+              >
+                <span
+                  class="size-1.5 shrink-0 rounded-full"
+                  [class]="a.left ? 'bg-reliable' : 'bg-damaged'"
+                  aria-hidden="true"
+                ></span>
+                {{
+                  a.left
+                    ? 'Puede llevar ' + a.left + (a.left === 1 ? ' libro' : ' libros')
+                    : 'Sin préstamos por ahora'
+                }}
+              </span>
+            } @else if (visitorDetail.isLoading()) {
+              <div hlmSkeleton class="ms-3 h-5 w-28 rounded-full"></div>
+            }
+            <!-- La lupa abre un diálogo pequeño para buscarlo. -->
+            <button
+              hlmBtn
+              type="button"
+              variant="outline"
+              size="icon-sm"
+              class="ms-auto"
+              aria-label="Buscar visitante"
+              hlmTooltip="Buscar visitante"
+              (click)="searchVisitor()"
+            >
+              <ng-icon [svg]="icons.search" />
+            </button>
+          </header>
+          <div class="mx-4 h-px bg-border" aria-hidden="true"></div>
+          <dl [class]="fields">
+            @for (f of visitorFields(); track f.label; let i = $index) {
+              <div [class]="field">
+                <span [class]="fieldIcon(i, f.value)" aria-hidden="true"
+                  ><ng-icon [svg]="f.icon"
+                /></span>
+                <div class="min-w-0 text-sm">
+                  <dt class="text-xs text-muted-foreground">{{ f.label }}</dt>
+                  <dd class="truncate" [class.text-muted-foreground]="!f.value">
+                    {{ f.value || '---' }}
+                  </dd>
+                </div>
+              </div>
+            }
+          </dl>
+        </section>
+
         <section aria-labelledby="loan-heading" [class]="card">
           <h2 id="loan-heading" [class]="heading">Préstamo</h2>
           <div class="mx-4 h-px bg-border" aria-hidden="true"></div>
@@ -161,43 +228,6 @@ const warnings = (c: LabelCopy): Warning[] => [
                 </button>
               </dd>
             </div>
-          </dl>
-        </section>
-
-        <section aria-labelledby="visitor-heading" [class]="card">
-          <header class="flex h-11 shrink-0 items-center px-4">
-            <h2 id="visitor-heading" class="text-sm font-medium text-muted-foreground">
-              Visitante
-            </h2>
-            <!-- La lupa abre un diálogo pequeño para buscarlo. -->
-            <button
-              hlmBtn
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              class="ms-auto -me-1.5 size-7"
-              aria-label="Buscar visitante"
-              hlmTooltip="Buscar visitante"
-              (click)="searchVisitor()"
-            >
-              <ng-icon [svg]="icons.search" />
-            </button>
-          </header>
-          <div class="mx-4 h-px bg-border" aria-hidden="true"></div>
-          <dl [class]="fields">
-            @for (f of visitorFields(); track f.label; let i = $index) {
-              <div [class]="field">
-                <span [class]="fieldIcon(i, f.value)" aria-hidden="true"
-                  ><ng-icon [svg]="f.icon"
-                /></span>
-                <div class="min-w-0 text-sm">
-                  <dt class="text-xs text-muted-foreground">{{ f.label }}</dt>
-                  <dd class="truncate" [class.text-muted-foreground]="!f.value">
-                    {{ f.value || '---' }}
-                  </dd>
-                </div>
-              </div>
-            }
           </dl>
         </section>
       </div>
@@ -271,6 +301,7 @@ const warnings = (c: LabelCopy): Warning[] => [
                       class="size-4 cursor-pointer rounded-sm accent-primary focus-ring"
                       [attr.aria-label]="'Seleccionar #' + c.id"
                       [checked]="checked"
+                      [disabled]="!checked && full()"
                       (change)="toggle(c)"
                     />
                     <app-copy-title
@@ -328,20 +359,6 @@ const warnings = (c: LabelCopy): Warning[] => [
           <header class="flex shrink-0 items-center gap-2 px-4 py-3">
             <h2 id="selected-heading" class="font-medium">Seleccionados</h2>
             <span class="text-sm text-muted-foreground tabular-nums">{{ selected().size }}</span>
-            @if (selected().size) {
-              <button
-                hlmBtn
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                class="ms-auto size-7"
-                aria-label="Limpiar"
-                hlmTooltip="Limpiar"
-                (click)="clearSelection()"
-              >
-                <ng-icon [svg]="icons.clear" />
-              </button>
-            }
           </header>
           <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
           @if (selectedCopies().length) {
@@ -397,12 +414,33 @@ const warnings = (c: LabelCopy): Warning[] => [
               Marca los ejemplares que se lleva el visitante.
             </p>
           }
-          <!-- Todavía no hace nada. El tooltip va fuera para que salga también desactivado. -->
-          <footer class="flex shrink-0 border-t px-4 py-3">
+          @if (registering.error(); as message) {
+            <p role="alert" class="border-t px-4 py-2 text-sm text-destructive">{{ message }}</p>
+          }
+          <!-- El tooltip va fuera para que salga también desactivado. -->
+          <footer class="flex shrink-0 gap-2 border-t px-4 py-3">
+            <button
+              hlmBtn
+              type="button"
+              variant="outline"
+              size="sm"
+              [disabled]="!selected().size || registering.saving()"
+              (click)="clearSelection()"
+            >
+              <ng-icon [svg]="icons.clear" />
+              Limpiar
+            </button>
             <span class="flex flex-1" [hlmTooltip]="missing()">
-              <button hlmBtn type="button" size="sm" class="flex-1" [disabled]="!!missing()">
+              <button
+                hlmBtn
+                type="button"
+                size="sm"
+                class="flex-1"
+                [disabled]="!!missing() || registering.saving()"
+                (click)="register()"
+              >
                 <ng-icon [svg]="icons.register" strokeWidth="2.75" />
-                Registrar préstamo
+                Crear préstamo
               </button>
             </span>
           </footer>
@@ -419,6 +457,9 @@ export class NewLoanPage {
   private readonly dialog = inject(HlmDialogService);
   private readonly library = inject(WorkingLibrary);
   private readonly session = inject(Session);
+  private readonly loans = inject(LoanService);
+  private readonly visitors = inject(VisitorService);
+  private readonly router = inject(Router);
 
   /** Quien lo registra: la cuenta con sesión. */
   protected readonly manager = computed(() => this.session.account()?.fullName ?? '');
@@ -485,10 +526,32 @@ export class NewLoanPage {
   });
   protected readonly selectedCopies = computed(() => [...this.selected().values()]);
 
+  /** Su detalle, para saber cuántos más puede llevarse. */
+  protected readonly visitorDetail = resource({
+    params: () => this.visitor()?.id,
+    loader: ({ params }) => this.visitors.detail(params),
+  });
+  /** Si no se pudo saber, no limita: el backend lo vuelve a comprobar al registrarlo. */
+  protected readonly allowance = computed(() =>
+    this.visitorDetail.hasValue() ? this.visitorDetail.value().allowance : undefined,
+  );
+  /** Ya marcó todos los que puede llevarse: no deja marcar más. */
+  protected readonly full = computed(() => {
+    const a = this.allowance();
+    return !!a && this.selected().size >= a.left;
+  });
+  protected readonly allowanceHint = (a: LoanAllowance) =>
+    a.blocking >= a.blockAt
+      ? `Primero tiene que devolver los ${a.blocking} que tiene atrasados`
+      : `Tiene ${a.open} de ${a.max} libros sin devolver`;
+
   /** Lo que falta para registrarlo, en el tooltip del botón; vacío si está todo. */
   protected readonly missing = computed(() => {
     if (!this.visitor()) return 'Elige al visitante';
+    const a = this.allowance();
+    if (a && !a.left) return this.allowanceHint(a);
     if (!this.selected().size) return 'Marca al menos un ejemplar';
+    if (a && this.selected().size > a.left) return `Solo puede llevar ${a.left}`;
     return '';
   });
 
@@ -519,7 +582,7 @@ export class NewLoanPage {
     created: lucideCalendarPlus,
     due: lucideCalendarCheck,
     notes: lucideStickyNote,
-    register: lucideNotebookPen,
+    register: lucidePlus,
     search: lucideSearch,
     remove: lucideX,
     clear: lucideBrushCleaning,
@@ -532,7 +595,11 @@ export class NewLoanPage {
   /** Abre el buscador; si se elige alguno, pasa a ser el visitante. */
   protected searchVisitor() {
     this.dialog
-      .open<Visitor>(VisitorSearchDialog, { closeLabel: 'Cerrar', contentClass: 'sm:max-w-md' })
+      .open<Visitor>(VisitorSearchDialog, {
+        closeLabel: 'Cerrar',
+        contentClass:
+          'sm:max-w-xl pt-4 [&>[hlmdialogclose]]:top-2 bg-[color-mix(in_oklab,var(--card),var(--popover)_65%)]',
+      })
       .closed$.subscribe((visitor) => {
         if (visitor) this.visitor.set(visitor);
       });
@@ -567,5 +634,30 @@ export class NewLoanPage {
 
   protected clearSelection() {
     this.selected.set(new Map());
+  }
+
+  protected readonly registering = saver();
+
+  /** Lo registra y lleva a su detalle en la página de préstamos: es el más reciente, sin buscar. */
+  protected async register() {
+    const library = this.library.current();
+    const visitor = this.visitor();
+    if (!library || !visitor || !this.selected().size) return;
+    let id: number | undefined;
+    const notes = this.notes().trim();
+    const registered = await this.registering.run(
+      async () =>
+        (id = await this.loans.create(
+          {
+            visitorId: visitor.id,
+            copyIds: [...this.selected().keys()],
+            notes: notes || undefined,
+          },
+          library,
+        )),
+      newLoanError,
+    );
+    if (!registered || id === undefined) return;
+    void this.router.navigate(['/prestamos'], { queryParams: { prestamo: id } });
   }
 }

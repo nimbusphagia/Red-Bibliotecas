@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { pageParams, toPage, type Page, type PagedModel } from '../../../shared/models';
 import type { Library } from '../working-library';
-import type { Loan, LoanOutcome, LoanProgress, LoanStats, LoanStatus } from './loan';
+import type { Loan, LoanOutcome, LoanProgress, LoanStats, LoanStatus, NewLoan } from './loan';
 
 export interface LoanListParams {
   library: Library;
@@ -43,6 +43,12 @@ export class LoanService {
   /** Cifras de toda la biblioteca. */
   stats(library: Library): Promise<LoanStats> {
     return firstValueFrom(this.http.get<LoanStats>(`${this.url(library)}/summary`));
+  }
+
+  /** Registra uno; da su id. */
+  async create(loan: NewLoan, library: Library): Promise<number> {
+    const created = await firstValueFrom(this.http.post<{ id: number }>(this.url(library), loan));
+    return created.id;
   }
 
   /** Cómo está ahora un préstamo. */

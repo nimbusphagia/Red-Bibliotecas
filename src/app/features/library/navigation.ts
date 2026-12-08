@@ -1,4 +1,5 @@
 import {
+  lucideBookUp,
   lucideClipboardClock,
   lucideHouse,
   lucideLibrary,
@@ -30,7 +31,10 @@ export const LIBRARY_NAV: AreaNav = {
       label: 'Préstamos',
       href: '/prestamos',
       icon: lucideNotebookPen,
-      children: [{ label: 'Visitantes', href: '/prestamos/visitantes', icon: lucideUsers }],
+      children: [
+        { label: 'Nuevo', href: '/prestamos/nuevo', icon: lucideBookUp },
+        { label: 'Visitantes', href: '/prestamos/visitantes', icon: lucideUsers },
+      ],
     },
     {
       label: 'Movimientos',
