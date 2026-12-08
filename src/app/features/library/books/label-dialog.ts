@@ -6,6 +6,7 @@ import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { RetryAlert } from '../../../shared/ui/retry-alert';
 import type { Library } from '../working-library';
 import { isConflict, saver } from '../../../shared/forms/saver';
+import type { EntryReason } from './book';
 import { BookService } from './book.service';
 import { copyEntryForm } from './copy-entry-fields';
 import { labelError, problem } from './label-pattern';
@@ -17,11 +18,16 @@ export interface LabelDialogData {
   library: Library;
   /**
    * Al terminar el alta del libro: cuántos ejemplares registrar. El patrón se
-   * crea con ellos (SpringLMS lo crea con el primer ingreso), por compra y en el
-   * estante general.
+   * crea con ellos (SpringLMS lo crea con el primer ingreso), con el motivo y en
+   * el estante elegidos en el alta (si no, por compra y en el estante general).
    */
   copies?: number;
+  reason?: EntryReason;
+  shelfId?: number;
 }
+
+/** Los ejemplares a registrar al terminar el alta (`state.newCopies` de la página del libro). */
+export type NewCopies = Pick<LabelDialogData, 'copies' | 'reason' | 'shelfId'>;
 
 /**
  * Diálogo con el patrón de tejuelo de un libro en la biblioteca, sea del
@@ -118,8 +124,11 @@ export class LabelDialog {
   protected readonly form = labelPatternForm(() =>
     this.label.hasValue() ? this.label.value() : undefined,
   );
-  /** Con `copies`, el ingreso: el estante general y por compra. */
-  private readonly entry = copyEntryForm(() => this.data.library);
+  /** Con `copies`, el ingreso: el estante y el motivo del alta. */
+  private readonly entry = copyEntryForm(
+    () => this.data.library,
+    () => this.data.shelfId,
+  );
 
   protected readonly submission = saver();
 
@@ -127,6 +136,7 @@ export class LabelDialog {
     if (this.creating) {
       this.form.create.set(true);
       this.entry.quantity.set(this.data.copies ?? 1);
+      if (this.data.reason) this.entry.reason.set(this.data.reason);
     }
   }
 

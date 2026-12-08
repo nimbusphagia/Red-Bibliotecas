@@ -10,13 +10,14 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 
 /**
  * Nombre y valor de un dato con varias personas (escritores, ilustradores…),
  * en una línea: los nombres que caben enteros, separados por comas, y junto al
- * nombre del dato, entre paréntesis, cuántos no se ven, que los lista en un
- * tooltip. Cada nombre a la vista se puede pulsar (`picked`), salvo sin `linked`. Si no cabe ni el primero, se corta con «…». Para saber cuántos
+ * nombre del dato, con más de uno, cuántos son en un badge, que lista en un
+ * tooltip los que no se ven. Cada nombre a la vista se puede pulsar (`picked`), salvo sin `linked`. Si no cabe ni el primero, se corta con «…». Para saber cuántos
  * caben los pinta en una capa invisible y la mide cada vez que cambia el ancho
  * o los nombres.
  *
@@ -26,7 +27,7 @@ import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
   // Un <div> y no un elemento propio: dentro de un <dl> solo valen <div>, <dt> y <dd>.
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'div[appPeopleField]',
-  imports: [HlmTooltipImports],
+  imports: [HlmBadgeImports, HlmTooltipImports],
   host: { class: 'relative min-w-0 flex-1 text-sm' },
   template: `
     <div
@@ -41,11 +42,26 @@ import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 
     <dt class="flex items-center gap-1.5 text-xs text-muted-foreground">
       {{ label() }}
-      @if (hidden().length) {
-        <span tabindex="0" class="tabular-nums" [hlmTooltip]="hiddenLabel()">
-          <span aria-hidden="true">({{ hidden().length }})</span>
-          <span class="sr-only">y además: {{ hiddenLabel() }}</span>
-        </span>
+      @if (names().length > 1) {
+        @if (hidden().length) {
+          <span
+            hlmBadge
+            variant="outline"
+            tabindex="0"
+            class="px-1.5 font-normal text-muted-foreground tabular-nums"
+            [hlmTooltip]="hiddenLabel()"
+          >
+            <span aria-hidden="true">{{ names().length }}</span>
+            <span class="sr-only">{{ names().length }}, y además: {{ hiddenLabel() }}</span>
+          </span>
+        } @else {
+          <span
+            hlmBadge
+            variant="outline"
+            class="px-1.5 font-normal text-muted-foreground tabular-nums"
+            >{{ names().length }}</span
+          >
+        }
       }
     </dt>
     <dd #value class="truncate" [class.text-muted-foreground]="!names().length" [title]="all()">

@@ -1,16 +1,23 @@
 import {
+  afterNextRender,
   booleanAttribute,
   Component,
   computed,
+  type ElementRef,
+  inject,
+  Injector,
   input,
   model,
+  type OnInit,
   output,
   resource,
   signal,
+  viewChild,
 } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
 import { lucidePlus, lucideSearch, lucideX } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { FieldIcon } from '../ui/field-icon';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
 import type { Option } from '../models';
@@ -28,15 +35,19 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-option-search',
-  imports: [HlmButtonImports, HlmFieldImports, HlmInputGroupImports, NgIcon],
+  imports: [FieldIcon, HlmButtonImports, HlmFieldImports, HlmInputGroupImports, NgIcon],
   host: { class: 'block' },
   template: `
     <div hlmField class="gap-2" (focusout)="onFocusOut($event)">
-      <label hlmFieldLabel [for]="inputId">
+      <label hlmFieldLabel [for]="inputId" [class.sr-only]="hideLabel()">
         @if (icon(); as icon) {
-          <ng-icon [svg]="icon" class="text-muted-foreground" aria-hidden="true" />
+          <app-field-icon [svg]="icon" [filled]="!!value()" [hue]="iconHue()" />
         }
         {{ label() }}
+        @if (required()) {
+          <span class="text-destructive" aria-hidden="true">*</span>
+          <span class="sr-only">(obligatorio)</span>
+        }
       </label>
       @if (value(); as selected) {
         <div
@@ -126,13 +137,20 @@ let nextId = 0;
           }
         </div>
       }
+      <hlm-field-error [forceShow]="!!error()">{{ error() }}</hlm-field-error>
     </div>
   `,
 })
-export class OptionSearch<Id extends string | number = number> {
+export class OptionSearch<Id extends string | number = number> implements OnInit {
   readonly label = input.required<string>();
   /** SVG de @ng-icons/lucide, delante del label. */
   readonly icon = input<string>();
+  /** El tono del icono cuando hay algo elegido (ver `FieldIcon`). */
+  readonly iconHue = input(0);
+  /** Lo marca como obligatorio en el label. */
+  readonly required = input(false, { transform: booleanAttribute });
+  /** El error a mostrar debajo, si lo hay (quien lo usa decide cuándo). */
+  readonly error = input<string | null>(null);
   /** Lo que muestra el buscador vacío. */
   readonly placeholder = input('Buscar...');
   readonly value = model<Option<Id> | null>(null);
@@ -146,6 +164,20 @@ export class OptionSearch<Id extends string | number = number> {
   readonly createLabel = input<string>();
   /** Se eligió «Crear …», con el texto buscado. */
   readonly create = output<string>();
+  /** El label solo para lectores de pantalla, cuando quien lo usa ya lo muestra. */
+  readonly hideLabel = input(false, { transform: booleanAttribute });
+  /** Al aparecer, entra con el foco en el buscador y la lista abierta. */
+  readonly autoOpen = input(false, { transform: booleanAttribute });
+  /** El foco salió del campo. */
+  readonly done = output();
+
+  private readonly injector = inject(Injector);
+  private readonly box = viewChild<ElementRef<HTMLInputElement>>('box');
+
+  ngOnInit() {
+    if (!this.autoOpen()) return;
+    afterNextRender(() => this.box()?.nativeElement.focus(), { injector: this.injector });
+  }
 
   protected readonly inputId = `option-search-${nextId++}`;
   protected readonly icons = { search: lucideSearch, clear: lucideX, create: lucidePlus };
@@ -176,7 +208,9 @@ export class OptionSearch<Id extends string | number = number> {
 
   protected onFocusOut(event: FocusEvent) {
     const container = event.currentTarget as HTMLElement;
-    if (!container.contains(event.relatedTarget as Node | null)) this.open.set(false);
+    if (container.contains(event.relatedTarget as Node | null)) return;
+    this.open.set(false);
+    this.done.emit();
   }
 
   protected startCreate(text: string) {

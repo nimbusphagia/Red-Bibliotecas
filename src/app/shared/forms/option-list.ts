@@ -1,12 +1,14 @@
 import {
   afterNextRender,
+  booleanAttribute,
   Component,
   computed,
-  type ElementRef,
+  ElementRef,
   inject,
   Injector,
   input,
   model,
+  type OnInit,
   output,
   resource,
   signal,
@@ -18,6 +20,7 @@ import { BrnComboboxChipRemove, BrnComboboxMultiple } from '@spartan-ng/brain/co
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmComboboxImports } from '@spartan-ng/helm/combobox';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
+import { FieldIcon } from '../ui/field-icon';
 import type { Option } from '../models';
 import { debounced } from '../utils/debounced';
 
@@ -39,13 +42,20 @@ const CREATE = -1;
  */
 @Component({
   selector: 'app-option-list',
-  imports: [BrnComboboxChipRemove, HlmBadgeImports, HlmComboboxImports, HlmFieldImports, NgIcon],
-  host: { class: 'block' },
+  imports: [
+    BrnComboboxChipRemove,
+    FieldIcon,
+    HlmBadgeImports,
+    HlmComboboxImports,
+    HlmFieldImports,
+    NgIcon,
+  ],
+  host: { class: 'block', '(document:pointerdown)': 'pointerDown($event)' },
   template: `
     <div hlmField class="gap-2" (focusin)="edit()" (focusout)="onFocusOut($event)">
-      <label hlmFieldLabel [for]="summarized() ? summaryId : inputId">
+      <label hlmFieldLabel [for]="summarized() ? summaryId : inputId" [class.sr-only]="hideLabel()">
         @if (icon(); as icon) {
-          <ng-icon [svg]="icon" class="text-muted-foreground" aria-hidden="true" />
+          <app-field-icon [svg]="icon" [filled]="value().length > 0" [hue]="iconHue()" />
         }
         {{ value().length > 1 ? (plural() ?? label()) : label() }}
         @if (value().length > 1) {
@@ -55,6 +65,10 @@ const CREATE = -1;
             class="px-1.5 font-normal text-muted-foreground tabular-nums"
             >{{ value().length }}</span
           >
+        }
+        @if (required()) {
+          <span class="text-destructive" aria-hidden="true">*</span>
+          <span class="sr-only">(obligatorio)</span>
         }
       </label>
       @if (summarized()) {
@@ -75,7 +89,7 @@ const CREATE = -1;
           [itemToString]="toLabel"
           [isItemEqualToValue]="sameId"
           (stateChanged)="$event === 'open' && expand()"
-          (closed)="expanded.set(false)"
+          (closed)="closed()"
         >
           <hlm-combobox-chips>
             <ng-template hlmComboboxValues let-values>
@@ -130,10 +144,11 @@ const CREATE = -1;
           </div>
         </hlm-combobox-multiple>
       </div>
+      <hlm-field-error [forceShow]="!!error()">{{ error() }}</hlm-field-error>
     </div>
   `,
 })
-export class OptionList {
+export class OptionList implements OnInit {
   readonly label = input.required<string>();
   readonly value = model<Option[]>([]);
   readonly fetchOptions = input.required<(search: string) => Promise<Option[]>>();
@@ -141,10 +156,22 @@ export class OptionList {
   readonly createLabel = input<string>();
   /** SVG de @ng-icons/lucide, delante del label. */
   readonly icon = input<string>();
+  /** El tono del icono cuando hay algo elegido (ver `FieldIcon`). */
+  readonly iconHue = input(0);
+  /** Lo marca como obligatorio en el label. */
+  readonly required = input(false, { transform: booleanAttribute });
+  /** El error a mostrar debajo, si lo hay (quien lo usa decide cuándo). */
+  readonly error = input<string | null>(null);
   /** Lo que muestra el buscador vacío. */
   readonly placeholder = input('Buscar...');
   /** El label con más de una elegida; sin él, el label no cambia. */
   readonly plural = input<string>();
+  /** El label solo para lectores de pantalla, cuando quien lo usa ya lo muestra. */
+  readonly hideLabel = input(false, { transform: booleanAttribute });
+  /** Al aparecer, entra con el foco en el buscador y la lista abierta. */
+  readonly autoOpen = input(false, { transform: booleanAttribute });
+  /** Se salió del campo y la lista ya terminó de cerrarse. */
+  readonly done = output();
   /** Se eligió «Crear …», con el texto buscado. */
   readonly create = output<string>();
 
@@ -158,6 +185,9 @@ export class OptionList {
   protected readonly sameId = (a: Option, b?: Option | null) => a.id === b?.id;
 
   private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** El último click fue fuera del campo y de su lista. */
+  private pointerOutside = false;
   private readonly chipInput = viewChild.required<ElementRef<HTMLInputElement>>('chipInput');
   private readonly combobox = viewChild.required(BrnComboboxMultiple);
 
@@ -214,6 +244,43 @@ export class OptionList {
    * Al entrar al resumen, el foco pasa al buscador una vez que se ve, con la
    * lista ya abierta: un solo click, como en el campo vacío.
    */
+  ngOnInit() {
+    if (!this.autoOpen()) return;
+    this.editing.set(true);
+    afterNextRender(
+      () => {
+        this.chipInput().nativeElement.focus();
+        this.combobox().open();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  protected pointerDown(event: PointerEvent) {
+    const target = event.target as Element | null;
+    this.pointerOutside =
+      !!target && !this.host.nativeElement.contains(target) && !target.closest('.cdk-overlay-pane');
+  }
+
+  /**
+   * Al cerrarse la lista con un click fuera, el popover le devuelve el foco al
+   * buscador y el campo seguiría abierto: se le quita, y al salir el foco vuelve
+   * el resumen (ver `onFocusOut`).
+   */
+  protected closed() {
+    this.expanded.set(false);
+    if (this.pointerOutside) {
+      this.pointerOutside = false;
+      setTimeout(() => {
+        const active = document.activeElement;
+        if (active instanceof HTMLElement && this.host.nativeElement.contains(active))
+          active.blur();
+      });
+      return;
+    }
+    if (!this.editing()) this.done.emit();
+  }
+
   protected edit() {
     if (this.editing()) return;
     const fromSummary = this.summarized();
@@ -237,6 +304,7 @@ export class OptionList {
     if ((event.target as HTMLElement).id === this.summaryId) return;
     if (container.contains(event.relatedTarget as Node | null)) return;
     this.editing.set(false);
+    if (!this.expanded()) this.done.emit();
   }
 
   /**

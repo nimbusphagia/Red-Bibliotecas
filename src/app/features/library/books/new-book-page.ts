@@ -2,19 +2,30 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { lucideBookCopy, lucideLibrary } from '@ng-icons/lucide';
+import {
+  lucideBookCopy,
+  lucideBookPlus,
+  lucideLibrary,
+  lucideLibraryBig,
+  lucideShoppingBag,
+} from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import type { Option } from '../../../shared/models';
 import { originCrumbs, setBreadcrumbs } from '../../../layout/breadcrumbs';
 import { PageHeader } from '../../../layout/page-header';
+import { FieldIcon } from '../../../shared/ui/field-icon';
 import { WorkingLibrary } from '../working-library';
 import type { BookForm, BookListItem, Contributor, Volume } from './book';
 import { BookDetails } from './book-details';
+import { NewBookDetails } from './new-book-details';
 import { BookFields, bookError, bookForm } from './book-fields';
 import { BookTags } from './book-tags';
 import { BookService } from './book.service';
+import { copyEntryForm, REASONS } from './copy-entry-fields';
+import type { NewCopies } from './label-dialog';
 
 const STEPS = ['Detalles', 'Clasificación y ejemplares'];
 
@@ -55,7 +66,7 @@ const toPreview = (f: BookForm): BookListItem => ({
 
 /**
  * Alta de un libro propio de la institución (`libros/nuevo`), en dos pasos:
- * detalles y, después, clasificación (con colección y serie), descriptores y
+ * detalles (con colección y serie) y, después, clasificación, descriptores y
  * cuántos ejemplares registrar. Como la página del libro: donde van los
  * ejemplares, el formulario del paso, con scroll por dentro y «Siguiente»
  * abajo; al lado, la ficha con lo que se lleva escrito. Al guardar crea el
@@ -66,130 +77,274 @@ const toPreview = (f: BookForm): BookListItem => ({
   selector: 'app-new-book-page',
   imports: [
     BookDetails,
+    NewBookDetails,
     BookFields,
     BookTags,
+    FieldIcon,
     HlmButtonImports,
     HlmFieldImports,
     HlmInputImports,
+    HlmNativeSelectImports,
     NgIcon,
     PageHeader,
     RouterLink,
   ],
-  // Como la página del libro: en fila ocupa el alto que queda y el formulario
-  // hace scroll por dentro; apilado, la página crece.
-  host: {
-    class:
-      'flex flex-1 flex-col gap-5 bg-surface -mx-6 -mt-2 -mb-6 px-6 py-5 md:-mx-10 md:-mt-3 md:-mb-10 md:px-10 @4xl/main:min-h-0',
-  },
+  // Como Tejuelos o Salida: la cabecera sobre el fondo de la página y, debajo,
+  // separado por una línea, el contenido sobre el fondo de las listas. En fila
+  // ocupa el alto que queda y el formulario hace scroll por dentro; apilado, crece.
+  host: { class: 'flex flex-1 flex-col gap-5 -mb-6 md:-mb-10 @4xl/main:min-h-0' },
   template: `
-    @let bookTitle = book.model().title.trim();
-    <header class="flex flex-col gap-3">
-      <app-page-header
-        class="[&_h1]:text-xl"
-        [title]="bookTitle ? 'Registrar Libro: &quot;' + bookTitle + '&quot;' : 'Registrar Libro'"
-      />
-    </header>
-
-    <div [class]="columns">
-      <section
-        aria-labelledby="step-heading"
-        class="flex min-h-0 flex-col overflow-hidden rounded-md border bg-card @4xl/main:order-last"
+    <app-page-header class="pt-2 md:pt-3" title="Registrar Libro" [icon]="headerIcon">
+      <!-- En una línea: si no cabe, se corta con «…» y se lee entera en el tooltip. -->
+      <p
+        pageDescription
+        class="mt-1.5 truncate text-sm text-muted-foreground"
+        title="Para libros que aún no están en el catálogo. Si ya está en Libros, agrega ejemplares desde su página."
       >
-        <div class="flex h-11 shrink-0 items-center justify-between gap-4 px-4">
-          <h2 id="step-heading" class="text-sm font-medium text-muted-foreground">
-            {{ steps[step()] }}
-          </h2>
-          <ol class="flex items-center gap-1.5 text-xs" aria-label="Pasos">
-            @for (s of steps; track s) {
-              <li
-                class="flex size-5 items-center justify-center rounded-full border tabular-nums"
-                [class]="stepDot($index)"
-                [attr.aria-current]="$index === step() ? 'step' : null"
-                [attr.aria-label]="$index + 1 + '. ' + s"
-                [title]="s"
-              >
-                {{ $index + 1 }}
-              </li>
-            }
-          </ol>
-        </div>
-        <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
+        Para libros que aún no están en el catálogo. Si ya está en
+        <a
+          routerLink="/libros"
+          class="font-medium text-foreground underline-offset-4 hover:underline"
+          >Libros</a
+        >, agrega ejemplares desde su página.
+      </p>
+      <!-- Los pasos del alta, a la derecha: lleno el actual y con el borde de color los hechos. -->
+      <ol class="ms-auto flex items-center gap-2 text-sm" aria-label="Pasos">
+        @for (s of steps; track s) {
+          @if (!$first) {
+            <li class="h-px w-6 bg-border" aria-hidden="true"></li>
+          }
+          <li
+            class="flex size-7 items-center justify-center rounded-full border font-medium tabular-nums"
+            [class]="stepDot($index)"
+            [attr.aria-current]="$index === step() ? 'step' : null"
+            [attr.aria-label]="$index + 1 + '. ' + s"
+            [title]="s"
+          >
+            {{ $index + 1 }}
+          </li>
+        }
+      </ol>
+    </app-page-header>
 
-        <form
-          id="book-new"
-          novalidate
-          class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4"
-          (submit)="$event.preventDefault(); next()"
+    <div
+      class="-mx-6 flex min-h-0 flex-1 flex-col border-t bg-surface px-6 pt-7 pb-5 md:-mx-10 md:px-10"
+    >
+      <div [class]="columns">
+        <section
+          aria-labelledby="step-heading"
+          class="flex min-h-0 flex-col overflow-hidden rounded-md border bg-card @4xl/main:order-last"
+          [class.@4xl/main:col-span-full]="step() === 0"
         >
-          @if (saveError(); as message) {
-            <p
-              role="alert"
-              class="rounded-md border border-destructive/40 px-4 py-3 text-sm text-destructive"
-            >
-              {{ message }}
-            </p>
-          }
+          <div class="flex h-11 shrink-0 items-center gap-4 px-4">
+            <h2 id="step-heading" class="text-sm font-medium text-muted-foreground">
+              {{ steps[step()] }}
+            </h2>
+          </div>
+          <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
 
-          @switch (step()) {
-            @case (0) {
-              <app-book-fields [book]="book" part="details" />
+          <form
+            id="book-new"
+            novalidate
+            class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4"
+            (submit)="$event.preventDefault(); next()"
+          >
+            @if (saveError(); as message) {
+              <p
+                role="alert"
+                class="rounded-md border border-destructive/40 px-4 py-3 text-sm text-destructive"
+              >
+                {{ message }}
+              </p>
             }
-            @case (1) {
-              <app-book-fields [book]="book" part="classification" />
-              <div class="h-px shrink-0 bg-border" aria-hidden="true"></div>
-              <div hlmField [forceInvalid]="copiesInvalid()">
-                <label hlmFieldLabel for="new-book-copies">
-                  <ng-icon [svg]="copiesIcon" class="text-muted-foreground" aria-hidden="true" />
-                  Ejemplares a registrar
-                </label>
-                <input
-                  hlmInput
-                  id="new-book-copies"
-                  type="number"
-                  inputmode="numeric"
-                  min="1"
-                  [max]="maxCopies"
-                  [forceInvalid]="copiesInvalid()"
-                  [value]="copies()"
-                  (input)="copies.set($any($event.target).valueAsNumber)"
-                  (blur)="copiesTouched.set(true)"
-                />
-                <hlm-field-error [forceShow]="copiesInvalid()">
-                  Ingresa un número entre 1 y {{ maxCopies }}.
-                </hlm-field-error>
-              </div>
-            }
-          }
-        </form>
 
-        <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
-        <div class="flex shrink-0 items-center gap-2 px-4 py-3">
-          @if (step() === 0) {
-            <a hlmBtn variant="outline" size="sm" routerLink="/libros">Cancelar</a>
-          } @else {
-            <button
-              hlmBtn
-              type="button"
-              variant="outline"
-              size="sm"
-              [disabled]="saving()"
-              (click)="back()"
-            >
-              Atrás
-            </button>
-          }
-          <div class="ms-auto flex items-center gap-2">
-            <button hlmBtn type="submit" size="sm" form="book-new" [disabled]="saving()">
-              {{ saving() ? 'Guardando…' : step() === 1 ? 'Guardar' : 'Siguiente' }}
-            </button>
+            @switch (step()) {
+              @case (0) {
+                <app-book-fields [book]="book" part="details" [showErrors]="attempted()" />
+              }
+              @case (1) {
+                <app-book-fields [book]="book" part="classification" [showErrors]="attempted()" />
+                <div class="h-px shrink-0 bg-border" aria-hidden="true"></div>
+                <!-- El ingreso de los ejemplares: cuántos, por qué entran y en qué estante van. -->
+                <div class="grid gap-5 sm:grid-cols-3">
+                  <div hlmField [forceInvalid]="copiesInvalid()">
+                    <label hlmFieldLabel for="new-book-copies">
+                      <app-field-icon [svg]="copiesIcon" [filled]="copiesValid()" [hue]="19" />
+                      Ejemplares a registrar
+                      <span class="text-destructive" aria-hidden="true">*</span>
+                      <span class="sr-only">(obligatorio)</span>
+                    </label>
+                    <input
+                      hlmInput
+                      autocomplete="off"
+                      id="new-book-copies"
+                      aria-required="true"
+                      type="number"
+                      inputmode="numeric"
+                      min="1"
+                      [max]="maxCopies"
+                      [forceInvalid]="copiesInvalid()"
+                      [value]="copies()"
+                      (input)="copies.set($any($event.target).valueAsNumber)"
+                    />
+                    <hlm-field-error [forceShow]="copiesInvalid()">
+                      Ingresa un número entre 1 y {{ maxCopies }}.
+                    </hlm-field-error>
+                  </div>
+                  <div hlmField>
+                    <label hlmFieldLabel for="new-book-reason">
+                      <app-field-icon [svg]="icons.reason" [filled]="true" [hue]="20" />
+                      Motivo de entrada
+                    </label>
+                    <hlm-native-select
+                      class="w-full"
+                      selectId="new-book-reason"
+                      [value]="entry.reason()"
+                      (valueChange)="entry.reason.set($any($event))"
+                    >
+                      @for (r of reasons; track r.value) {
+                        <option
+                          hlmNativeSelectOption
+                          [value]="r.value"
+                          [selected]="r.value === entry.reason()"
+                        >
+                          {{ r.label }}
+                        </option>
+                      }
+                    </hlm-native-select>
+                  </div>
+                  <div hlmField [forceInvalid]="!!entry.shelfError()">
+                    <label hlmFieldLabel for="new-book-shelf">
+                      <app-field-icon
+                        [svg]="icons.shelf"
+                        [filled]="entry.shelfId() !== undefined"
+                        [hue]="21"
+                      />
+                      Estante
+                      <span class="text-destructive" aria-hidden="true">*</span>
+                      <span class="sr-only">(obligatorio)</span>
+                    </label>
+                    <hlm-native-select
+                      class="w-full"
+                      selectId="new-book-shelf"
+                      [forceInvalid]="!!entry.shelfError()"
+                      [disabled]="!entry.shelves.hasValue()"
+                      [value]="entry.shelfId()?.toString() ?? ''"
+                      (valueChange)="entry.shelfId.set(Number($event) || undefined)"
+                    >
+                      @if (!entry.shelves.hasValue()) {
+                        <option hlmNativeSelectOption value="">
+                          {{ entry.shelves.error() ? 'No se pudieron cargar' : 'Cargando…' }}
+                        </option>
+                      }
+                      @for (
+                        shelf of entry.shelves.hasValue() ? entry.shelves.value() : [];
+                        track shelf.id
+                      ) {
+                        <option
+                          hlmNativeSelectOption
+                          [value]="shelf.id"
+                          [selected]="shelf.id === entry.shelfId()"
+                        >
+                          {{ shelf.name }}
+                        </option>
+                      } @empty {
+                        @if (entry.shelves.hasValue()) {
+                          <option hlmNativeSelectOption value="">Sin estantes</option>
+                        }
+                      }
+                    </hlm-native-select>
+                    <hlm-field-error [forceShow]="!!entry.shelfError()">
+                      {{ entry.shelfError() }}
+                    </hlm-field-error>
+                  </div>
+                </div>
+              }
+            }
+          </form>
+
+          <div class="mx-4 h-px shrink-0 bg-border" aria-hidden="true"></div>
+          <div class="flex shrink-0 items-center gap-2 px-4 py-3">
+            @if (step() > 0) {
+              <button
+                hlmBtn
+                type="button"
+                variant="outline"
+                size="sm"
+                [disabled]="saving()"
+                (click)="back()"
+              >
+                Atrás
+              </button>
+            }
+            <div class="ms-auto flex items-center gap-3">
+              <p class="text-xs text-muted-foreground">
+                <span class="text-destructive" aria-hidden="true">*</span> Obligatorio
+              </p>
+              <button hlmBtn type="submit" size="sm" form="book-new" [disabled]="saving()">
+                {{ saving() ? 'Guardando…' : step() === 1 ? 'Guardar' : 'Siguiente' }}
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!--
+        En el segundo paso, a la izquierda del formulario, el resumen de los
+        detalles del primero (en el primero, el formulario ocupa todo el ancho).
+      -->
+        @if (step() === 1) {
+          <div class="flex min-h-0 min-w-0 flex-col gap-5 @4xl/main:overflow-y-auto">
+            <app-new-book-details part="details" [book]="preview()" [linked]="false" />
+          </div>
+        }
+
+        <!--
+        La ficha con lo que se lleva escrito, sin enlaces para no dejar el alta.
+        TEMPORAL: oculta, con el formulario a todo el ancho (quitar «hidden» aquí y
+        el col-span-full de la tarjeta del formulario para volver a las dos columnas).
+      -->
+        <div hidden class="flex min-h-0 min-w-0 flex-col gap-5 @4xl/main:overflow-y-auto">
+          <app-book-details [book]="preview()" [linked]="false" />
+          <app-book-tags [tags]="preview().tags" />
+        </div>
+
+        <!--
+        TEMPORAL: la prueba de llenar los detalles desde la ficha, oculta (quitar
+        «hidden» para verla, y ocultar la tarjeta del formulario y la ficha de arriba).
+        Ocupa todo el ancho; por ahora solo los detalles, en las dos columnas (la
+        clasificación, los descriptores, ya en los detalles, y los ejemplares, ocultos).
+        Las columnas no crecen con su contenido, para que todo entre a lo ancho.
+      -->
+        <div
+          hidden
+          class="grid min-h-0 min-w-0 items-start gap-5 @4xl/main:col-span-full @4xl/main:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] @4xl/main:overflow-y-auto"
+        >
+          <app-new-book-details
+            class="min-w-0 @4xl/main:col-span-full"
+            part="details"
+            [form]="book"
+            [book]="preview()"
+            [copies]="copies()"
+            [linked]="false"
+          />
+          <div hidden class="flex min-w-0 flex-col gap-5">
+            <app-new-book-details
+              hidden
+              part="classification"
+              [book]="preview()"
+              [copies]="copies()"
+              [linked]="false"
+            />
+            <app-book-tags [tags]="preview().tags" />
+            <app-new-book-details
+              hidden
+              part="copies"
+              [book]="preview()"
+              [copies]="copies()"
+              [linked]="false"
+            />
           </div>
         </div>
-      </section>
-
-      <!-- La ficha con lo que se lleva escrito, sin enlaces para no dejar el alta. -->
-      <div class="flex min-h-0 min-w-0 flex-col gap-5 @4xl/main:overflow-y-auto">
-        <app-book-details [book]="preview()" [linked]="false" />
-        <app-book-tags [tags]="preview().tags" />
       </div>
     </div>
   `,
@@ -204,26 +359,38 @@ export class NewBookPage {
 
   protected readonly steps = STEPS;
   protected readonly step = signal(0);
-  protected readonly book = bookForm(() => undefined);
+  protected readonly book = bookForm(() => undefined, { strict: true });
   protected readonly preview = computed(() => toPreview(this.book.model()));
 
   /** Cuántos ejemplares registrar al crear el tejuelo: de 1 a 100. */
   protected readonly copies = signal(1);
   protected readonly maxCopies = MAX_COPIES;
-  /** El error sale al salir del campo o al intentar guardar. */
-  protected readonly copiesTouched = signal(false);
-  private readonly copiesValid = computed(() => {
+  /**
+   * Los errores solo se ven tras pulsar «Siguiente» o «Guardar» en el paso;
+   * al cambiar de paso vuelven a ocultarse.
+   */
+  protected readonly attempted = signal(false);
+  protected readonly copiesValid = computed(() => {
     const n = this.copies();
     return Number.isInteger(n) && n >= 1 && n <= MAX_COPIES;
   });
-  protected readonly copiesInvalid = computed(() => this.copiesTouched() && !this.copiesValid());
+  protected readonly copiesInvalid = computed(() => this.attempted() && !this.copiesValid());
 
+  protected readonly headerIcon = lucideBookPlus;
   protected readonly copiesIcon = lucideBookCopy;
+  protected readonly icons = { reason: lucideShoppingBag, shelf: lucideLibraryBig };
+  /**
+   * Por qué entran los ejemplares (compra, de entrada) y en qué estante van (el
+   * general, de entrada): el tejuelo los registra así al terminar el alta.
+   */
+  protected readonly entry = copyEntryForm(() => this.library.current());
+  protected readonly reasons = REASONS;
+  protected readonly Number = Number;
   protected readonly saving = signal(false);
   protected readonly saveError = signal<string | null>(null);
 
   constructor() {
-    setBreadcrumbs(() => [...this.origin, { label: 'Registrar libro' }]);
+    setBreadcrumbs(() => [...this.origin, { label: 'Registrar libro', icon: lucideBookPlus }]);
   }
 
   /** El número de cada paso: lleno el actual y con el borde de color los hechos. */
@@ -235,12 +402,15 @@ export class NewBookPage {
 
   protected back() {
     this.saveError.set(null);
+    this.attempted.set(false);
+    this.entry.touched.set(false);
     this.step.update((s) => s - 1);
   }
 
   protected next() {
     if (this.saving()) return;
     this.saveError.set(null);
+    this.attempted.set(true);
     if (this.step() === 0) this.toClassification();
     else this.saveBook();
   }
@@ -248,9 +418,17 @@ export class NewBookPage {
   /** Los detalles se revisan solos: la clasificación se revisa al guardar. */
   private toClassification() {
     const f = this.book.form;
-    const fields = [f.title, f.publicationYear, f.pageCount];
-    fields.forEach((field) => field().markAsTouched());
+    const fields = [
+      f.title,
+      f.publisher,
+      f.writers,
+      f.publicationYear,
+      f.pageCount,
+      f.collectionVolume,
+      f.seriesVolume,
+    ];
     if (fields.some((field) => field().invalid())) return;
+    this.attempted.set(false);
     this.step.set(1);
   }
 
@@ -264,15 +442,24 @@ export class NewBookPage {
       this.saveError.set('Elige una biblioteca de trabajo para crear el libro con su tejuelo.');
       return;
     }
-    this.copiesTouched.set(true);
     const copiesValid = this.copiesValid();
+    // Sin estante no hay ingreso: su error sale debajo del campo.
+    this.entry.touched.set(true);
+    const shelfId = this.entry.shelfId();
     void submit(this.book.form, async () => {
-      if (!copiesValid) return undefined;
+      if (!copiesValid || shelfId === undefined) return undefined;
       this.saving.set(true);
       try {
         const id = await this.service.create(this.book.model());
         await this.router.navigate(['/libros', id], {
-          state: { from: this.origin, newCopies: this.copies() },
+          state: {
+            from: this.origin,
+            newCopies: {
+              copies: this.copies(),
+              reason: this.entry.reason(),
+              shelfId,
+            } satisfies NewCopies,
+          },
         });
       } catch (error) {
         this.saveError.set(bookError(error));
