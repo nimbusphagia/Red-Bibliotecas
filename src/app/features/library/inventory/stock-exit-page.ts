@@ -1,13 +1,16 @@
 import {
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   linkedSignal,
+  resource,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
   lucideCircleCheck,
@@ -47,7 +50,7 @@ import {
   type ExitCopiesDialogData,
   type ExitedCopies,
 } from './exit-copies-dialog';
-import { MAX_EXITED, MOVEMENT_REASONS } from './movement';
+import { EXIT_REASONS, MAX_EXITED, MOVEMENT_REASONS } from './movement';
 
 /** Lo que dura el aviso de la salida. */
 const NOTICE_MS = 8000;
@@ -141,7 +144,7 @@ const NOTICE_MS = 8000;
                 </li>
               }
             </ul>
-          } @else if (copies.items().length) {
+          } @else if (items().length) {
             <!-- Con otra búsqueda en camino se ven los resultados anteriores, atenuados. -->
             <ul
               aria-label="Ejemplares de la biblioteca"
@@ -149,7 +152,7 @@ const NOTICE_MS = 8000;
               [class]="list + (copies.isLoading() ? ' opacity-50 delay-200' : ' delay-0')"
               [attr.aria-busy]="copies.isLoading()"
             >
-              @for (c of copies.items(); track c.id) {
+              @for (c of items(); track c.id) {
                 @let checked = selected().has(c.id);
                 <li [class]="checked ? selectedRow : row">
                   <input
@@ -383,6 +386,35 @@ export class StockExitPage {
     computation: () => new Map(),
   });
   protected readonly selectedCopies = computed(() => [...this.selected().values()]);
+
+  private readonly arrivalQuery = inject(ActivatedRoute).snapshot.queryParamMap;
+  /** El motivo con el que se llegó (`?motivo=`), ya elegido al registrar la salida. */
+  private readonly arrivalReason = EXIT_REASONS.find((r) => r === this.arrivalQuery.get('motivo'));
+  /** El ejemplar con el que se llegó (`?ejemplar=`), p. ej. desde un libro o un estante. */
+  private readonly arrival = resource({
+    params: () => {
+      const library = this.library.current();
+      const copyId = Number(this.arrivalQuery.get('ejemplar')) || undefined;
+      return library && copyId ? { library, copyId } : undefined;
+    },
+    loader: ({ params }) => this.service.copy(params.library, params.copyId),
+  });
+  /** Solo si está disponible, como los de la lista. */
+  private readonly arrived = computed(() => {
+    const copy = this.arrival.hasValue() ? this.arrival.value() : undefined;
+    return copy && !copy.onLoan ? copy : undefined;
+  });
+  /**
+   * La lista, con el de `?ejemplar=` primero para encontrarlo fácil, mientras entre en la
+   * búsqueda y el estante.
+   */
+  protected readonly items = computed(() => {
+    const items = this.copies.items();
+    const arrived = this.arrived();
+    const shelf = this.shelf();
+    if (!arrived || this.query() || (shelf && shelf.id !== arrived.shelf.id)) return items;
+    return [arrived, ...items.filter((c) => c.id !== arrived.id)];
+  });
   /** La última salida, en el aviso del panel. */
   protected readonly lastExit = signal<ExitedCopies | undefined>(undefined);
   private lastExitTimer?: ReturnType<typeof setTimeout>;
@@ -421,6 +453,13 @@ export class StockExitPage {
       { label: 'Movimientos', link: '/inventario', icon: lucideClipboardClock },
       { label: 'Salida', icon: lucidePackageMinus },
     ]);
+    // El de `?ejemplar=`, ya marcado al llegar; una sola vez.
+    const marked = effect(() => {
+      const copy = this.arrived();
+      if (!copy) return;
+      untracked(() => this.selected.update((map) => new Map(map).set(copy.id, copy)));
+      marked.destroy();
+    });
   }
 
   protected toggle(copy: LabelCopy) {
@@ -443,7 +482,11 @@ export class StockExitPage {
     this.dialog
       .open(ExitCopiesDialog, {
         closeLabel: 'Cerrar',
-        context: { library, copyIds: [...this.selected().keys()] } satisfies ExitCopiesDialogData,
+        context: {
+          library,
+          copyIds: [...this.selected().keys()],
+          reason: this.arrivalReason,
+        } satisfies ExitCopiesDialogData,
       })
       .closed$.subscribe((result) => {
         const exited = result as ExitedCopies | undefined;

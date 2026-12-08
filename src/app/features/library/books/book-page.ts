@@ -179,7 +179,7 @@ import { WorkingLibrary } from '../working-library';
             [bookId]="b.id"
             [count]="b.copies"
             [highlight]="highlight()"
-            (labelChanged)="label.reload(); stock.reload()"
+            (changed)="label.reload(); stock.reload()"
           />
         </section>
 
