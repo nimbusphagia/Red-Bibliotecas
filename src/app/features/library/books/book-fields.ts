@@ -38,7 +38,6 @@ import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmNativeSelect, HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { HlmTextareaImports } from '@spartan-ng/helm/textarea';
-import { FieldGroup } from '../../../shared/forms/field-group';
 import { FieldIcon } from '../../../shared/ui/field-icon';
 import { OptionList } from '../../../shared/forms/option-list';
 import { OptionSearch } from '../../../shared/forms/option-search';
@@ -136,7 +135,6 @@ export type BookFormState = ReturnType<typeof bookForm>;
 @Component({
   selector: 'app-book-fields',
   imports: [
-    FieldGroup,
     FieldIcon,
     FormField,
     HlmFieldImports,
@@ -165,7 +163,8 @@ export type BookFormState = ReturnType<typeof bookForm>;
         <!-- El contenedor va afuera: un elemento no responde a su propio ancho. -->
         <div class="@container/details">
           <div class="grid gap-5 @2xl/details:grid-cols-2 @2xl/details:gap-x-10">
-            <app-field-group class="@container/fields min-w-0" title="Título y descripción">
+            <!-- Título y descripción -->
+            <div class="@container/fields flex min-w-0 flex-col gap-4">
               <div class="flex flex-col gap-5">
                 <div hlmField [forceInvalid]="!!error(form.title)">
                   <label hlmFieldLabel for="book-title">
@@ -220,11 +219,12 @@ export type BookFormState = ReturnType<typeof bookForm>;
                   </hlm-field-error>
                 </div>
               </div>
-            </app-field-group>
+            </div>
             @if (stepped) {
               <div class="@2xl/details:hidden" [class]="groupDivider" aria-hidden="true"></div>
             }
-            <app-field-group class="@container/fields min-w-0" title="Autoría">
+            <!-- Autoría -->
+            <div class="@container/fields flex min-w-0 flex-col gap-4">
               <div class="grid gap-5 @sm/fields:grid-cols-2">
                 <app-option-list
                   label="Escritor"
@@ -277,7 +277,7 @@ export type BookFormState = ReturnType<typeof bookForm>;
                   (create)="createAuthor('editors', 'Nuevo editor', $event)"
                 />
               </div>
-            </app-field-group>
+            </div>
             @if (stepped) {
               <div
                 class="@2xl/details:col-span-full"
@@ -285,7 +285,8 @@ export type BookFormState = ReturnType<typeof bookForm>;
                 aria-hidden="true"
               ></div>
             }
-            <app-field-group class="@container/fields min-w-0" title="Edición">
+            <!-- Edición -->
+            <div class="@container/fields flex min-w-0 flex-col gap-4">
               <div class="flex flex-col gap-5">
                 <app-option-search
                   label="Editorial"
@@ -358,11 +359,12 @@ export type BookFormState = ReturnType<typeof bookForm>;
                   </div>
                 </div>
               </div>
-            </app-field-group>
+            </div>
             @if (stepped) {
               <div class="@2xl/details:hidden" [class]="groupDivider" aria-hidden="true"></div>
             }
-            <app-field-group class="@container/fields min-w-0" title="Colección y serie">
+            <!-- Colección y serie -->
+            <div class="@container/fields flex min-w-0 flex-col gap-4">
               <div class="flex flex-col gap-5">
                 <div class="grid gap-5 @sm/fields:grid-cols-[1fr_8rem]">
                   <div hlmField>
@@ -455,7 +457,7 @@ export type BookFormState = ReturnType<typeof bookForm>;
                   </div>
                 </div>
               </div>
-            </app-field-group>
+            </div>
           </div>
         </div>
       </fieldset>

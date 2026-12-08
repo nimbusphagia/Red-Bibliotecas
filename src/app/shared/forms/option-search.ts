@@ -1,18 +1,12 @@
 import {
-  afterNextRender,
   booleanAttribute,
   Component,
   computed,
-  type ElementRef,
-  inject,
-  Injector,
   input,
   model,
-  type OnInit,
   output,
   resource,
   signal,
-  viewChild,
 } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
 import { lucidePlus, lucideSearch, lucideX } from '@ng-icons/lucide';
@@ -39,7 +33,7 @@ let nextId = 0;
   host: { class: 'block' },
   template: `
     <div hlmField class="gap-2" (focusout)="onFocusOut($event)">
-      <label hlmFieldLabel [for]="inputId" [class.sr-only]="hideLabel()">
+      <label hlmFieldLabel [for]="inputId">
         @if (icon(); as icon) {
           <app-field-icon [svg]="icon" [filled]="!!value()" [hue]="iconHue()" />
         }
@@ -141,7 +135,7 @@ let nextId = 0;
     </div>
   `,
 })
-export class OptionSearch<Id extends string | number = number> implements OnInit {
+export class OptionSearch<Id extends string | number = number> {
   readonly label = input.required<string>();
   /** SVG de @ng-icons/lucide, delante del label. */
   readonly icon = input<string>();
@@ -164,20 +158,6 @@ export class OptionSearch<Id extends string | number = number> implements OnInit
   readonly createLabel = input<string>();
   /** Se eligió «Crear …», con el texto buscado. */
   readonly create = output<string>();
-  /** El label solo para lectores de pantalla, cuando quien lo usa ya lo muestra. */
-  readonly hideLabel = input(false, { transform: booleanAttribute });
-  /** Al aparecer, entra con el foco en el buscador y la lista abierta. */
-  readonly autoOpen = input(false, { transform: booleanAttribute });
-  /** El foco salió del campo. */
-  readonly done = output();
-
-  private readonly injector = inject(Injector);
-  private readonly box = viewChild<ElementRef<HTMLInputElement>>('box');
-
-  ngOnInit() {
-    if (!this.autoOpen()) return;
-    afterNextRender(() => this.box()?.nativeElement.focus(), { injector: this.injector });
-  }
 
   protected readonly inputId = `option-search-${nextId++}`;
   protected readonly icons = { search: lucideSearch, clear: lucideX, create: lucidePlus };
@@ -208,9 +188,7 @@ export class OptionSearch<Id extends string | number = number> implements OnInit
 
   protected onFocusOut(event: FocusEvent) {
     const container = event.currentTarget as HTMLElement;
-    if (container.contains(event.relatedTarget as Node | null)) return;
-    this.open.set(false);
-    this.done.emit();
+    if (!container.contains(event.relatedTarget as Node | null)) this.open.set(false);
   }
 
   protected startCreate(text: string) {

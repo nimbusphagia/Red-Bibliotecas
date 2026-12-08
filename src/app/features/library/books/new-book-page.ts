@@ -19,10 +19,8 @@ import { PageHeader } from '../../../layout/page-header';
 import { FieldIcon } from '../../../shared/ui/field-icon';
 import { WorkingLibrary } from '../working-library';
 import type { BookForm, BookListItem, Contributor, Volume } from './book';
-import { BookDetails } from './book-details';
 import { NewBookDetails } from './new-book-details';
 import { BookFields, bookError, bookForm } from './book-fields';
-import { BookTags } from './book-tags';
 import { BookService } from './book.service';
 import { copyEntryForm, REASONS } from './copy-entry-fields';
 import type { NewCopies } from './label-dialog';
@@ -67,19 +65,17 @@ const toPreview = (f: BookForm): BookListItem => ({
 /**
  * Alta de un libro propio de la institución (`libros/nuevo`), en dos pasos:
  * detalles (con colección y serie) y, después, clasificación, descriptores y
- * cuántos ejemplares registrar. Como la página del libro: donde van los
- * ejemplares, el formulario del paso, con scroll por dentro y «Siguiente»
- * abajo; al lado, la ficha con lo que se lleva escrito. Al guardar crea el
+ * cuántos ejemplares registrar, con su motivo y estante. El formulario del
+ * paso, con scroll por dentro y «Siguiente» abajo; en el segundo, a su lado,
+ * el resumen de los detalles. Al guardar crea el
  * libro y va a su página, que pide el tejuelo (con la sugerencia, que sale de
  * un libro guardado) y lo crea con esos ejemplares.
  */
 @Component({
   selector: 'app-new-book-page',
   imports: [
-    BookDetails,
     NewBookDetails,
     BookFields,
-    BookTags,
     FieldIcon,
     HlmButtonImports,
     HlmFieldImports,
@@ -294,57 +290,9 @@ const toPreview = (f: BookForm): BookListItem => ({
       -->
         @if (step() === 1) {
           <div class="flex min-h-0 min-w-0 flex-col gap-5 @4xl/main:overflow-y-auto">
-            <app-new-book-details part="details" [book]="preview()" [linked]="false" />
+            <app-new-book-details [book]="preview()" [linked]="false" />
           </div>
         }
-
-        <!--
-        La ficha con lo que se lleva escrito, sin enlaces para no dejar el alta.
-        TEMPORAL: oculta, con el formulario a todo el ancho (quitar «hidden» aquí y
-        el col-span-full de la tarjeta del formulario para volver a las dos columnas).
-      -->
-        <div hidden class="flex min-h-0 min-w-0 flex-col gap-5 @4xl/main:overflow-y-auto">
-          <app-book-details [book]="preview()" [linked]="false" />
-          <app-book-tags [tags]="preview().tags" />
-        </div>
-
-        <!--
-        TEMPORAL: la prueba de llenar los detalles desde la ficha, oculta (quitar
-        «hidden» para verla, y ocultar la tarjeta del formulario y la ficha de arriba).
-        Ocupa todo el ancho; por ahora solo los detalles, en las dos columnas (la
-        clasificación, los descriptores, ya en los detalles, y los ejemplares, ocultos).
-        Las columnas no crecen con su contenido, para que todo entre a lo ancho.
-      -->
-        <div
-          hidden
-          class="grid min-h-0 min-w-0 items-start gap-5 @4xl/main:col-span-full @4xl/main:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] @4xl/main:overflow-y-auto"
-        >
-          <app-new-book-details
-            class="min-w-0 @4xl/main:col-span-full"
-            part="details"
-            [form]="book"
-            [book]="preview()"
-            [copies]="copies()"
-            [linked]="false"
-          />
-          <div hidden class="flex min-w-0 flex-col gap-5">
-            <app-new-book-details
-              hidden
-              part="classification"
-              [book]="preview()"
-              [copies]="copies()"
-              [linked]="false"
-            />
-            <app-book-tags [tags]="preview().tags" />
-            <app-new-book-details
-              hidden
-              part="copies"
-              [book]="preview()"
-              [copies]="copies()"
-              [linked]="false"
-            />
-          </div>
-        </div>
       </div>
     </div>
   `,

@@ -8,7 +8,6 @@ import {
   Injector,
   input,
   model,
-  type OnInit,
   output,
   resource,
   signal,
@@ -53,7 +52,7 @@ const CREATE = -1;
   host: { class: 'block', '(document:pointerdown)': 'pointerDown($event)' },
   template: `
     <div hlmField class="gap-2" (focusin)="edit()" (focusout)="onFocusOut($event)">
-      <label hlmFieldLabel [for]="summarized() ? summaryId : inputId" [class.sr-only]="hideLabel()">
+      <label hlmFieldLabel [for]="summarized() ? summaryId : inputId">
         @if (icon(); as icon) {
           <app-field-icon [svg]="icon" [filled]="value().length > 0" [hue]="iconHue()" />
         }
@@ -148,7 +147,7 @@ const CREATE = -1;
     </div>
   `,
 })
-export class OptionList implements OnInit {
+export class OptionList {
   readonly label = input.required<string>();
   readonly value = model<Option[]>([]);
   readonly fetchOptions = input.required<(search: string) => Promise<Option[]>>();
@@ -166,12 +165,6 @@ export class OptionList implements OnInit {
   readonly placeholder = input('Buscar...');
   /** El label con más de una elegida; sin él, el label no cambia. */
   readonly plural = input<string>();
-  /** El label solo para lectores de pantalla, cuando quien lo usa ya lo muestra. */
-  readonly hideLabel = input(false, { transform: booleanAttribute });
-  /** Al aparecer, entra con el foco en el buscador y la lista abierta. */
-  readonly autoOpen = input(false, { transform: booleanAttribute });
-  /** Se salió del campo y la lista ya terminó de cerrarse. */
-  readonly done = output();
   /** Se eligió «Crear …», con el texto buscado. */
   readonly create = output<string>();
 
@@ -241,21 +234,8 @@ export class OptionList implements OnInit {
   }
 
   /**
-   * Al entrar al resumen, el foco pasa al buscador una vez que se ve, con la
-   * lista ya abierta: un solo click, como en el campo vacío.
+   * El último click, para saber al cerrarse la lista si fue fuera del campo.
    */
-  ngOnInit() {
-    if (!this.autoOpen()) return;
-    this.editing.set(true);
-    afterNextRender(
-      () => {
-        this.chipInput().nativeElement.focus();
-        this.combobox().open();
-      },
-      { injector: this.injector },
-    );
-  }
-
   protected pointerDown(event: PointerEvent) {
     const target = event.target as Element | null;
     this.pointerOutside =
@@ -276,11 +256,13 @@ export class OptionList implements OnInit {
         if (active instanceof HTMLElement && this.host.nativeElement.contains(active))
           active.blur();
       });
-      return;
     }
-    if (!this.editing()) this.done.emit();
   }
 
+  /**
+   * Al entrar al resumen, el foco pasa al buscador una vez que se ve, con la
+   * lista ya abierta: un solo click, como en el campo vacío.
+   */
   protected edit() {
     if (this.editing()) return;
     const fromSummary = this.summarized();
@@ -304,7 +286,6 @@ export class OptionList implements OnInit {
     if ((event.target as HTMLElement).id === this.summaryId) return;
     if (container.contains(event.relatedTarget as Node | null)) return;
     this.editing.set(false);
-    if (!this.expanded()) this.done.emit();
   }
 
   /**
