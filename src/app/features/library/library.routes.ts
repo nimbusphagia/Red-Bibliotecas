@@ -80,6 +80,14 @@ export const libraryRoutes: Routes = [
         path: 'cuenta',
         loadComponent: () => import('./account/account-page').then((m) => m.AccountPage),
       },
+      {
+        path: 'ayuda',
+        loadComponent: () => import('./help/help-page').then((m) => m.HelpPage),
+      },
+      {
+        path: 'ayuda/:tema',
+        loadComponent: () => import('./help/help-article').then((m) => m.HelpArticle),
+      },
       // Temporal: las secciones que todavía no existen muestran el inicio.
       { path: '**', loadComponent: home },
     ],
