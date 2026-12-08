@@ -5,6 +5,7 @@ import {
   computed,
   contentChild,
   ElementRef,
+  inject,
   input,
   model,
   TemplateRef,
@@ -14,6 +15,7 @@ import { NgIcon } from '@ng-icons/core';
 import { lucideSearch, lucideSearchX } from '@ng-icons/lucide';
 import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
 import { HlmItemImports } from '@spartan-ng/helm/item';
+import { HlmSidebarService } from '@spartan-ng/helm/sidebar';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { EmptyState, ErrorState } from '../shared/ui/empty-state';
 import { LoadMore } from '../shared/ui/load-more';
@@ -184,8 +186,10 @@ export class ListPage {
   readonly searchFirst = input(false, { transform: booleanAttribute });
   /** Buscador más ancho, para cuando busca en muchos campos. */
   readonly wideSearch = input(false, { transform: booleanAttribute });
-  /** Tarjetas anchas: dos columnas como mucho. */
+  /** Tarjetas anchas: tres columnas solo con la barra lateral plegada. */
   readonly wideCards = input(false, { transform: booleanAttribute });
+  /** Tarjetas estrechas: cuatro columnas con la barra lateral plegada. */
+  readonly narrowCards = input(false, { transform: booleanAttribute });
   readonly list =
     input.required<Omit<ReturnType<typeof pagedList<object, { id: number }>>, 'patch'>>();
   /** Si aún falta algo para poder pedir la lista, p. ej. la biblioteca. */
@@ -200,11 +204,14 @@ export class ListPage {
   protected readonly detail = contentChild<TemplateRef<unknown>>('detail');
   /** El contenido de cada tarjeta del esqueleto, con las medidas de las de verdad. */
   protected readonly placeholder = contentChild<TemplateRef<unknown>>('placeholder');
+  private readonly sidebar = inject(HlmSidebarService);
   protected readonly columns = computed(() => {
     if (this.detail()) return '';
-    return this.wideCards()
-      ? '@2xl/main:grid-cols-2'
-      : '@2xl/main:grid-cols-2 @5xl/main:grid-cols-3';
+    const collapsed = this.sidebar.state() === 'collapsed';
+    if (this.wideCards() && !collapsed) return '@2xl/main:grid-cols-2';
+    if (this.narrowCards() && collapsed)
+      return '@2xl/main:grid-cols-2 @5xl/main:grid-cols-3 @6xl/main:grid-cols-4';
+    return '@2xl/main:grid-cols-2 @5xl/main:grid-cols-3';
   });
   /**
    * Con detalle al lado. Los márgenes negativos llevan la barra de scroll hasta el
