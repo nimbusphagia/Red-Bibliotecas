@@ -11,6 +11,7 @@ import {
   type PagedModel,
 } from '../../../shared/models';
 import {
+  type LoanAllowance,
   type Reputation,
   type Visitor,
   type VisitorDetail,
@@ -52,8 +53,16 @@ interface HistoryResponse {
   lost: number;
 }
 
+/** Los ejemplares sin devolver en una biblioteca; `blocking`, los que cuentan para el bloqueo. */
+interface OpenLoansResponse {
+  open: number;
+  blocking: number;
+}
+
 interface DetailResponse extends VisitorResponse {
+  role: RoleResponse & { maxActiveLoans: number; overdueBlockThreshold: number };
   reputationBreakdown: HistoryResponse[];
+  openLoans: OpenLoansResponse[];
 }
 
 interface SummaryResponse {
@@ -97,6 +106,15 @@ const toVisitor = (v: VisitorResponse): Visitor => ({
   reputation: v.reputation,
   ...(typeof v.loanedCopies === 'number' && { loanedCopies: v.loanedCopies }),
 });
+
+const toAllowance = (v: DetailResponse): LoanAllowance => {
+  const max = v.role.maxActiveLoans;
+  const blockAt = v.role.overdueBlockThreshold;
+  const open = v.openLoans.reduce((sum, l) => sum + l.open, 0);
+  const blocking = v.openLoans.reduce((sum, l) => sum + l.blocking, 0);
+  const left = blocking >= blockAt ? 0 : Math.max(0, max - open);
+  return { max, open, blocking, blockAt, left };
+};
 
 /** Visitantes de la institución de la cuenta, comunes a todas sus bibliotecas. */
 @Injectable({ providedIn: 'root' })
@@ -144,7 +162,7 @@ export class VisitorService {
         library ? [[library.id, { resolved, late, damaged, lost }] as const] : [],
       ),
     );
-    return { ...toVisitor(v), history };
+    return { ...toVisitor(v), history, allowance: toAllowance(v) };
   }
 
   async create(form: VisitorForm): Promise<void> {

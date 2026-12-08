@@ -15,20 +15,19 @@ import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { BrnDialogRef } from '@spartan-ng/brain/dialog';
 import { HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
-import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
-import type { Option } from '../../../shared/models';
 import { RetryAlert } from '../../../shared/ui/retry-alert';
+import { StatusBadge } from '../../../shared/ui/status-badge';
 import { ToggleChip } from '../../../shared/ui/toggle-chip';
 import { debounced } from '../../../shared/utils/debounced';
-import type { Visitor, VisitorRole } from '../visitors/visitor';
+import { REPUTATIONS, type Visitor, type VisitorRole } from '../visitors/visitor';
 import { VisitorService } from '../visitors/visitor.service';
 
 /**
  * Diálogo pequeño para buscar al visitante de un préstamo:
- * `inject(HlmDialogService).open(VisitorSearchDialog)`. Buscador, filtros de rol y
- * grado, y una lista corta de visitantes. Se cierra con el elegido, o sin nada si se
- * cancela.
+ * `inject(HlmDialogService).open(VisitorSearchDialog)`. Buscador, filtro de rol y una
+ * lista corta de visitantes, con su rol, grado y reputación. Se cierra con el elegido, o
+ * sin nada si se cancela.
  */
 @Component({
   selector: 'app-visitor-search-dialog',
@@ -37,81 +36,65 @@ import { VisitorService } from '../visitors/visitor.service';
     HlmBadgeImports,
     HlmDialogImports,
     HlmInputGroupImports,
-    HlmNativeSelectImports,
     HlmSkeletonImports,
     NgIcon,
     RetryAlert,
+    StatusBadge,
     ToggleChip,
   ],
-  host: { class: 'flex flex-col gap-3' },
+  host: { class: 'flex flex-col gap-4' },
   template: `
-    <div hlmDialogHeader>
-      <h2 hlmDialogTitle class="flex items-center gap-2 text-lg">
+    <div hlmDialogHeader class="-mb-1">
+      <h2 hlmDialogTitle class="flex items-center gap-2 text-base">
         <ng-icon [svg]="icons.visitors" />
         Buscar visitante
       </h2>
     </div>
     <div class="h-px bg-border" aria-hidden="true"></div>
 
-    <div hlmInputGroup class="h-8">
-      <input
-        #visitorBox
-        hlmInputGroupInput
-        class="h-8"
-        type="search"
-        autocomplete="off"
-        aria-label="Buscar visitante"
-        placeholder="Buscar por nombre..."
-        [value]="search()"
-        (input)="search.set(visitorBox.value)"
-      />
-      <div hlmInputGroupAddon>
-        <ng-icon [svg]="icons.search" />
+    <div class="flex items-center gap-3">
+      <div hlmInputGroup class="h-8 min-w-0 flex-1">
+        <input
+          #visitorBox
+          hlmInputGroupInput
+          class="h-8"
+          type="search"
+          autocomplete="off"
+          aria-label="Buscar visitante"
+          placeholder="Buscar por nombre..."
+          [value]="search()"
+          (input)="search.set(visitorBox.value)"
+        />
+        <div hlmInputGroupAddon>
+          <ng-icon [svg]="icons.search" />
+        </div>
       </div>
+      <!-- Como los filtros de las listas: un rol a la vez; sin ninguno, todos. -->
+      <ul class="flex shrink-0 items-center gap-2" role="radiogroup" aria-label="Rol">
+        @for (o of roleOptions(); track o.label) {
+          @let checked = o.role?.id === role()?.id;
+          <li class="flex">
+            <button
+              hlmBadge
+              type="button"
+              variant="outline"
+              role="radio"
+              appToggleChip
+              [pressed]="checked"
+              [attr.aria-checked]="checked"
+              (click)="role.set(o.role)"
+            >
+              {{ o.label }}
+            </button>
+          </li>
+        }
+      </ul>
     </div>
 
-    <!-- Como los filtros de las listas: un rol a la vez; sin ninguno, todos. -->
-    <ul class="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Rol">
-      @for (o of roleOptions(); track o.label) {
-        @let checked = o.role?.id === role()?.id;
-        <li class="flex">
-          <button
-            hlmBadge
-            type="button"
-            variant="outline"
-            role="radio"
-            appToggleChip
-            [pressed]="checked"
-            [attr.aria-checked]="checked"
-            (click)="setRole(o.role)"
-          >
-            {{ o.label }}
-          </button>
-        </li>
-      }
-      <!-- El grado solo vale para los roles que lo llevan (los estudiantes). -->
-      @if (gradeApplies()) {
-        <li class="ms-auto flex">
-          <label for="visitor-grade" class="sr-only">Grado</label>
-          <hlm-native-select
-            size="sm"
-            selectId="visitor-grade"
-            [value]="grade()?.id?.toString() ?? ''"
-            (valueChange)="grade.set(find(grades.value(), $event))"
-          >
-            <option hlmNativeSelectOption value="">Todos los grados</option>
-            @for (o of grades.value(); track o.id) {
-              <option hlmNativeSelectOption [value]="o.id" [selected]="o.id === grade()?.id">
-                {{ o.label }}
-              </option>
-            }
-          </hlm-native-select>
-        </li>
-      }
-    </ul>
-
     <!-- Alto fijo: el diálogo no salta mientras llegan los resultados. -->
-    <div class="relative h-72 overflow-y-auto rounded-md border">
+    <div
+      class="relative h-72 [scrollbar-width:none] overflow-y-auto rounded-md border bg-[color-mix(in_oklab,var(--card),var(--popover)_40%)]"
+    >
       @if (found.error()) {
         <app-retry-alert
           class="p-3"
@@ -122,8 +105,11 @@ import { VisitorService } from '../visitors/visitor.service';
         <ul role="status" aria-label="Buscando visitantes" [class]="list">
           @for (i of placeholders; track i) {
             <li [class]="row">
-              <div hlmSkeleton class="h-4 w-40"></div>
-              <div hlmSkeleton class="h-3 w-20"></div>
+              <div class="flex flex-col gap-1.5">
+                <div hlmSkeleton class="h-4 w-40"></div>
+                <div hlmSkeleton class="h-3 w-28"></div>
+              </div>
+              <div hlmSkeleton class="h-5 w-20 rounded-full"></div>
             </li>
           }
         </ul>
@@ -136,16 +122,19 @@ import { VisitorService } from '../visitors/visitor.service';
                 [class]="row + ' focus-ring hover:bg-accent'"
                 (click)="ref.close(v)"
               >
-                <span class="truncate font-medium">{{ v.name }}</span>
-                @if (v.grade; as g) {
-                  <span class="truncate text-xs text-muted-foreground">{{ g.label }}</span>
-                }
+                <span class="flex min-w-0 flex-col gap-0.5">
+                  <span class="truncate font-medium">{{ v.name }}</span>
+                  <span class="truncate text-xs text-muted-foreground">
+                    {{ v.role.label }}{{ v.grade ? ' · ' + v.grade.label : '' }}
+                  </span>
+                </span>
+                <app-status-badge name="Reputación" [status]="reputations[v.reputation]" />
               </button>
             </li>
           }
         </ul>
       } @else {
-        @if (search().trim() || role() || grade()) {
+        @if (search().trim() || role()) {
           <!-- Grid para que ocupe todo el alto de la lista. -->
           <div class="grid h-full p-3">
             <app-empty-state
@@ -171,24 +160,18 @@ export class VisitorSearchDialog {
     loader: () => this.visitors.roles(),
     defaultValue: [],
   });
-  protected readonly grades = resource({
-    loader: () => this.visitors.grades(),
-    defaultValue: [],
-  });
   protected readonly role = signal<VisitorRole | undefined>(undefined);
-  protected readonly grade = signal<Option | undefined>(undefined);
   /** "Todos" y luego cada rol, como en el panel de filtros de visitantes. */
   protected readonly roleOptions = computed(() => [
     { label: 'Todos', role: undefined },
     ...this.roles.value().map((role) => ({ label: role.label, role })),
   ]);
-  /** Sin rol, o con uno que lleva grado. */
-  protected readonly gradeApplies = computed(() => this.role()?.requiresGrade ?? true);
+  protected readonly reputations = REPUTATIONS;
 
   protected readonly search = signal('');
   private readonly query = debounced(computed(() => this.search().trim()));
   protected readonly found = resource({
-    params: () => ({ search: this.query(), role: this.role(), grade: this.grade() }),
+    params: () => ({ search: this.query(), role: this.role() }),
     loader: async ({ params }) =>
       (await this.visitors.list({ ...params, limit: 10, offset: 0 })).items,
     defaultValue: [],
@@ -208,19 +191,5 @@ export class VisitorSearchDialog {
   constructor() {
     // Al abrirse, el cursor ya está en el buscador.
     afterNextRender(() => this.visitorBox().nativeElement.focus());
-  }
-
-  /** Con un rol sin grado, el grado deja de filtrar. */
-  protected setRole(role: VisitorRole | undefined) {
-    this.role.set(role);
-    if (role && !role.requiresGrade) this.grade.set(undefined);
-  }
-
-  /** La opción elegida en un select; la vacía es "sin filtro". */
-  protected find<T extends { id: number }>(
-    options: T[],
-    value: string | null | undefined,
-  ): T | undefined {
-    return value ? options.find((o) => o.id === Number(value)) : undefined;
   }
 }

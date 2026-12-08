@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, resource, signal, viewChild } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
   lucideCircleDashed,
@@ -7,7 +7,6 @@ import {
   lucideClockAlert,
   lucideNotebookPen,
   lucidePlus,
-  lucideUsers,
 } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -71,16 +70,10 @@ const FILTERS: { label: string; status: LoanStatus[] }[] = [
           />
           <hlm-separator orientation="vertical" />
         }
-        <div class="flex gap-2">
-          <a hlmBtn variant="outline" size="sm" routerLink="visitantes">
-            <ng-icon [svg]="icons.visitors" />
-            Visitantes
-          </a>
-          <a hlmBtn size="sm" routerLink="nuevo">
-            <ng-icon [svg]="icons.add" strokeWidth="2.75" />
-            Nuevo
-          </a>
-        </div>
+        <a hlmBtn size="sm" routerLink="nuevo">
+          <ng-icon [svg]="icons.add" strokeWidth="2.75" />
+          Nuevo
+        </a>
       </div>
       @for (filter of filters; track filter.label) {
         <li class="flex max-w-full">
@@ -121,15 +114,15 @@ export class LoanList {
   private readonly service = inject(LoanService);
   protected readonly library = inject(WorkingLibrary);
   protected readonly icon = lucideNotebookPen;
-  protected readonly icons = { visitors: lucideUsers, add: lucidePlus };
+  protected readonly icons = { add: lucidePlus };
 
   /**
    * El préstamo (y el ejemplar) a mostrar al llegar, p. ej. desde la página de un visitante
-   * (`?prestamo=&linea=`, con su nombre como `search` en el estado de la navegación).
+   * (`?prestamo=&linea=`), buscado por su id en la lista, sin filtrar por el visitante.
    */
   protected readonly arrival = readArrival();
 
-  protected readonly search = signal(this.arrival.search);
+  protected readonly search = signal('');
   private readonly query = debounced(this.search);
   // Al llegar a uno, todos, porque puede estar cerrado.
   protected readonly status = signal(FILTERS[this.arrival.loan ? 0 : 1].status);
@@ -184,10 +177,8 @@ export class LoanList {
 /** Lo que trae la ruta al llegar. Se llama al construir la página. */
 function readArrival() {
   const query = inject(ActivatedRoute).snapshot.queryParamMap;
-  const search: unknown = inject(Router).currentNavigation()?.extras.state?.['search'];
   return {
     loan: Number(query.get('prestamo')) || undefined,
     line: Number(query.get('linea')) || undefined,
-    search: typeof search === 'string' ? search : '',
   };
 }

@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import type { Role } from '../../../core/auth/account';
 import type { Status } from '../../../shared/ui/status-badge';
 
@@ -37,6 +38,25 @@ export interface Loan {
 
 /** Lo que cambia de un préstamo al devolver un ejemplar. */
 export type LoanProgress = Pick<Loan, 'status' | 'lines'>;
+
+/** Lo que se manda para registrar uno; el vencimiento lo pone el backend. */
+export interface NewLoan {
+  visitorId: number;
+  copyIds: number[];
+  notes?: string;
+}
+
+/** El mensaje para cuando el backend no deja registrarlo. */
+export const newLoanError = (error: unknown) => {
+  if (!(error instanceof HttpErrorResponse)) return 'Algo salió mal. Intenta de nuevo.';
+  const code: unknown = error.error?.code;
+  if (code === 'OVERDUE_LOANS')
+    return 'El visitante tiene ejemplares atrasados; que los devuelva primero.';
+  if (code === 'LOAN_LIMIT_EXCEEDED') return 'Son más libros de los que puede llevar el visitante.';
+  if (error.status === 400 || error.status === 409)
+    return 'Alguno de los ejemplares ya no se puede prestar o el visitante está inactivo.';
+  return 'No se pudo registrar el préstamo. Intenta de nuevo.';
+};
 
 /** Cuántos préstamos hay de cada estado; los vencidos no cuentan como en curso. */
 export interface LoanStats {

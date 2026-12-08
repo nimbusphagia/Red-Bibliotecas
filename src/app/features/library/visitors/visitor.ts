@@ -40,9 +40,25 @@ export interface VisitorHistory {
   lost: number;
 }
 
-/** Un visitante con lo que concluyó en cada biblioteca, por id. */
+/**
+ * Cuántos ejemplares más puede llevarse, como lo cuenta SpringLMS al registrar un préstamo:
+ * los sin devolver de todas las bibliotecas de la institución contra el máximo de su rol. Si
+ * tiene demasiados atrasados (pasados los días de gracia), ninguno hasta que los devuelva.
+ */
+export interface LoanAllowance {
+  max: number;
+  /** Los que tiene sin devolver. */
+  open: number;
+  /** Los atrasados que lo bloquean y cuántos bastan para bloquearlo. */
+  blocking: number;
+  blockAt: number;
+  left: number;
+}
+
+/** Un visitante con lo que concluyó en cada biblioteca, por id, y lo que puede llevarse. */
 export interface VisitorDetail extends Visitor {
   history: ReadonlyMap<number, VisitorHistory>;
+  allowance: LoanAllowance;
 }
 
 /** Cifras de los visitantes activos de la institución. */
