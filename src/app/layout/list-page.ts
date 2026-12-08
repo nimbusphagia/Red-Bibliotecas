@@ -116,8 +116,8 @@ import { PageHeader } from './page-header';
             <ul
               role="status"
               aria-label="Cargando"
-              class="grid grid-cols-1 gap-5 pb-5"
-              [class]="columns()"
+              class="grid grid-cols-1 pb-5"
+              [class]="columns() + ' ' + gap()"
             >
               @for (i of placeholders; track i) {
                 <li class="flex min-w-0 flex-col gap-3 rounded-sm border bg-card p-4">
@@ -142,7 +142,11 @@ import { PageHeader } from './page-header';
               [class]="list().isLoading() ? 'opacity-50 delay-200' : 'delay-0'"
               [attr.aria-busy]="list().isLoading()"
             >
-              <ul hlmItemGroup class="grid auto-rows-fr grid-cols-1 gap-5" [class]="columns()">
+              <ul
+                hlmItemGroup
+                class="grid auto-rows-fr grid-cols-1"
+                [class]="columns() + ' ' + gap()"
+              >
                 @for (item of list().items(); track item.id) {
                   <li class="flex min-w-0">
                     <ng-container *ngTemplateOutlet="card(); context: { $implicit: item }" />
@@ -188,6 +192,8 @@ export class ListPage {
   readonly wideSearch = input(false, { transform: booleanAttribute });
   /** Tarjetas anchas: tres columnas solo con la barra lateral plegada. */
   readonly wideCards = input(false, { transform: booleanAttribute });
+  /** El espacio entre tarjetas (una clase de Tailwind, escrita entera). */
+  readonly gap = input('gap-5');
   /** Tarjetas estrechas: cuatro columnas con la barra lateral plegada. */
   readonly narrowCards = input(false, { transform: booleanAttribute });
   readonly list =

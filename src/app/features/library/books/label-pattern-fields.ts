@@ -7,10 +7,22 @@ import {
   linkedSignal,
   signal,
 } from '@angular/core';
+import {
+  lucideBook,
+  lucideBookCopy,
+  lucideCaseUpper,
+  lucideFolder,
+  lucideFolderTree,
+  lucideHash,
+  lucideListOrdered,
+  lucideMessageSquareText,
+  lucideUserPen,
+} from '@ng-icons/lucide';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { Session } from '../../../core/auth/session';
+import { FieldIcon } from '../../../shared/ui/field-icon';
 import type { LabelPart, LabelPattern } from './book';
 import { formParts, labelParts, PART_LABEL, same, valuesOf } from './label-pattern';
 
@@ -70,12 +82,28 @@ export function labelPatternForm(pattern: () => LabelPattern | undefined) {
 export type LabelPatternForm = ReturnType<typeof labelPatternForm>;
 
 /**
+ * El icono de cada parte en su label, como en el formulario del libro, y su
+ * tono cuando tiene valor (ver `FieldIcon`).
+ */
+const PART_ICON: Record<LabelPart, { icon: string; hue: number }> = {
+  CATEGORY: { icon: lucideFolder, hue: 0 },
+  SUBCATEGORY: { icon: lucideFolderTree, hue: 1 },
+  DEWEY: { icon: lucideHash, hue: 2 },
+  AUTHOR_LETTERS: { icon: lucideCaseUpper, hue: 3 },
+  AUTHOR_MALAGA: { icon: lucideUserPen, hue: 4 },
+  TITLE: { icon: lucideBook, hue: 5 },
+  COLLECTION_VOLUME: { icon: lucideListOrdered, hue: 6 },
+  SERIES_VOLUME: { icon: lucideListOrdered, hue: 7 },
+  COPY_NUMBER: { icon: lucideBookCopy, hue: 8 },
+};
+
+/**
  * Campos del patrón de tejuelo: crearlo, si aún no tiene, o cambiar sus partes (solo
  * bibliotecarios) con el motivo.
  */
 @Component({
   selector: 'app-label-pattern-fields',
-  imports: [HlmFieldImports, HlmInputImports, HlmNativeSelectImports],
+  imports: [FieldIcon, HlmFieldImports, HlmInputImports, HlmNativeSelectImports],
   host: { class: 'flex flex-col gap-5' },
   template: `
     @let l = pattern();
@@ -101,6 +129,11 @@ export type LabelPatternForm = ReturnType<typeof labelPatternForm>;
         @let id = idPrefix() + '-' + p.part;
         <div hlmField>
           <label hlmFieldLabel [for]="id">
+            <app-field-icon
+              [svg]="partIcon[p.part].icon"
+              [filled]="!!f.values()[p.part]"
+              [hue]="partIcon[p.part].hue"
+            />
             {{ partLabel[p.part] }}
             @if (p.required) {
               <span class="sr-only">(obligatorio)</span>
@@ -149,7 +182,10 @@ export type LabelPatternForm = ReturnType<typeof labelPatternForm>;
     @if (l.existing && f.changed()) {
       @let reasonId = idPrefix() + '-reason';
       <div hlmField [forceInvalid]="f.reasonMissing()">
-        <label hlmFieldLabel [for]="reasonId">Motivo del cambio</label>
+        <label hlmFieldLabel [for]="reasonId">
+          <app-field-icon [svg]="reasonIcon" [filled]="!!f.reason().trim()" [hue]="9" />
+          Motivo del cambio
+        </label>
         <input
           hlmInput
           [id]="reasonId"
@@ -178,4 +214,6 @@ export class LabelPatternFields {
   protected readonly librarian = computed(() => this.session.account()?.role === 'LIBRARIAN');
   protected readonly parts = computed(() => formParts(this.pattern()));
   protected readonly partLabel = PART_LABEL;
+  protected readonly partIcon = PART_ICON;
+  protected readonly reasonIcon = lucideMessageSquareText;
 }

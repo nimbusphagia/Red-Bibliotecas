@@ -11,7 +11,6 @@ import {
   lucideLibrary,
   lucidePenLine,
   lucidePlus,
-  lucideTags,
 } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -22,7 +21,6 @@ import { ListPage } from '../../../layout/list-page';
 import { QuickFilter } from '../../../shared/forms/quick-filter';
 import type { Option } from '../../../shared/models';
 import { FilterButton, FilterChip } from '../../../shared/ui/filter-button';
-import { lucideShelvingUnit } from '../../../shared/ui/icons';
 import { StatList, type Stat } from '../../../shared/ui/stat-list';
 import { ToggleChip } from '../../../shared/ui/toggle-chip';
 import { debounced } from '../../../shared/utils/debounced';
@@ -88,6 +86,7 @@ const FILTER_ICONS: Record<keyof CatalogFilters, string> = {
       searchPlaceholder="Buscar por título, autor, editorial, serie..."
       wideSearch
       wideCards
+      gap="gap-7"
       [icon]="icons.books"
       [list]="books"
       [waiting]="library.libraries.isLoading()"
@@ -104,14 +103,6 @@ const FILTER_ICONS: Record<keyof CatalogFilters, string> = {
           <hlm-separator orientation="vertical" />
         }
         <div class="flex gap-2">
-          <a hlmBtn variant="outline" size="sm" routerLink="estantes">
-            <ng-icon [svg]="icons.shelves" />
-            Estantería
-          </a>
-          <a hlmBtn variant="outline" size="sm" routerLink="tejuelos">
-            <ng-icon [svg]="icons.labels" />
-            Tejuelos
-          </a>
           <a hlmBtn size="sm" routerLink="nuevo">
             <ng-icon [svg]="icons.add" strokeWidth="2.75" />
             Nuevo
@@ -201,8 +192,6 @@ export class BookList {
   protected readonly icons = {
     books: lucideLibrary,
     add: lucidePlus,
-    shelves: lucideShelvingUnit,
-    labels: lucideTags,
     copies: lucideBookCopy,
   };
 
