@@ -11,7 +11,6 @@ import {
 import { Router } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
-  lucideBrushCleaning,
   lucideCalendarCheck,
   lucideCalendarPlus,
   lucideGraduationCap,
@@ -427,7 +426,6 @@ const warnings = (c: LabelCopy): Warning[] => [
               [disabled]="!selected().size || registering.saving()"
               (click)="clearSelection()"
             >
-              <ng-icon [svg]="icons.clear" />
               Limpiar
             </button>
             <span class="flex flex-1" [hlmTooltip]="missing()">
@@ -585,7 +583,6 @@ export class NewLoanPage {
     register: lucidePlus,
     search: lucideSearch,
     remove: lucideX,
-    clear: lucideBrushCleaning,
   };
 
   constructor() {

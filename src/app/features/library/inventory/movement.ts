@@ -43,13 +43,8 @@ export type ExitReason = Extract<MovementReason, 'LOSS' | 'DAMAGE' | 'DISCARD' |
 /** Los que SpringLMS deja sacar de una vez. */
 export const MAX_EXITED = 100;
 
-/** Cada motivo de salida, con lo que pasa con el ejemplar. */
-export const EXIT_REASONS: { reason: ExitReason; hint: string }[] = [
-  { reason: 'LOSS', hint: 'Queda como perdido y se puede recuperar.' },
-  { reason: 'DAMAGE', hint: 'Se da de baja por estar dañado.' },
-  { reason: 'DISCARD', hint: 'Se da de baja.' },
-  { reason: 'OTHER', hint: 'Se da de baja; cuenta por qué en las notas.' },
-];
+/** Los motivos de salida, en el orden en que se ofrecen. */
+export const EXIT_REASONS: ExitReason[] = ['LOSS', 'DAMAGE', 'DISCARD', 'OTHER'];
 
 /** Cómo se muestra cada tipo. */
 export const MOVEMENT_TYPES: Record<MovementType, Status> = {
