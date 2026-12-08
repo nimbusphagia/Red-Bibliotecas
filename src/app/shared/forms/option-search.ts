@@ -32,7 +32,12 @@ let nextId = 0;
   host: { class: 'block' },
   template: `
     <div hlmField class="gap-2" (focusout)="onFocusOut($event)">
-      <label hlmFieldLabel [for]="inputId">{{ label() }}</label>
+      <label hlmFieldLabel [for]="inputId">
+        @if (icon(); as icon) {
+          <ng-icon [svg]="icon" class="text-muted-foreground" aria-hidden="true" />
+        }
+        {{ label() }}
+      </label>
       @if (value(); as selected) {
         <div
           class="flex h-9 items-center gap-2 rounded-md border border-input ps-3 pe-1 shadow-xs dark:bg-input/30"
@@ -57,7 +62,7 @@ let nextId = 0;
               #box
               hlmInputGroupInput
               type="search"
-              placeholder="Buscar..."
+              [placeholder]="placeholder()"
               autocomplete="off"
               [id]="inputId"
               [disabled]="disabled()"
@@ -126,6 +131,10 @@ let nextId = 0;
 })
 export class OptionSearch<Id extends string | number = number> {
   readonly label = input.required<string>();
+  /** SVG de @ng-icons/lucide, delante del label. */
+  readonly icon = input<string>();
+  /** Lo que muestra el buscador vacío. */
+  readonly placeholder = input('Buscar...');
   readonly value = model<Option<Id> | null>(null);
   readonly fetchOptions = input.required<(search: string) => Promise<Option<Id>[]>>();
   /** Solo bloquea la búsqueda: una opción ya elegida se puede quitar. */

@@ -11,6 +11,27 @@ import {
   required,
   type FieldTree,
 } from '@angular/forms/signals';
+import { NgIcon } from '@ng-icons/core';
+import {
+  lucideAlignLeft,
+  lucideBarcode,
+  lucideBook,
+  lucideBookmark,
+  lucideBrush,
+  lucideBuilding2,
+  lucideCalendar,
+  lucideFileText,
+  lucideFolder,
+  lucideFolderTree,
+  lucideHash,
+  lucideLanguages,
+  lucideLayers,
+  lucideLibrary,
+  lucideListOrdered,
+  lucideMapPin,
+  lucidePencil,
+  lucideUserPen,
+} from '@ng-icons/lucide';
 import { HlmDialogService } from '@spartan-ng/helm/dialog';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { HlmInputImports } from '@spartan-ng/helm/input';
@@ -99,6 +120,7 @@ export type BookFormState = ReturnType<typeof bookForm>;
   imports: [
     FormField,
     HlmFieldImports,
+    NgIcon,
     NgTemplateOutlet,
     HlmInputImports,
     HlmNativeSelectImports,
@@ -116,41 +138,48 @@ export type BookFormState = ReturnType<typeof bookForm>;
     <ng-template #detailsFields>
       <fieldset hlmFieldGroup class="gap-5" [disabled]="locked">
         <!--
-          En una columna, por grupos: título y descripción, autoría y edición.
-          Por pasos, la autoría y la edición con su título.
+          En una columna, por grupos: título y editorial, autoría, edición y descripción.
+          Por pasos, con una línea entre grupos.
         -->
         <div class="@container/fields flex flex-col gap-5">
-          <div class="flex flex-col gap-5">
+          <div class="grid gap-5 @sm/fields:grid-cols-2">
             <div hlmField [forceInvalid]="!!error(form.title)">
-              <label hlmFieldLabel for="book-title">Título</label>
-              <input hlmInput id="book-title" [formField]="form.title" />
+              <label hlmFieldLabel for="book-title">
+                <ng-icon [svg]="icons.title" class="text-muted-foreground" aria-hidden="true" />
+                Título
+              </label>
+              <input
+                hlmInput
+                id="book-title"
+                placeholder="Cien años de soledad"
+                [formField]="form.title"
+              />
               <hlm-field-error [forceShow]="!!error(form.title)">
                 {{ error(form.title) }}
               </hlm-field-error>
             </div>
-            <div hlmField>
-              <label hlmFieldLabel for="book-description">Descripción</label>
-              <textarea
-                hlmTextarea
-                id="book-description"
-                rows="3"
-                [formField]="form.description"
-              ></textarea>
-            </div>
+            <app-option-search
+              label="Editorial"
+              placeholder="Buscar editorial..."
+              [icon]="icons.publisher"
+              [value]="f.publisher"
+              (valueChange)="set({ publisher: $event, collection: null, collectionVolume: null })"
+              [fetchOptions]="searchPublishers"
+              [disabled]="locked"
+              createLabel="editorial"
+              (create)="createPublisher($event)"
+            />
           </div>
           @if (stepped) {
             <div [class]="groupDivider" aria-hidden="true"></div>
           }
-          <section
-            class="flex flex-col gap-4"
-            [attr.aria-labelledby]="stepped ? 'book-authorship' : null"
-          >
-            @if (stepped) {
-              <h3 id="book-authorship" [class]="groupTitle">Autoría</h3>
-            }
+          <section class="flex flex-col gap-4">
             <div class="grid gap-5 @sm/fields:grid-cols-2">
               <app-option-list
-                label="Escritores"
+                label="Escritor"
+                placeholder="Buscar escritor..."
+                [icon]="icons.writer"
+                plural="Escritores"
                 [value]="f.writers"
                 (valueChange)="set({ writers: $event })"
                 [fetchOptions]="searchAuthors"
@@ -158,7 +187,10 @@ export type BookFormState = ReturnType<typeof bookForm>;
                 (create)="createAuthor('writers', 'Nuevo escritor', $event)"
               />
               <app-option-list
-                label="Ilustradores"
+                label="Ilustrador"
+                placeholder="Buscar ilustrador..."
+                [icon]="icons.illustrator"
+                plural="Ilustradores"
                 [value]="f.illustrators"
                 (valueChange)="set({ illustrators: $event })"
                 [fetchOptions]="searchAuthors"
@@ -166,7 +198,10 @@ export type BookFormState = ReturnType<typeof bookForm>;
                 (create)="createAuthor('illustrators', 'Nuevo ilustrador', $event)"
               />
               <app-option-list
-                label="Traductores"
+                label="Traductor"
+                placeholder="Buscar traductor..."
+                [icon]="icons.translator"
+                plural="Traductores"
                 [value]="f.translators"
                 (valueChange)="set({ translators: $event })"
                 [fetchOptions]="searchAuthors"
@@ -174,7 +209,10 @@ export type BookFormState = ReturnType<typeof bookForm>;
                 (create)="createAuthor('translators', 'Nuevo traductor', $event)"
               />
               <app-option-list
-                label="Editores"
+                label="Editor"
+                placeholder="Buscar editor..."
+                [icon]="icons.editor"
+                plural="Editores"
                 [value]="f.editors"
                 (valueChange)="set({ editors: $event })"
                 [fetchOptions]="searchAuthors"
@@ -186,48 +224,67 @@ export type BookFormState = ReturnType<typeof bookForm>;
           @if (stepped) {
             <div [class]="groupDivider" aria-hidden="true"></div>
           }
-          <section
-            class="flex flex-col gap-4"
-            [attr.aria-labelledby]="stepped ? 'book-edition' : null"
-          >
-            @if (stepped) {
-              <h3 id="book-edition" [class]="groupTitle">Edición</h3>
-            }
-            <div class="flex flex-col gap-5">
-              <app-option-search
-                label="Editorial"
-                [value]="f.publisher"
-                (valueChange)="set({ publisher: $event, collection: null, collectionVolume: null })"
-                [fetchOptions]="searchPublishers"
-                [disabled]="locked"
-                createLabel="editorial"
-                (create)="createPublisher($event)"
-              />
-              <div class="grid gap-5 @md/fields:grid-cols-3">
-                <div hlmField [forceInvalid]="!!error(form.publicationYear)">
-                  <label hlmFieldLabel for="book-year">Año</label>
-                  <input hlmInput id="book-year" type="number" [formField]="form.publicationYear" />
-                  <hlm-field-error [forceShow]="!!error(form.publicationYear)">
-                    {{ error(form.publicationYear) }}
-                  </hlm-field-error>
-                </div>
-                <app-option-search
-                  label="País"
-                  [value]="country()"
-                  (valueChange)="set({ country: $event?.id ?? '' })"
-                  [fetchOptions]="searchCountries"
-                  [disabled]="locked"
+          <section class="flex flex-col gap-4">
+            <div class="grid gap-5 @md/fields:grid-cols-3">
+              <div hlmField [forceInvalid]="!!error(form.publicationYear)">
+                <label hlmFieldLabel for="book-year">
+                  <ng-icon [svg]="icons.year" class="text-muted-foreground" aria-hidden="true" />
+                  Año
+                </label>
+                <input
+                  hlmInput
+                  id="book-year"
+                  type="number"
+                  placeholder="1967"
+                  [formField]="form.publicationYear"
                 />
-                <div hlmField [forceInvalid]="!!error(form.pageCount)">
-                  <label hlmFieldLabel for="book-pages">Páginas</label>
-                  <input hlmInput id="book-pages" type="number" [formField]="form.pageCount" />
-                  <hlm-field-error [forceShow]="!!error(form.pageCount)">
-                    {{ error(form.pageCount) }}
-                  </hlm-field-error>
-                </div>
+                <hlm-field-error [forceShow]="!!error(form.publicationYear)">
+                  {{ error(form.publicationYear) }}
+                </hlm-field-error>
+              </div>
+              <app-option-search
+                label="País"
+                placeholder="Buscar país..."
+                [icon]="icons.country"
+                [value]="country()"
+                (valueChange)="set({ country: $event?.id ?? '' })"
+                [fetchOptions]="searchCountries"
+                [disabled]="locked"
+              />
+              <div hlmField [forceInvalid]="!!error(form.pageCount)">
+                <label hlmFieldLabel for="book-pages">
+                  <ng-icon [svg]="icons.pages" class="text-muted-foreground" aria-hidden="true" />
+                  Páginas
+                </label>
+                <input
+                  hlmInput
+                  id="book-pages"
+                  type="number"
+                  placeholder="471"
+                  [formField]="form.pageCount"
+                />
+                <hlm-field-error [forceShow]="!!error(form.pageCount)">
+                  {{ error(form.pageCount) }}
+                </hlm-field-error>
               </div>
             </div>
           </section>
+          @if (stepped) {
+            <div [class]="groupDivider" aria-hidden="true"></div>
+          }
+          <div hlmField>
+            <label hlmFieldLabel for="book-description">
+              <ng-icon [svg]="icons.description" class="text-muted-foreground" aria-hidden="true" />
+              Descripción
+            </label>
+            <textarea
+              hlmTextarea
+              id="book-description"
+              placeholder="De qué trata el libro..."
+              rows="3"
+              [formField]="form.description"
+            ></textarea>
+          </div>
         </div>
       </fieldset>
     </ng-template>
@@ -237,7 +294,14 @@ export type BookFormState = ReturnType<typeof bookForm>;
         <div class="@container/fields flex flex-col gap-5">
           <div class="grid gap-5 @sm/fields:grid-cols-[1fr_8rem]">
             <div hlmField>
-              <label hlmFieldLabel for="book-collection">Colección</label>
+              <label hlmFieldLabel for="book-collection">
+                <ng-icon
+                  [svg]="icons.collection"
+                  class="text-muted-foreground"
+                  aria-hidden="true"
+                />
+                Colección
+              </label>
               <hlm-native-select
                 #collectionSelect
                 class="w-full"
@@ -260,10 +324,14 @@ export type BookFormState = ReturnType<typeof bookForm>;
               </hlm-native-select>
             </div>
             <div hlmField [forceInvalid]="!!error(form.collectionVolume)">
-              <label hlmFieldLabel for="book-collection-volume">Volumen</label>
+              <label hlmFieldLabel for="book-collection-volume">
+                <ng-icon [svg]="icons.volume" class="text-muted-foreground" aria-hidden="true" />
+                Volumen
+              </label>
               <input
                 hlmInput
                 id="book-collection-volume"
+                placeholder="1"
                 type="number"
                 [formField]="form.collectionVolume"
               />
@@ -275,6 +343,8 @@ export type BookFormState = ReturnType<typeof bookForm>;
           <div class="grid gap-5 @sm/fields:grid-cols-[1fr_8rem]">
             <app-option-search
               label="Serie"
+              placeholder="Buscar serie..."
+              [icon]="icons.series"
               [value]="f.series"
               (valueChange)="set({ series: $event, seriesVolume: $event ? f.seriesVolume : null })"
               [fetchOptions]="searchSeries()"
@@ -283,10 +353,14 @@ export type BookFormState = ReturnType<typeof bookForm>;
               (create)="createSeries($event)"
             />
             <div hlmField [forceInvalid]="!!error(form.seriesVolume)">
-              <label hlmFieldLabel for="book-series-volume">Volumen</label>
+              <label hlmFieldLabel for="book-series-volume">
+                <ng-icon [svg]="icons.volume" class="text-muted-foreground" aria-hidden="true" />
+                Volumen
+              </label>
               <input
                 hlmInput
                 id="book-series-volume"
+                placeholder="1"
                 type="number"
                 [formField]="form.seriesVolume"
               />
@@ -298,7 +372,10 @@ export type BookFormState = ReturnType<typeof bookForm>;
         </div>
         <div class="grid gap-5 sm:grid-cols-2">
           <div hlmField>
-            <label hlmFieldLabel for="book-category">Categoría</label>
+            <label hlmFieldLabel for="book-category">
+              <ng-icon [svg]="icons.category" class="text-muted-foreground" aria-hidden="true" />
+              Categoría
+            </label>
             <hlm-native-select
               #categorySelect
               class="w-full"
@@ -317,7 +394,10 @@ export type BookFormState = ReturnType<typeof bookForm>;
             </hlm-native-select>
           </div>
           <div hlmField>
-            <label hlmFieldLabel for="book-subcategory">Subcategoría</label>
+            <label hlmFieldLabel for="book-subcategory">
+              <ng-icon [svg]="icons.subcategory" class="text-muted-foreground" aria-hidden="true" />
+              Subcategoría
+            </label>
             <hlm-native-select
               #subcategorySelect
               class="w-full"
@@ -340,15 +420,26 @@ export type BookFormState = ReturnType<typeof bookForm>;
             </hlm-native-select>
           </div>
           <div hlmField [forceInvalid]="!!error(form.deweyNumber)">
-            <label hlmFieldLabel for="book-dewey">Dewey</label>
+            <label hlmFieldLabel for="book-dewey">
+              <ng-icon [svg]="icons.dewey" class="text-muted-foreground" aria-hidden="true" />
+              Dewey
+            </label>
             <input hlmInput id="book-dewey" placeholder="863.64" [formField]="form.deweyNumber" />
             <hlm-field-error [forceShow]="!!error(form.deweyNumber)">
               {{ error(form.deweyNumber) }}
             </hlm-field-error>
           </div>
           <div hlmField [forceInvalid]="!!error(form.isbn)">
-            <label hlmFieldLabel for="book-isbn">ISBN</label>
-            <input hlmInput id="book-isbn" [formField]="form.isbn" />
+            <label hlmFieldLabel for="book-isbn">
+              <ng-icon [svg]="icons.isbn" class="text-muted-foreground" aria-hidden="true" />
+              ISBN
+            </label>
+            <input
+              hlmInput
+              id="book-isbn"
+              placeholder="978-84-376-0494-7"
+              [formField]="form.isbn"
+            />
             <hlm-field-error [forceShow]="!!error(form.isbn)">
               {{ error(form.isbn) }}
             </hlm-field-error>
@@ -361,6 +452,8 @@ export type BookFormState = ReturnType<typeof bookForm>;
       <fieldset [disabled]="locked">
         <app-option-list
           label="Descriptores"
+          placeholder="Buscar descriptor..."
+          [icon]="icons.tags"
           [value]="f.tags"
           (valueChange)="set({ tags: $event })"
           [fetchOptions]="searchTags"
@@ -651,13 +744,34 @@ export class BookFields {
     withChosen(this.subcategories.value(), this.model().subcategory),
   );
 
+  /** Los de la ficha del libro donde se repiten. */
+  protected readonly icons = {
+    title: lucideBook,
+    writer: lucideUserPen,
+    illustrator: lucideBrush,
+    translator: lucideLanguages,
+    editor: lucidePencil,
+    publisher: lucideBuilding2,
+    year: lucideCalendar,
+    country: lucideMapPin,
+    pages: lucideFileText,
+    description: lucideAlignLeft,
+    collection: lucideLayers,
+    series: lucideLibrary,
+    volume: lucideListOrdered,
+    category: lucideFolder,
+    subcategory: lucideFolderTree,
+    dewey: lucideHash,
+    isbn: lucideBarcode,
+    tags: lucideBookmark,
+  };
+
   /** Detalles en una columna y clasificación y descriptores en la otra. */
   protected readonly columns =
     'grid items-start gap-8 @4xl/main:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]';
   /** Una parte sola, en una columna que crece hacia abajo. */
   protected readonly steps = 'flex flex-col gap-5';
-  /** Por pasos, cada grupo de los detalles con su título y una línea antes. */
-  protected readonly groupTitle = 'text-sm font-medium';
+  /** Por pasos, la línea antes de cada grupo de los detalles. */
   protected readonly groupDivider = 'h-px shrink-0 bg-border';
   protected readonly card = 'flex flex-col rounded-md border bg-card';
   protected readonly cardTitle = 'px-4 py-3.5 text-base font-medium';

@@ -1,7 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
-import { lucideLibrary } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
+import { lucideBookCopy, lucideLibrary } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { HlmInputImports } from '@spartan-ng/helm/input';
@@ -70,6 +71,7 @@ const toPreview = (f: BookForm): BookListItem => ({
     HlmButtonImports,
     HlmFieldImports,
     HlmInputImports,
+    NgIcon,
     PageHeader,
     RouterLink,
   ],
@@ -80,11 +82,11 @@ const toPreview = (f: BookForm): BookListItem => ({
       'flex flex-1 flex-col gap-5 bg-surface -mx-6 -mt-2 -mb-6 px-6 py-5 md:-mx-10 md:-mt-3 md:-mb-10 md:px-10 @4xl/main:min-h-0',
   },
   template: `
+    @let bookTitle = book.model().title.trim();
     <header class="flex flex-col gap-3">
       <app-page-header
         class="[&_h1]:text-xl"
-        title="Nuevo libro"
-        [description]="book.model().title"
+        [title]="bookTitle ? 'Registrar Libro: &quot;' + bookTitle + '&quot;' : 'Registrar Libro'"
       />
     </header>
 
@@ -136,7 +138,10 @@ const toPreview = (f: BookForm): BookListItem => ({
               <app-book-fields [book]="book" part="classification" />
               <div class="h-px shrink-0 bg-border" aria-hidden="true"></div>
               <div hlmField [forceInvalid]="copiesInvalid()">
-                <label hlmFieldLabel for="new-book-copies">Ejemplares a registrar</label>
+                <label hlmFieldLabel for="new-book-copies">
+                  <ng-icon [svg]="copiesIcon" class="text-muted-foreground" aria-hidden="true" />
+                  Ejemplares a registrar
+                </label>
                 <input
                   hlmInput
                   id="new-book-copies"
@@ -213,11 +218,12 @@ export class NewBookPage {
   });
   protected readonly copiesInvalid = computed(() => this.copiesTouched() && !this.copiesValid());
 
+  protected readonly copiesIcon = lucideBookCopy;
   protected readonly saving = signal(false);
   protected readonly saveError = signal<string | null>(null);
 
   constructor() {
-    setBreadcrumbs(() => [...this.origin, { label: 'Nuevo libro' }]);
+    setBreadcrumbs(() => [...this.origin, { label: 'Registrar libro' }]);
   }
 
   /** El número de cada paso: lleno el actual y con el borde de color los hechos. */
