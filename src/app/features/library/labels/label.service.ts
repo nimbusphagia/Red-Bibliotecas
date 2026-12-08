@@ -14,6 +14,14 @@ interface LabelCopyResponse extends CopyResponse {
   shelfName: string;
 }
 
+const toLabelCopy = (c: LabelCopyResponse): LabelCopy => ({
+  ...toCopy(c),
+  bookId: c.bookId,
+  bookTitle: c.bookTitle,
+  isbn: c.isbn,
+  shelf: { id: c.shelfId, name: c.shelfName },
+});
+
 /** Los ejemplares de la biblioteca por estado del tejuelo. */
 interface LabelSummaryResponse {
   noPattern: number;
@@ -61,13 +69,16 @@ export class LabelService {
         params,
       }),
     );
-    return toPage(page, (c) => ({
-      ...toCopy(c),
-      bookId: c.bookId,
-      bookTitle: c.bookTitle,
-      isbn: c.isbn,
-      shelf: { id: c.shelfId, name: c.shelfName },
-    }));
+    return toPage(page, toLabelCopy);
+  }
+
+  /** Uno de la biblioteca, como en la lista. */
+  async copy(library: Library, copyId: number): Promise<LabelCopy> {
+    return toLabelCopy(
+      await firstValueFrom(
+        this.http.get<LabelCopyResponse>(`/api/libraries/${library.id}/copies/${copyId}`),
+      ),
+    );
   }
 
   /** Cuántos de la biblioteca hay en cada estado, contados como la lista, en una sola llamada. */

@@ -174,7 +174,7 @@ import { ShelfService } from './shelf.service';
                 [highlight]="c.id"
                 [from]="from()"
               />
-              <app-copy-actions [copy]="c" />
+              <app-copy-actions [copy]="c" [bookId]="c.bookId" (labelChanged)="copies.reload()" />
             </li>
           }
           @if (copies.hasMore()) {

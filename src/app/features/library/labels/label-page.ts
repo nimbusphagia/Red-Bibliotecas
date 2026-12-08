@@ -1,13 +1,16 @@
 import {
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   linkedSignal,
   resource,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
   lucideBrushCleaning,
@@ -216,7 +219,7 @@ const PANEL_FILTERS: {
                 </li>
               }
             </ul>
-          } @else if (copies.items().length) {
+          } @else if (items().length) {
             <!-- Con otra búsqueda en camino se ven los resultados anteriores, atenuados. -->
             <ul
               aria-label="Ejemplares de la biblioteca"
@@ -224,7 +227,7 @@ const PANEL_FILTERS: {
               [class]="list + (copies.isLoading() ? ' opacity-50 delay-200' : ' delay-0')"
               [attr.aria-busy]="copies.isLoading()"
             >
-              @for (c of copies.items(); track c.id) {
+              @for (c of items(); track c.id) {
                 @let checked = selected().has(c.id);
                 <li [class]="checked ? selectedRow : row">
                   <input
@@ -398,8 +401,14 @@ export class LabelPage {
   private readonly dialog = inject(HlmDialogService);
 
   protected readonly inlineFilters = FILTERS;
-  /** Al entrar, los sin etiquetar: los que faltan imprimir. */
-  protected readonly filters = signal<LabelFilters>({ state: 'UNLABELLED' });
+  /** El ejemplar con el que se llegó (`?ejemplar=`), p. ej. desde un libro o un estante. */
+  private readonly arrivalId =
+    Number(inject(ActivatedRoute).snapshot.queryParamMap.get('ejemplar')) || undefined;
+  /**
+   * Al entrar, los sin etiquetar: los que faltan imprimir. Con un ejemplar, sin filtro, para
+   * que salga en la lista sea cual sea su estado.
+   */
+  protected readonly filters = signal<LabelFilters>(this.arrivalId ? {} : { state: 'UNLABELLED' });
   protected readonly chips = computed(() => {
     const f = this.filters();
     return PANEL_FILTERS.flatMap(({ key, name, label }) => {
@@ -443,6 +452,33 @@ export class LabelPage {
   });
   protected readonly selectedCopies = computed(() => [...this.selected().values()]);
 
+  private readonly arrival = resource({
+    params: () => {
+      const library = this.library.current();
+      const copyId = this.arrivalId;
+      return library && copyId ? { library, copyId } : undefined;
+    },
+    loader: ({ params }) => this.service.copy(params.library, params.copyId),
+  });
+  /**
+   * La lista, con el de `?ejemplar=` primero para encontrarlo fácil, mientras entre en la
+   * búsqueda y los filtros.
+   */
+  protected readonly items = computed(() => {
+    const items = this.copies.items();
+    const arrived = this.arrival.hasValue() ? this.arrival.value() : undefined;
+    const { state, shelf } = this.filters();
+    if (
+      !arrived ||
+      this.query() ||
+      (state && state !== arrived.label.state) ||
+      (shelf && shelf.id !== arrived.shelf.id)
+    ) {
+      return items;
+    }
+    return [arrived, ...items.filter((c) => c.id !== arrived.id)];
+  });
+
   protected readonly printing = saver();
 
   /** Las migas que la página del libro pone delante: vuelven aquí. */
@@ -471,6 +507,13 @@ export class LabelPage {
       { label: 'Libros', link: '/libros', icon: lucideLibrary },
       { label: 'Tejuelos', icon: lucideTags },
     ]);
+    // El de `?ejemplar=`, ya marcado al llegar; una sola vez, no al recargarlo.
+    const marked = effect(() => {
+      const copy = this.arrival.hasValue() ? this.arrival.value() : undefined;
+      if (!copy) return;
+      untracked(() => this.selected.update((map) => new Map(map).set(copy.id, copy)));
+      marked.destroy();
+    });
   }
 
   protected toggle(copy: LabelCopy) {
@@ -522,6 +565,7 @@ export class LabelPage {
         if (!placed) return;
         this.clearSelection();
         this.copies.reload();
+        this.arrival.reload();
         this.stats.reload();
       });
   }
