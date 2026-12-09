@@ -19,6 +19,8 @@ export interface Account {
   /** Solo LIBRARIAN y STAFF: la biblioteca donde trabajan. */
   institutionId: number | null;
   mustChangePassword: boolean;
+  /** La app corre como demo pública: se entra sin login y se ocultan las acciones que rechaza. */
+  demo: boolean;
 }
 
 /** Cada área tiene su propio menú y sus rutas. */

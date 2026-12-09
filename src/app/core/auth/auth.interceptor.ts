@@ -6,7 +6,7 @@ import { CHANGE_PASSWORD_PATH, LOGIN_PATH } from './account';
 import { Session } from './session';
 
 // Su 401 es una respuesta esperada (sin sesión / clave incorrecta), no una sesión vencida.
-const AUTH_URLS = ['/api/auth/me', '/api/auth/login'];
+const AUTH_URLS = ['/api/auth/me', '/api/auth/login', '/api/auth/demo'];
 
 const isPasswordChangeRequired = (error: HttpErrorResponse) =>
   error.status === 403 &&

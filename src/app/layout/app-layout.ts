@@ -1,6 +1,7 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { ActivatedRoute, RouterOutlet } from '@angular/router';
 import { HlmSidebarImports } from '@spartan-ng/helm/sidebar';
+import { Session } from '../core/auth/session';
 import { Breadcrumbs } from './breadcrumbs';
 import type { AreaNav } from './nav';
 import { AppSidebar } from './sidebar/app-sidebar';
@@ -23,6 +24,14 @@ import { TopBar } from './top-bar';
       <app-sidebar [nav]="nav" />
 
       <main hlmSidebarInset class="min-h-0 min-w-0">
+        @if (demo()) {
+          <p
+            role="note"
+            class="shrink-0 border-b bg-muted px-6 py-1.5 text-center text-xs text-muted-foreground md:px-10"
+          >
+            Demo: los cambios los ven todos los visitantes y los datos se restablecen cada noche.
+          </p>
+        }
         @if (hasParent()) {
           <app-top-bar />
         }
@@ -38,4 +47,6 @@ import { TopBar } from './top-bar';
 export class AppLayout {
   protected readonly nav = inject(ActivatedRoute).snapshot.data['nav'] as AreaNav;
   protected readonly hasParent = inject(Breadcrumbs).hasParent;
+  private readonly account = inject(Session).account;
+  protected readonly demo = computed(() => this.account()?.demo ?? false);
 }

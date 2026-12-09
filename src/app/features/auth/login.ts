@@ -23,43 +23,63 @@ const errorMessage = (error: unknown) =>
   template: `
     <main class="mx-auto mt-24 flex max-w-sm flex-col gap-4 px-4">
       <h1>Red de Bibliotecas</h1>
-      <p>Ingresa con tu cuenta</p>
 
-      <form class="flex flex-col gap-2" novalidate (submit)="$event.preventDefault(); login()">
-        <label for="login-username">Usuario</label>
-        <input hlmInput id="login-username" autocomplete="username" [formField]="form.username" />
-        <app-field-errors [field]="form.username" />
+      @if (session.demoUnavailable()) {
+        <p role="status">La demo se está preparando. Vuelve a intentarlo en un momento.</p>
+        <button hlmBtn type="button" [disabled]="retrying()" (click)="retryDemo()">
+          Reintentar
+        </button>
+      } @else {
+        <p>Ingresa con tu cuenta</p>
 
-        <label for="login-password">Contraseña</label>
-        <input
-          hlmInput
-          id="login-password"
-          type="password"
-          autocomplete="current-password"
-          [formField]="form.password"
-        />
-        <app-field-errors [field]="form.password" />
+        <form class="flex flex-col gap-2" novalidate (submit)="$event.preventDefault(); login()">
+          <label for="login-username">Usuario</label>
+          <input hlmInput id="login-username" autocomplete="username" [formField]="form.username" />
+          <app-field-errors [field]="form.username" />
 
-        @if (formError(); as error) {
-          <p role="alert">{{ error }}</p>
-        }
-        <button hlmBtn class="mt-2" type="submit" [disabled]="form().submitting()">Ingresar</button>
-      </form>
+          <label for="login-password">Contraseña</label>
+          <input
+            hlmInput
+            id="login-password"
+            type="password"
+            autocomplete="current-password"
+            [formField]="form.password"
+          />
+          <app-field-errors [field]="form.password" />
+
+          @if (formError(); as error) {
+            <p role="alert">{{ error }}</p>
+          }
+          <button hlmBtn class="mt-2" type="submit" [disabled]="form().submitting()">
+            Ingresar
+          </button>
+        </form>
+      }
     </main>
   `,
 })
 export class Login {
-  private readonly session = inject(Session);
+  protected readonly session = inject(Session);
   private readonly router = inject(Router);
   private readonly back = inject(ActivatedRoute).snapshot.queryParamMap.get('volver');
 
   protected readonly formError = signal<string | null>(null);
+  protected readonly retrying = signal(false);
 
   private readonly model = signal({ username: '', password: '' });
   protected readonly form = form(this.model, (f) => {
     required(f.username, { message: 'Ingresa tu usuario' });
     required(f.password, { message: 'Ingresa tu contraseña' });
   });
+
+  /** Vuelve a pedir la sesión de la demo; si ya está lista, entra. */
+  protected async retryDemo() {
+    this.retrying.set(true);
+    this.session.clear();
+    const account = await this.session.restore();
+    this.retrying.set(false);
+    if (account) await this.router.navigateByUrl(homeOf(account));
+  }
 
   protected login() {
     this.formError.set(null);

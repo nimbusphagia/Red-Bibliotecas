@@ -72,10 +72,13 @@ import { StaffService } from './staff.service';
       @if (role(); as r) {
         <span pageTitleAddon hlmBadge variant="outline" class="text-muted-foreground">{{ r }}</span>
       }
-      <button hlmBtn type="button" variant="outline" class="ms-auto" (click)="logout()">
-        <ng-icon [svg]="icons.logout" />
-        Cerrar sesión
-      </button>
+      <!-- En la demo todos comparten la cuenta: sin salir, sin clave y el personal solo se mira. -->
+      @if (!demo()) {
+        <button hlmBtn type="button" variant="outline" class="ms-auto" (click)="logout()">
+          <ng-icon [svg]="icons.logout" />
+          Cerrar sesión
+        </button>
+      }
     </app-page-header>
 
     <div [class]="columns">
@@ -160,52 +163,56 @@ import { StaffService } from './staff.service';
 
       <div class="flex min-w-0 flex-col gap-5">
         <!-- Pequeña: el título y sus acciones; el cambio de contraseña se abre con su botón. -->
-        <section aria-labelledby="security-heading" [class]="card">
-          <header class="flex h-11 shrink-0 items-center gap-2 px-4">
-            <h2 id="security-heading" class="text-sm font-medium text-muted-foreground">
-              Seguridad
-            </h2>
-            <div class="ms-auto -me-1.5 flex items-center gap-2">
-              <button
-                hlmBtn
-                type="button"
-                variant="outline"
-                size="sm"
-                aria-controls="password-content"
-                [attr.aria-expanded]="passwordOpen()"
-                [class.bg-accent]="passwordOpen()"
-                (click)="passwordOpen.set(!passwordOpen())"
-              >
-                <ng-icon [svg]="icons.reset" />
-                Contraseña
-              </button>
-            </div>
-          </header>
-          @if (passwordOpen()) {
-            <div id="password-content">
-              <div class="mx-4 h-px bg-border" aria-hidden="true"></div>
-              <div class="max-w-sm p-4">
-                <app-password-form />
+        @if (!demo()) {
+          <section aria-labelledby="security-heading" [class]="card">
+            <header class="flex h-11 shrink-0 items-center gap-2 px-4">
+              <h2 id="security-heading" class="text-sm font-medium text-muted-foreground">
+                Seguridad
+              </h2>
+              <div class="ms-auto -me-1.5 flex items-center gap-2">
+                <button
+                  hlmBtn
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  aria-controls="password-content"
+                  [attr.aria-expanded]="passwordOpen()"
+                  [class.bg-accent]="passwordOpen()"
+                  (click)="passwordOpen.set(!passwordOpen())"
+                >
+                  <ng-icon [svg]="icons.reset" />
+                  Contraseña
+                </button>
               </div>
-            </div>
-          }
-        </section>
+            </header>
+            @if (passwordOpen()) {
+              <div id="password-content">
+                <div class="mx-4 h-px bg-border" aria-hidden="true"></div>
+                <div class="max-w-sm p-4">
+                  <app-password-form />
+                </div>
+              </div>
+            }
+          </section>
+        }
 
         @if (librarian()) {
           <section aria-labelledby="staff-heading" [class]="card + ' min-h-96'">
             <header class="flex h-11 shrink-0 items-center px-4">
               <h2 id="staff-heading" class="text-sm font-medium text-muted-foreground">Personal</h2>
-              <button
-                hlmBtn
-                type="button"
-                variant="outline"
-                size="sm"
-                class="ms-auto -me-1.5"
-                (click)="openStaff({ mode: 'create' })"
-              >
-                <ng-icon [svg]="icons.add" />
-                Nueva cuenta
-              </button>
+              @if (!demo()) {
+                <button
+                  hlmBtn
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  class="ms-auto -me-1.5"
+                  (click)="openStaff({ mode: 'create' })"
+                >
+                  <ng-icon [svg]="icons.add" />
+                  Nueva cuenta
+                </button>
+              }
             </header>
             <div class="mx-4 h-px bg-border" aria-hidden="true"></div>
 
@@ -253,55 +260,57 @@ import { StaffService } from './staff.service';
                             Clave temporal
                           </span>
                         }
-                        <button
-                          hlmBtn
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          class="size-7"
-                          [attr.aria-label]="'Acciones de ' + s.fullName"
-                          [hlmDropdownMenuTrigger]="rowMenu"
-                          align="end"
-                        >
-                          <ng-icon [svg]="icons.more" />
-                        </button>
-                        <ng-template #rowMenu>
-                          <div hlmDropdownMenu class="min-w-52">
-                            <button
-                              hlmDropdownMenuItem
-                              type="button"
-                              (triggered)="openStaff({ mode: 'rename', account: s })"
-                            >
-                              <ng-icon [svg]="icons.edit" />
-                              Editar nombre
-                            </button>
-                            <button
-                              hlmDropdownMenuItem
-                              type="button"
-                              (triggered)="openStaff({ mode: 'reset', account: s })"
-                            >
-                              <ng-icon [svg]="icons.reset" />
-                              Restablecer contraseña
-                            </button>
-                            <hlm-dropdown-menu-separator />
-                            @if (s.active) {
+                        @if (!demo()) {
+                          <button
+                            hlmBtn
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            class="size-7"
+                            [attr.aria-label]="'Acciones de ' + s.fullName"
+                            [hlmDropdownMenuTrigger]="rowMenu"
+                            align="end"
+                          >
+                            <ng-icon [svg]="icons.more" />
+                          </button>
+                          <ng-template #rowMenu>
+                            <div hlmDropdownMenu class="min-w-52">
                               <button
                                 hlmDropdownMenuItem
                                 type="button"
-                                variant="destructive"
-                                (triggered)="openStaff({ mode: 'deactivate', account: s })"
+                                (triggered)="openStaff({ mode: 'rename', account: s })"
                               >
-                                <ng-icon [svg]="icons.deactivate" />
-                                Desactivar
+                                <ng-icon [svg]="icons.edit" />
+                                Editar nombre
                               </button>
-                            } @else {
-                              <button hlmDropdownMenuItem type="button" (triggered)="activate(s)">
-                                <ng-icon [svg]="icons.activate" />
-                                Activar
+                              <button
+                                hlmDropdownMenuItem
+                                type="button"
+                                (triggered)="openStaff({ mode: 'reset', account: s })"
+                              >
+                                <ng-icon [svg]="icons.reset" />
+                                Restablecer contraseña
                               </button>
-                            }
-                          </div>
-                        </ng-template>
+                              <hlm-dropdown-menu-separator />
+                              @if (s.active) {
+                                <button
+                                  hlmDropdownMenuItem
+                                  type="button"
+                                  variant="destructive"
+                                  (triggered)="openStaff({ mode: 'deactivate', account: s })"
+                                >
+                                  <ng-icon [svg]="icons.deactivate" />
+                                  Desactivar
+                                </button>
+                              } @else {
+                                <button hlmDropdownMenuItem type="button" (triggered)="activate(s)">
+                                  <ng-icon [svg]="icons.activate" />
+                                  Activar
+                                </button>
+                              }
+                            </div>
+                          </ng-template>
+                        }
                       </li>
                     }
                   </ul>
@@ -343,6 +352,7 @@ export class AccountPage {
   });
   /** Solo el bibliotecario gestiona al personal; SpringLMS rechaza al resto. */
   protected readonly librarian = computed(() => this.account()?.role === 'LIBRARIAN');
+  protected readonly demo = computed(() => this.account()?.demo ?? false);
 
   protected readonly places = this.library.places;
   protected readonly currentLibrary = this.library.current;

@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable, resource, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { Account } from './account';
@@ -18,6 +18,9 @@ export class Session {
 
   readonly account = this.current.asReadonly();
 
+  /** La demo pública no pudo abrir la sesión: se está restableciendo o hubo demasiados intentos. */
+  readonly demoUnavailable = signal(false);
+
   /** La institución de la cuenta; las cuentas de plataforma no tienen. */
   readonly institution = resource({
     params: () => this.current()?.institutionId ?? undefined,
@@ -32,11 +35,14 @@ export class Session {
     return id;
   }
 
-  /** Pregunta al backend quién es el usuario. Una vez: los guards esperan a esto. */
+  /**
+   * Pregunta al backend quién es el usuario; sin sesión, intenta entrar a la
+   * demo. Una vez: los guards esperan a esto.
+   */
   restore(): Promise<Account | null> {
     this.restoring ??= firstValueFrom(this.http.get<Account>('/api/auth/me')).then(
       (account) => this.set(account),
-      () => this.set(null),
+      () => this.enterDemo(),
     );
     return this.restoring;
   }
@@ -72,6 +78,23 @@ export class Session {
   clear() {
     this.current.set(null);
     this.restoring = null;
+  }
+
+  /**
+   * En la demo pública no hay login: el backend abre la sesión en la cuenta
+   * demo. Fuera de la demo responde 404 y se sigue al login.
+   */
+  private async enterDemo(): Promise<Account | null> {
+    try {
+      const account = await firstValueFrom(this.http.post<Account>('/api/auth/demo', null));
+      this.demoUnavailable.set(false);
+      return this.set(account);
+    } catch (error) {
+      this.demoUnavailable.set(
+        error instanceof HttpErrorResponse && (error.status === 503 || error.status === 429),
+      );
+      return this.set(null);
+    }
   }
 
   private set(account: Account | null) {

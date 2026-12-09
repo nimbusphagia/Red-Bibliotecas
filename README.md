@@ -143,3 +143,17 @@ La aplicación queda en `http://localhost:4200` y redirige las llamadas a
 Las pruebas usan Vitest:
 
     pnpm test
+
+## Demo pública
+
+El front se publica en Vercel con `vercel.json`: compila con `pnpm build` y
+reenvía `/api/*` a la API en Render, así las cookies de sesión y CSRF quedan en
+el mismo sitio. Si la URL del servicio en Render cambia, hay que cambiarla en
+el `destination` de ese reenvío. Cómo se despliegan la API y la base está en el
+README de SpringLMS.
+
+Cuando la API corre en modo demo, el login no se muestra: sin sesión, la app
+entra sola con la cuenta demo (`POST /api/auth/demo`). Una franja arriba avisa
+que es una demo, y se ocultan cerrar sesión, el cambio de contraseña y las
+acciones sobre el personal. Mientras la demo se restablece, el login muestra un
+aviso con un botón para reintentar.
