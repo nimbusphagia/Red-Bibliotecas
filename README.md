@@ -8,6 +8,8 @@ La usan dos públicos: el personal de cada institución, que presta, recibe
 libros, ordena la estantería e imprime tejuelos, y el equipo que implementa las
 bibliotecas y mantiene su catálogo.
 
+**Demo:** [red-bibliotecas.vercel.app](https://red-bibliotecas.vercel.app/inicio) (sin registro; los datos se restablecen cada noche)
+
 ## Contexto
 
 El equipo ofrece la renovación y la gestión de bibliotecas como un servicio:
@@ -107,9 +109,8 @@ antes de seguir.
 ## La plataforma
 
 El equipo que implementa las bibliotecas trabaja en un área aparte, desde la
-que configura las instituciones y sus bibliotecas, mantiene el catálogo
-compartido por toda la red y la clasificación (Dewey y tabla de Málaga). Esta
-área todavía está en desarrollo.
+que da de alta cada institución con su primera biblioteca, su esquema de
+tejuelos y la cuenta de su bibliotecario.
 
 ## Aspectos técnicos
 
@@ -148,9 +149,7 @@ Las pruebas usan Vitest:
 
 El front se publica en Vercel con `vercel.json`: compila con `pnpm build` y
 reenvía `/api/*` a la API en Render, así las cookies de sesión y CSRF quedan en
-el mismo sitio. Si la URL del servicio en Render cambia, hay que cambiarla en
-el `destination` de ese reenvío. Cómo se despliegan la API y la base está en el
-README de SpringLMS.
+el mismo sitio. La API y la base se describen en el README de SpringLMS.
 
 Cuando la API corre en modo demo, el login no se muestra: sin sesión, la app
 entra sola con la cuenta demo (`POST /api/auth/demo`). Una franja arriba avisa
