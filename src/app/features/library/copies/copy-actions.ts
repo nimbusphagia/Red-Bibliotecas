@@ -99,6 +99,7 @@ import type { CopyCondition } from './copy.service';
         [attr.aria-label]="loan.label"
         [hlmTooltip]="loan.label"
         [disabled]="finding()"
+        [attr.aria-busy]="finding()"
         (click)="returnCopy()"
       >
         <ng-icon [svg]="loan.icon" />

@@ -277,7 +277,14 @@ export const toPreview = (f: BookForm): BookListItem => ({
               <p class="text-xs text-muted-foreground">
                 <span class="text-destructive" aria-hidden="true">*</span> Obligatorio
               </p>
-              <button hlmBtn type="submit" size="sm" form="book-new" [disabled]="saving()">
+              <button
+                hlmBtn
+                type="submit"
+                size="sm"
+                form="book-new"
+                [disabled]="saving()"
+                [attr.aria-busy]="saving()"
+              >
                 {{ saving() ? 'Guardando…' : step() === 1 ? 'Guardar' : 'Siguiente' }}
               </button>
             </div>

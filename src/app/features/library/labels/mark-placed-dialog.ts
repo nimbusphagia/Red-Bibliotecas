@@ -37,7 +37,13 @@ export interface MarkPlacedDialogData {
 
     <div hlmDialogFooter>
       <button hlmBtn type="button" variant="outline" (click)="ref.close()">Cancelar</button>
-      <button hlmBtn type="button" [disabled]="submission.saving()" (click)="save()">
+      <button
+        hlmBtn
+        type="button"
+        [disabled]="submission.saving()"
+        [attr.aria-busy]="submission.saving()"
+        (click)="save()"
+      >
         {{ submission.saving() ? 'Actualizando…' : 'Actualizar' }}
       </button>
     </div>

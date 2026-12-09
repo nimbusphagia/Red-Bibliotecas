@@ -72,6 +72,7 @@ export interface MovedCopies {
         type="submit"
         form="move-copies"
         [disabled]="submission.saving() || !shelves.hasValue()"
+        [attr.aria-busy]="submission.saving()"
       >
         Mover
       </button>

@@ -19,14 +19,7 @@ import { BookService } from './book.service';
  */
 @Component({
   selector: 'app-book-edit-page',
-  imports: [
-    BookFields,
-    ErrorState,
-    HlmButtonImports,
-    HlmSkeletonImports,
-    PageHeader,
-    RouterLink,
-  ],
+  imports: [BookFields, ErrorState, HlmButtonImports, HlmSkeletonImports, PageHeader, RouterLink],
   host: { class: 'flex flex-col gap-6' },
   template: `
     <app-page-header title="Editar libro" [description]="data.value()?.form?.title">
@@ -40,6 +33,7 @@ import { BookService } from './book.service';
           size="sm"
           form="book-edit"
           [disabled]="!data.hasValue() || saving() || !changed()"
+          [attr.aria-busy]="saving()"
         >
           {{ saving() ? 'Guardando…' : 'Guardar' }}
         </button>

@@ -74,6 +74,7 @@ const TEXTS: Record<CopyCondition, { title: string; description: string; action:
         form="condition-form"
         [variant]="data.condition === 'damage' ? 'destructive' : 'default'"
         [disabled]="submission.saving()"
+        [attr.aria-busy]="submission.saving()"
       >
         {{ texts.action }}
       </button>

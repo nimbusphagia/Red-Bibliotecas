@@ -108,7 +108,12 @@ const errorMessage = (error: unknown) =>
         @if (formError(); as error) {
           <p role="alert">{{ error }}</p>
         }
-        <button hlmBtn type="submit" [disabled]="form().submitting() || !!created().librarian">
+        <button
+          hlmBtn
+          type="submit"
+          [disabled]="form().submitting() || !!created().librarian"
+          [attr.aria-busy]="form().submitting()"
+        >
           {{ created().institution ? 'Reintentar' : 'Crear' }}
         </button>
       </form>

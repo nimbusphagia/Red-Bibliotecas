@@ -67,7 +67,13 @@ export interface ShelfDialogData {
 
     <div hlmDialogFooter>
       <button hlmBtn type="button" variant="outline" (click)="ref.close()">Cancelar</button>
-      <button hlmBtn type="submit" form="shelf-form" [disabled]="submission.saving()">
+      <button
+        hlmBtn
+        type="submit"
+        form="shelf-form"
+        [disabled]="submission.saving()"
+        [attr.aria-busy]="submission.saving()"
+      >
         {{ shelf ? 'Guardar' : 'Crear' }}
       </button>
     </div>

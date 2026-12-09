@@ -94,7 +94,13 @@ export interface NewOptionDialogData {
 
     <div hlmDialogFooter>
       <button hlmBtn type="button" variant="outline" (click)="ref.close()">Cancelar</button>
-      <button hlmBtn type="submit" form="new-option-form" [disabled]="submission.saving()">
+      <button
+        hlmBtn
+        type="submit"
+        form="new-option-form"
+        [disabled]="submission.saving()"
+        [attr.aria-busy]="submission.saving()"
+      >
         Crear
       </button>
     </div>

@@ -43,6 +43,7 @@ export interface NewCopiesData {
         type="submit"
         form="new-copies"
         [disabled]="submission.saving() || entry.shelfId() === undefined"
+        [attr.aria-busy]="submission.saving()"
       >
         Agregar
       </button>

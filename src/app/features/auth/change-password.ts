@@ -70,7 +70,14 @@ export const passwordChangeError = (error: unknown) => {
       @if (formError(); as error) {
         <p role="alert">{{ error }}</p>
       }
-      <button hlmBtn type="submit" [disabled]="form().submitting()">Cambiar contraseña</button>
+      <button
+        hlmBtn
+        type="submit"
+        [disabled]="form().submitting()"
+        [attr.aria-busy]="form().submitting()"
+      >
+        Cambiar contraseña
+      </button>
       @if (forced()) {
         <button hlmBtn type="button" variant="ghost" (click)="logout()">Cerrar sesión</button>
       } @else {

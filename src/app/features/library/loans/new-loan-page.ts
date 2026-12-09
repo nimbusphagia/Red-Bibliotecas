@@ -437,6 +437,7 @@ const warnings = (c: LabelCopy): Warning[] => [
                 size="sm"
                 class="flex-1"
                 [disabled]="!!missing() || registering.saving()"
+                [attr.aria-busy]="registering.saving()"
                 (click)="register()"
               >
                 <ng-icon [svg]="icons.register" strokeWidth="2.75" />
