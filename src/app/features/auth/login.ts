@@ -50,7 +50,13 @@ const errorMessage = (error: unknown) =>
           @if (formError(); as error) {
             <p role="alert">{{ error }}</p>
           }
-          <button hlmBtn class="mt-2" type="submit" [disabled]="form().submitting()">
+          <button
+            hlmBtn
+            class="mt-2"
+            type="submit"
+            [disabled]="form().submitting()"
+            [attr.aria-busy]="form().submitting()"
+          >
             Ingresar
           </button>
         </form>

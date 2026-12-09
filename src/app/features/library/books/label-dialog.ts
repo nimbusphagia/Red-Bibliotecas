@@ -106,6 +106,7 @@ export type NewCopies = Pick<LabelDialogData, 'copies' | 'reason' | 'shelfId'>;
         type="submit"
         form="label-edit"
         [disabled]="submission.saving() || !form.action()"
+        [attr.aria-busy]="submission.saving()"
       >
         {{ submission.saving() ? 'Guardando…' : 'Guardar' }}
       </button>

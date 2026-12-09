@@ -121,3 +121,20 @@
     cursor: pointer;
   }
 }
+
+/* Botón esperando al backend (`aria-busy`): un loader girando delante del texto, en lugar de su
+   icono si tiene. Es el `loader-circle` de Lucide, como el de "Cargando más". */
+@layer components {
+  [data-slot='button'][aria-busy='true'] {
+    cursor: progress;
+    & > ng-icon {
+      display: none;
+    }
+    &::before {
+      content: '';
+      @apply size-4 shrink-0 bg-current motion-safe:animate-spin;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12a9 9 0 1 1-6.219-8.56'/%3E%3C/svg%3E")
+        center / contain no-repeat;
+    }
+  }
+}

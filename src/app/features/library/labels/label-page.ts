@@ -368,6 +368,7 @@ const PANEL_FILTERS: {
             size="sm"
             class="flex-1"
             [disabled]="!selected().size || printing.saving()"
+            [attr.aria-busy]="printing.saving()"
             (click)="print()"
           >
             <ng-icon [svg]="icons.print" strokeWidth="2.75" />

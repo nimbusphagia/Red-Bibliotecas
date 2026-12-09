@@ -152,6 +152,7 @@ const describe = (data: StaffDialogData) => {
         form="staff-form"
         [variant]="data.mode === 'deactivate' ? 'destructive' : 'default'"
         [disabled]="submission.saving()"
+        [attr.aria-busy]="submission.saving()"
       >
         {{ action }}
       </button>

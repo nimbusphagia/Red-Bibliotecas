@@ -117,6 +117,7 @@ export interface ExitedCopies {
         form="exit-copies"
         variant="destructive"
         [disabled]="submission.saving()"
+        [attr.aria-busy]="submission.saving()"
       >
         Registrar salida
       </button>

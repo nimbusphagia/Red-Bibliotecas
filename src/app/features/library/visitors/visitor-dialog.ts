@@ -128,6 +128,7 @@ export interface VisitorDialogData {
         type="submit"
         form="visitor-form"
         [disabled]="submission.saving() || !options.hasValue()"
+        [attr.aria-busy]="submission.saving()"
       >
         {{ data.visitor ? 'Guardar' : 'Registrar' }}
       </button>

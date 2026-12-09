@@ -78,7 +78,14 @@ const EMPTY = { currentPassword: '', newPassword: '', confirmation: '' };
         }
 
         <div>
-          <button hlmBtn type="submit" [disabled]="form().submitting()">Cambiar contraseña</button>
+          <button
+            hlmBtn
+            type="submit"
+            [disabled]="form().submitting()"
+            [attr.aria-busy]="form().submitting()"
+          >
+            Cambiar contraseña
+          </button>
         </div>
       </div>
     </form>
